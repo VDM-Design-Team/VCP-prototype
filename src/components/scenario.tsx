@@ -24,8 +24,15 @@ export type ScenarioView = "reviewer" | "participant";
 export interface WalkedStep {
   index: number;
   path: string;
-  via: "start" | "next" | "action" | "fill" | "page";
+  via: "start" | "next" | "action" | "fill" | "enter" | "page";
 }
+
+/**
+ * Whether each walked step (by its place in the trail) needs a dialog or popover Back can't rebuild: its part of the
+ * screen was inside one when it began, and its own `first` can't open it again (it starts inside it, as a date
+ * picker's field does, rather than on the page, as the bell does). Back then goes on to the press that opens it.
+ */
+const inDialogAt = new Map<number, boolean>();
 
 type FormValues = Record<string, unknown>;
 /** What Back does again after rebuilding a form's page: a fill, or a press (a blocked Submit's errors). */
@@ -65,9 +72,10 @@ interface ScenarioState {
    * Go on: to the step with id `goto` (a branch), else to the current step's
    * `next`, else the following step. With `from`, only if the walk is still on
    * that step (a press that also opened another page has already moved it).
-   * `via`: the walk moves because the current step's target was pressed (`action`) or its change made (`fill`).
+   * `via`: the walk moves because the current step's target was pressed (`action`), its change made (`fill`) or
+   * its fields entered (`enter`).
    */
-  next: (goto?: string, from?: number, via?: "action" | "fill") => void;
+  next: (goto?: string, from?: number, via?: "action" | "fill" | "enter") => void;
   back: () => void;
   /** Set the scenario's conditions (fresh data, its role, an open rail) and return the route it opens on. */
   start: (flowId: string, scenarioKey: string, view?: ScenarioView) => string | undefined;
@@ -191,7 +199,25 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
            same page (a blocked Submit's errors, an open dialog) can't be rebuilt without the press, so Back goes on
            to the step that asks for it: Next presses it again. */
         let to = trail.length - 1;
-        while (to > 1 && trail[to - 1].via === "action" && trail[to - 1].path === trail[to - 2].path) to -= 1;
+        /* Entries in a dialog or on a list (a reason, ticked rows) aren't sample data either: Back goes on to the step
+           that asks for them, and Next enters them again. */
+        const redone = (via: WalkedStep["via"]) => via === "action" || via === "enter";
+        /* A branch picked on a press's result ("Which reason?" in the reject dialog) belongs to that press too. */
+        const branched = (i: number) => trail[i].via === "next" && !!active.scenario.steps[trail[i - 1].index]?.options;
+        /* Only a step that just shows a press's result goes: one that asks for something of its own (a press, an
+           entry, a fill, a choice) stays, unless what it asks for was inside a dialog Back can't rebuild. */
+        const resultOnly = (i: number) => {
+          const step = active.scenario.steps[trail[i].index];
+          const asks = !!(step?.action || step?.enter || step?.fill || step?.first || step?.options);
+          return !asks || !!inDialogAt.get(i);
+        };
+        while (
+          to > 1 &&
+          (redone(trail[to - 1].via) || branched(to - 1)) &&
+          resultOnly(to - 1) &&
+          trail[to - 1].path === trail[to - 2].path
+        )
+          to -= 1;
         const kept = trail.slice(0, to);
         const landing = kept[kept.length - 1];
         /* The form isn't sample data: it's rebuilt from the scenario's setup. So what the walk did on this page
@@ -284,6 +310,13 @@ export function ScenarioScreen({ children }: { children: React.ReactNode }) {
   return <React.Fragment key={rebuilt}>{children}</React.Fragment>;
 }
 
+/**
+ * Whether a scenario shows how the roles differ: one of its steps says to switch View as, or presses a role.
+ * Only then is View as usable while it's open; otherwise it shows the scenario's role, disabled.
+ */
+export const switchesRole = (scenario: ScenarioDef) =>
+  scenario.steps.some((s) => /\bView as\b/.test(s.text) || /^button:(User|Admin|Super Admin)$/.test(s.target ?? ""));
+
 export function useScenario() {
   const state = React.useContext(ScenarioContext);
   if (!state) throw new Error("useScenario needs <ScenarioProvider> above it (it's in the root layout).");
@@ -348,22 +381,42 @@ const spokenText = (el: HTMLElement) => {
 };
 
 /** See `ScenarioStep.target`: `step:<name>`, `group:<Label>`, `button:<Text>` or `link:<href>`. */
+/**
+ * Where to look: what's in front first (the topmost open dialog, then an open menu, its submenu before it), then
+ * the whole page. A dialog over a dialog (the review's reason over the review), a menu over the page, can share a
+ * button's words ("Reject", "Backlog"), and the one in front is the one meant.
+ */
+function scopes(): ParentNode[] {
+  const dialogs = [...document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')];
+  const menus = [...document.querySelectorAll<HTMLElement>('[role="menu"]')].reverse();
+  return [...dialogs.slice(-1), ...menus, document];
+}
+
 function findTarget(target: string): HTMLElement | null {
   const at = target.indexOf(":");
   const kind = target.slice(0, at);
   const value = target.slice(at + 1);
   const outsideBar = (el: Element) => !el.closest("[data-scenario-bar]");
   if (kind === "step") return document.querySelector<HTMLElement>(`[data-flow-step="${CSS.escape(value)}"]`);
-  if (kind === "button")
-    return (
-      [...document.querySelectorAll<HTMLElement>("button")].find(
+  if (kind === "button") {
+    /* A trailing `[n]` picks the nth button of that name in its scope ("Add reaction[2]": the second comment's). */
+    const nth = value.match(/^(.*)\[(\d+)\]$/);
+    const name = nth ? nth[1] : value;
+    const index = nth ? Number(nth[2]) - 1 : 0;
+    for (const root of scopes()) {
+      /* A trailing `*` matches the start of the name ("Part 2:*"), for a name that depends on what was typed. */
+      const matches = (text: string | null | undefined) => !!text && (name.endsWith("*") ? text.startsWith(name.slice(0, -1)) : text === name);
+      const found = [...root.querySelectorAll<HTMLElement>("button")].filter(
         /* By its words, or for an icon-only button its name (`aria-label`, or a `title`, as IconButton's). */
-        (b) => outsideBar(b) && [b.textContent?.trim(), spokenText(b), b.getAttribute("aria-label"), b.title].includes(value),
-      ) ??
-      null
-    );
+        (b) => outsideBar(b) && [b.textContent?.trim(), spokenText(b), b.getAttribute("aria-label"), b.title].some(matches),
+      );
+      if (found.length) return found[index] ?? null;
+    }
+    return null;
+  }
   if (kind === "group")
     return [...document.querySelectorAll<HTMLElement>('[role="group"]')].find((g) => nameOf(g).startsWith(value)) ?? null;
+  if (kind === "field") return findField(value);
   if (kind === "link")
     return [...document.querySelectorAll<HTMLElement>("a")].find((a) => outsideBar(a) && a.getAttribute("href") === value) ?? null;
   return null;
@@ -374,6 +427,178 @@ function pressable(target: string): HTMLElement | null {
   const found = findTarget(target);
   return found && found.tagName !== "BUTTON" ? (found.querySelector<HTMLElement>("button") ?? found) : found;
 }
+/* ---------- Entering fields (`ScenarioStep.enter`) ---------- */
+
+type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
+type Entry = string | boolean | readonly string[];
+
+/** A field's names: its `aria-label`, its labels' words and its placeholder. */
+const fieldNames = (el: HTMLElement) =>
+  [
+    el.getAttribute("aria-label"),
+    nameOf(el),
+    ...[...((el as HTMLInputElement).labels ?? [])].map((l) => l.textContent),
+    (el as HTMLInputElement).placeholder,
+  ]
+    .map((n) => n?.replace(/\s+/g, " ").trim())
+    .filter((n): n is string => !!n);
+
+/**
+ * The field `name` names (its start is enough): a text field, a `<select>`, a checkbox, or a dropdown button (a
+ * combobox, or a button that opens a list of options). Looked for in the topmost dialog, then in the step's own
+ * part of the screen (a copy's "Title", not the AV's), then anywhere.
+ */
+function findField(name: string, within?: HTMLElement | null): Field | null {
+  const roots = scopes();
+  if (within) roots.splice(roots.length - 1, 0, within);
+  for (const root of roots) {
+    const found = [
+      ...root.querySelectorAll<HTMLElement>(
+        'input:not([type="hidden"]), textarea, [role="textbox"][contenteditable], select, button[role="combobox"], button[aria-haspopup="listbox"]',
+      ),
+    ].find((el) => !el.closest("[data-scenario-bar]") && fieldNames(el).some((n) => n.startsWith(name)));
+    if (found) return found;
+  }
+  return null;
+}
+
+const isCheck = (el: Field): el is HTMLInputElement => el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio");
+/** A file field ("Upload a file"): Next attaches a stand-in file of the step's name, made here, never uploaded. */
+const isFile = (el: Field): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === "file";
+const isText = (el: Field): el is HTMLInputElement | HTMLTextAreaElement =>
+  (el instanceof HTMLInputElement && !isFile(el)) || el instanceof HTMLTextAreaElement;
+/** A comment box: an editable `role="textbox"` (DS `CommentInput`), not an input. */
+const isEditable = (el: Field) => !isText(el) && el.isContentEditable;
+/** What a text field or comment box holds. */
+const textOf = (el: Field) => (isText(el) ? el.value : (el.textContent ?? ""));
+const wordsOf = (value: Entry) => (Array.isArray(value) ? value : [String(value)]) as readonly string[];
+/** A dropdown button's options: in its list, or its lists when they're grouped (`aria-controls` names each). */
+const optionsOf = (el: HTMLElement) =>
+  (el.getAttribute("aria-controls") ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((id) => [...(document.getElementById(id)?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]);
+const says = (option: HTMLElement, words: string) => (spokenText(option) ?? "").includes(words);
+const selectText = (el: HTMLSelectElement) => el.options[el.selectedIndex]?.text.trim() ?? "";
+
+/**
+ * Whether the field holds what the step asks. `exact` is Next's question: a checkbox as asked, a dropdown on the
+ * asked option(s). Without it, the reviewer's: anything chosen counts (they may pick another reason). Text counts
+ * once there is some either way, so Next never types over what the reviewer wrote. An empty value asks for the
+ * field to be cleared ("clear the copy's title"), so it holds when it's empty.
+ */
+function holdsEntry(el: Field, value: Entry, exact: boolean, before?: string): boolean {
+  if (isCheck(el)) return el.checked === value;
+  if (isFile(el)) return !!el.files?.length;
+  if (value === "" && (isText(el) || isEditable(el))) return textOf(el) === "";
+  /* Text the field held when the step began (an edit's old name) is the page's, not the reviewer's: Next types over it. */
+  if (isText(el) || isEditable(el)) {
+    const text = textOf(el);
+    return text.trim() !== "" && !(exact && before !== undefined && text === before && text !== value);
+  }
+  if (el instanceof HTMLSelectElement) return exact ? selectText(el).startsWith(String(value)) : el.value !== "";
+  const options = optionsOf(el);
+  const chosen = options.filter((o) => o.getAttribute("aria-selected") === "true");
+  /* The reviewer's own picks count once there are as many as the step asks for ("pick VCP and NT"). */
+  if (options.length) return exact ? wordsOf(value).every((w) => chosen.some((o) => says(o, w))) : chosen.length >= wordsOf(value).length;
+  /* No list on the page while it's shut: the button shows its choice as its text, or its placeholder. */
+  const shown = spokenText(el) ?? "";
+  if (exact) return wordsOf(value).every((w) => shown.includes(w));
+  return shown !== "" && !fieldNames(el).includes(shown) && !/^Select\b/.test(shown);
+}
+
+/** Set a React-controlled field the way typing or picking would, so the page hears the change. */
+function setNative(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string, event: "input" | "change") {
+  const proto = Object.getPrototypeOf(el) as object;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
+  el.dispatchEvent(new Event(event, { bubbles: true }));
+}
+
+const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
+
+/** Enter one value: tick or untick, pick an option (or several) by its words, or type the text. */
+async function enterValue(el: Field, value: Entry) {
+  if (isCheck(el)) {
+    if (el.checked !== value) el.click();
+    return;
+  }
+  if (isFile(el)) {
+    const files = new DataTransfer();
+    files.items.add(new File(["Sample file for the prototype."], String(value), { type: "application/pdf" }));
+    el.files = files.files;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+  if (el instanceof HTMLSelectElement) {
+    const words = String(value);
+    const options = [...el.options];
+    const option = options.find((o) => o.text.trim() === words) ?? options.find((o) => o.text.trim().startsWith(words));
+    if (option) setNative(el, option.value, "change");
+    return;
+  }
+  if (isText(el)) {
+    /* As typing would: in, the words, then out. A number field (DS `Stepper`) keeps what's typed only on Enter or
+       on leaving it, so it gets the Enter; no other field does, where Enter could submit or send. */
+    el.focus();
+    setNative(el, String(value), "input");
+    await pause(30);
+    if (el.inputMode === "numeric") el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    el.blur();
+    return;
+  }
+  /* A comment box: type into it as the keyboard would, so its editor hears every change. */
+  if (isEditable(el)) {
+    el.focus();
+    document.getSelection()?.selectAllChildren(el);
+    document.execCommand("insertText", false, String(value));
+    return;
+  }
+  /* A dropdown button: press each option that isn't chosen yet, opening the list first if its options aren't on
+     the page. Some lists choose on the press (mouse-down) rather than the click, so that follows if the click
+     didn't choose it. */
+  if (!optionsOf(el).length) {
+    el.click();
+    await pause(150);
+  }
+  for (const words of wordsOf(value)) {
+    const option = optionsOf(el).find((o) => says(o, words));
+    if (!option || option.getAttribute("aria-selected") === "true") continue;
+    option.click();
+    await pause(60);
+    if (option.getAttribute("aria-selected") !== "true") option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await pause(100);
+  }
+}
+
+/** The step's own part of the screen, when its target is a `step:` element. */
+const stepArea = (target?: string) => (target?.startsWith("step:") ? findTarget(target) : null);
+
+/** Every field the step names holds something (`exact`: what the step asks). */
+const entered = (enter: Record<string, Entry>, target?: string, exact = false) =>
+  Object.entries(enter).every(([name, value]) => {
+    const el = findField(name, stepArea(target));
+    return !!el && holdsEntry(el, value, exact);
+  });
+
+/** The text fields' words when the current step began, so Next can tell the page's text from the reviewer's. */
+let textAtStart = new Map<string, string>();
+const noteTextAtStart = (enter: Record<string, Entry> | undefined, target?: string) => {
+  textAtStart = new Map();
+  for (const name of Object.keys(enter ?? {})) {
+    const el = findField(name, stepArea(target));
+    if (el && (isText(el) || isEditable(el))) textAtStart.set(name, textOf(el));
+  }
+};
+
+/** Next's part: enter what isn't entered yet, in order, each after the page has drawn the one before. */
+async function enterAll(enter: Record<string, Entry>, target?: string) {
+  for (const [name, value] of Object.entries(enter)) {
+    const el = findField(name, stepArea(target));
+    if (el && !holdsEntry(el, value, true, textAtStart.get(name))) await enterValue(el, value);
+    await pause(60);
+  }
+}
+
 /* Back's own presses (redoing a blocked Submit) aren't the reviewer's: the walk doesn't move on them. */
 let redoing = false;
 const redoPress = (target: string) => {
@@ -426,9 +651,15 @@ function StepHighlight({ target, stepKey }: { target: string; stepKey: string })
       const el = findTarget(target);
       if (el && !scrolled) {
         /* Only when it's out of view, and only as far as needed, so it never
-           fights the page's own scrolling (a blocked Submit scrolls to its first error). */
+           fights the page's own scrolling (a blocked Submit scrolls to its first error). A part taller than the
+           screen (the whole form) is in view once any of it shows: scrolling to its nearest edge would pull the
+           page away from that first error. And none while the page has just put the cursor in an invalid field. */
         const box = el.getBoundingClientRect();
-        if (box.top < 0 || box.bottom > window.innerHeight) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        const showing = box.bottom > 0 && box.top < window.innerHeight;
+        const fits = box.height <= window.innerHeight;
+        const onError = document.activeElement?.getAttribute("aria-invalid") === "true";
+        if (!onError && (!showing || (fits && (box.top < 0 || box.bottom > window.innerHeight))))
+          el.scrollIntoView({ block: "nearest", behavior: "smooth" });
         scrolled = true;
       }
       const r = el?.getBoundingClientRect() ?? null;
@@ -491,6 +722,38 @@ function FillWatcher({ fill, values, onDone }: { fill: StepFill; values: FormVal
   return null;
 }
 
+/**
+ * Moves the walk on when the user enters an `enter` step's fields themselves: once they all hold something and
+ * the user has stopped typing for a moment. A step whose fields start filled waits for Next.
+ */
+function EnterWatcher({ enter, target, onDone }: { enter: Record<string, Entry>; target?: string; onDone: () => void }) {
+  const done = React.useRef(onDone);
+  React.useEffect(() => {
+    done.current = onDone;
+  });
+  React.useEffect(() => {
+    const startedDone = entered(enter, target);
+    let timer: number | undefined;
+    const onChange = () => {
+      window.clearTimeout(timer);
+      if (startedDone || !entered(enter, target)) return;
+      timer = window.setTimeout(() => done.current(), 800);
+    };
+    /* A pick in a combobox is a click, not an input event. */
+    const onClick = () => window.setTimeout(onChange, 100);
+    document.addEventListener("input", onChange, true);
+    document.addEventListener("change", onChange, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("input", onChange, true);
+      document.removeEventListener("change", onChange, true);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [enter, target]);
+  return null;
+}
+
 /* ---------- The card ---------- */
 
 /**
@@ -505,12 +768,56 @@ export function ScenarioBar() {
   const pathname = usePathname();
   const { active, view, trail, next, back, start, clear, formValues, fillForm } = useScenario();
   const headingId = React.useId();
+  /* What the step's text fields hold as it begins (once the page has drawn it), for Next's `enter`. */
+  const current = active?.scenario.steps[trail[trail.length - 1].index];
+  React.useEffect(() => {
+    const t = window.setTimeout(() => noteTextAtStart(current?.enter, current?.target), 50);
+    return () => window.clearTimeout(t);
+  }, [current, pathname]);
+  /* As a step begins: note whether its part of the screen is in a dialog (for Back), and if it's inside a popover
+     or menu that isn't open (Next's own click on the step before closed it), open it, so the reviewer can do the
+     step themselves. Only `first` presses that open something (`aria-expanded`) are made: a step's other `first`
+     presses (dismissing cards, ticking rows) stay Next's. */
+  const at = trail.length - 1;
+  const guided = view !== "participant";
+  const stepHere = !!active && !!current && onPage(current, active.scenario, pathname);
+  React.useEffect(() => {
+    if (!current || !stepHere) return;
+    let cancelled = false;
+    const part = () =>
+      current.target
+        ? findTarget(current.target)
+        : current.enter
+          ? (Object.keys(current.enter).map((name) => findField(name)).find(Boolean) ?? null)
+          : null;
+    const shown = () =>
+      current.target ? !!findTarget(current.target) : !current.enter || Object.keys(current.enter).every((name) => !!findField(name));
+    const t = window.setTimeout(async () => {
+      if (guided && current.first && !shown()) {
+        for (const f of current.first) {
+          const el = pressable(f);
+          if (cancelled || !el?.hasAttribute("aria-expanded") || el.getAttribute("aria-expanded") === "true") continue;
+          el.click();
+          await pause(150);
+        }
+      }
+      if (cancelled) return;
+      const inDialog = (el: Element | null | undefined) => !!el?.closest('[role="dialog"], [role="alertdialog"]');
+      const opener = current.first?.[0] ? pressable(current.first[0]) : null;
+      inDialogAt.set(at, inDialog(part()) && !(opener && !inDialog(opener)));
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [current, stepHere, at, guided]);
   if (!active || pathname.startsWith("/flows")) return null;
   const { flow, scenario } = active;
   const key = scenario.id.slice(flow.id.length + 1);
+  /* Back to the list, at this scenario's card. */
   const leave = () => {
     clear();
-    router.push("/flows");
+    router.push(`/flows#${encodeURIComponent(scenario.id)}`);
   };
 
   if (view === "participant") {
@@ -554,12 +861,35 @@ export function ScenarioBar() {
       router.push(step.open);
       return;
     }
+    if ((step?.enter || step?.first) && here) {
+      const { enter, first, action, target } = step;
+      void (async () => {
+        /* After Next's own click is done, as a press step does: a palette or menu opened during that click would
+           take it as one outside it and close at once. */
+        await pause(0);
+        for (const t of first ?? []) {
+          const el = pressable(t);
+          /* Already open (a popover the reviewer left open): pressing it again would close it. */
+          if (el?.getAttribute("aria-expanded") === "true") continue;
+          el?.click();
+          await pause(150);
+        }
+        if (enter) await enterAll(enter, target);
+      })().then(() => {
+        /* With a press too ("pick a reason and press Reject"), the press moves the walk on, as the reviewer's would. */
+        if (action && target) window.setTimeout(() => pressable(target)?.click(), 60);
+        else next(undefined, undefined, "enter");
+      });
+      return;
+    }
     if (step?.action && step.target) {
       const target = step.target;
       /* After Next's own click is done: a menu the press opens would otherwise take that click as one
          outside it and close at once. */
       window.setTimeout(() => {
         const el = pressable(target);
+        /* "Open Status" when it's open already (the reviewer left it open): pressing would close it. Leave it open. */
+        if (el?.getAttribute("aria-expanded") === "true") return next(undefined, undefined, "action");
         if (el) return el.click();
         /* Not on screen: Next's click closed the menu it's in. Open it again with the step before's press, then
            press it. Never move on without doing it, unless it can't be found at all. */
@@ -585,6 +915,9 @@ export function ScenarioBar() {
       )}
       {step?.fill && here && formValues && (
         <FillWatcher key={index} fill={step.fill} values={formValues} onDone={() => next(undefined, index, "fill")} />
+      )}
+      {step?.enter && !step.action && !step.first && here && (
+        <EnterWatcher key={index} enter={step.enter} target={step.target} onDone={() => next(undefined, index, "enter")} />
       )}
       <aside
         data-scenario-bar
