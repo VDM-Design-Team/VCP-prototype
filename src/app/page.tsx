@@ -3,25 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  CycleBurndown,
-  CyclePerformance,
-  CycleSummary,
-  DashboardFilters,
-  DashboardHeader,
-  DomainBudgetSummary,
-  InCaseYouMissedIt,
-  PageTitle,
-  SprintMetrics,
-  StatCard,
-  TeamCapacity,
-  UserCapacity,
-  ValueCards,
+  DashboardPage,
   formatDateRange,
   useToast,
   type Quarter,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
-import { Panel } from "@/components/panel";
 import { useAddedValues } from "@/components/av-store";
 import { useNotifications } from "@/components/notification-store";
 import { useShellState } from "@/components/shell-state";
@@ -47,10 +34,6 @@ import {
   type Whose,
 } from "@/data/dashboard";
 
-const VIEWS = [
-  { value: "cycle", label: "Cycle" },
-  { value: "quarter", label: "Quarter" },
-];
 /** A cycle option: "C37 (21/07/2026 - 03/08/2026)", dates as everywhere (Figma writes "Jul 20, 2026"). */
 const cycleOption = (c: (typeof CYCLES)[number]) => ({ value: c.id, label: `${c.short} (${formatDateRange(c.start, c.end)})` });
 const CYCLE_YEARS = [...new Set(CYCLES.map((c) => c.start.slice(0, 4)))].sort().reverse();
@@ -82,7 +65,7 @@ export default function DashboardScreen() {
   const restore = (id: string, title: string) => {
     undoDismiss(id);
     window.setTimeout(() => {
-      [...document.querySelectorAll<HTMLElement>('[data-flow-step="icymi"] button')]
+      [...([...document.querySelectorAll("section")].find((r) => r.textContent?.startsWith("In Case You Missed it"))?.querySelectorAll<HTMLElement>("button") ?? [])]
         .find((b) => !b.getAttribute("aria-label") && b.textContent?.includes(title))
         ?.focus();
     }, 100);
@@ -102,202 +85,165 @@ export default function DashboardScreen() {
   const [perf, setPerf] = React.useState<{ team: string; year: number; quarter: Quarter }>({ team: "all", ...CURRENT });
   const cycleYear = cycleById(cycleId).start.slice(0, 4);
 
-  const strip = (
-    /* Where a guided scenario's step points (Activity · 03): see src/flows/types.ts. */
-    <div className="pb-6" data-flow-step="icymi">
-      <InCaseYouMissedIt
-        items={missed}
-        onOpen={(item) => router.push(`/added-values/${item.id}`)}
-        onDismiss={(item) => {
-          dismiss(item.id, keyOf(item.id));
-          toast({
-            tone: "info",
-            title: "Dismissed",
-            description: `${item.title} comes back if its status or due date changes.`,
-            actionLabel: "Undo",
-            onAction: () => restore(item.id, item.title),
-          });
-        }}
-      />
-    </div>
-  );
+  /* Activity · 03's strip, on every role's Cycle view. */
+  const missedSection = {
+    items: missed,
+    onOpen: (item: { id: string }) => router.push(`/added-values/${item.id}`),
+    onDismiss: (item: { id: string; title: string }) => {
+      dismiss(item.id, keyOf(item.id));
+      toast({
+        tone: "info",
+        title: "Dismissed",
+        description: `${item.title} comes back if its status or due date changes.`,
+        actionLabel: "Undo",
+        onAction: () => restore(item.id, item.title),
+      });
+    },
+  };
 
-  if (role === "admin") {
-    /* Only Development plans in cycles (Planning · 02); another domain's dashboard is its budget, its Value
-       Cards and the strip (Figma's Design Admin dashboard page is empty: the prototype's rule). */
-    const dev = domainValue === "development";
-    const view = dev ? dashboardView : "quarter";
-    const budget = (
-      /* Where a guided scenario's step points (Admin · 01): see src/flows/types.ts. */
-      <div className="pb-6" data-flow-step="budget-card">
-        <DomainBudgetSummary
-          allocated={budgets[budgetKey]?.[domainValue]?.allocated ?? 0}
-          consumed={consumedFor(domainValue, budgetKey, avs)}
-          note={budgets[budgetKey]?.[domainValue]?.notes}
-          quarter={budgetQ.quarter}
-          year={budgetQ.year}
-          years={YEARS}
-          period={periodOf(budgetQ.year, budgetQ.quarter)}
-          onQuarterChange={(quarter) => setBudgetQ((b) => ({ ...b, quarter }))}
-          onYearChange={(year) => setBudgetQ((b) => ({ ...b, year }))}
-          onGoToCurrent={() => setBudgetQ(CURRENT)}
-        />
-      </div>
-    );
-    const cards = (
-      <div className="pb-6" data-flow-step="value-cards">
-        <ValueCards
-          items={valueCards(avs, domainValue, whose, teams)}
-          filter={{ label: "Whose Added Values", value: whose, options: [...WHOSE], onChange: (v) => setWhose(v as Whose) }}
-        />
-      </div>
-    );
-    const summary = cycleSummary(avs, cycleId, peopleFor(team), holidays);
-    const capacity = teamCapacity(avs, cycleId, peopleFor(team));
-    const burn = burndown(avs, cycleId, peopleFor(team), holidays);
-    return (
-      <Screen
-        active="dashboard"
-        header={
-          <div data-flow-step="dashboard-header">
-            <DashboardHeader
-              views={dev ? VIEWS : undefined}
-              view={view}
-              onViewChange={(v) => setDashboardView(v as "cycle" | "quarter")}
-              filters={
-                dev && view === "cycle" ? (
-                  <DashboardFilters
-                    filters={[
-                      {
-                        key: "cycle",
-                        label: "Cycle",
-                        value: cycleId,
-                        options: CYCLES.filter((c) => c.start.startsWith(cycleYear)).map(cycleOption),
-                        onChange: setCycleId,
-                        searchable: true,
-                        searchPlaceholder: "Search...",
-                      },
-                      {
-                        key: "year",
-                        label: "Year",
-                        value: cycleYear,
-                        options: CYCLE_YEARS,
-                        /* A year's first cycle, or the running one in this year. */
-                        onChange: (y) => setCycleId(CURRENT_CYCLE.start.startsWith(y) ? CURRENT_CYCLE.id : CYCLES.find((c) => c.start.startsWith(y))!.id),
-                      },
-                      { key: "team", label: "Team", value: team, options: teamOptions, onChange: setTeam },
-                    ]}
-                    resetLabel="Reset Filters"
-                    onReset={() => {
-                      setCycleId(CURRENT_CYCLE.id);
-                      setTeam("all");
-                    }}
-                    exportLabel="Export Cycle Report"
-                    exportOptions={[
-                      { key: "pdf", label: "PDF (.pdf)" },
-                      { key: "csv", label: "CSV (.csv)" },
-                    ]}
-                    /* No file in the prototype: the toast says what the file would hold (decided 10 Nov 2026). */
-                    onExport={(key) => {
-                      const c = cycleById(cycleId).short;
-                      const who = teamName(team);
-                      toast({
-                        tone: "success",
-                        title: "Cycle Report exported",
-                        description:
-                          key === "csv"
-                            ? `CSV: one row per Added Value in ${c} (${who}), with its status, points, assignees and dates.`
-                            : `PDF: the ${c} dashboard as shown, for ${who}.`,
-                      });
-                    }}
-                  />
-                ) : undefined
-              }
-            />
-          </div>
+  /* Only Development plans in cycles (Planning · 02); another domain's dashboard is the Quarter view alone (the DS
+     pattern's QuarterOnly): its budget and its Value Cards. A user's is the Cycle view alone, without Team Capacity,
+     and its filters without a team or Export (the DS pattern's DevelopmentUser). */
+  const admin = role === "admin";
+  const dev = domainValue === "development";
+  const people = admin ? peopleFor(team) : ALL_PEOPLE;
+  const valueCardsSection = {
+    items: valueCards(avs, domainValue, whose, teams),
+    filter: { label: "Whose Added Values", value: whose, options: [...WHOSE], onChange: (v: string) => setWhose(v as Whose) },
+  };
+  const summary = cycleSummary(avs, cycleId, people, holidays);
+  const capacity = teamCapacity(avs, cycleId, people);
+  const burn = burndown(avs, cycleId, people, holidays);
+
+  const cycle =
+    !admin || dev
+      ? {
+          summary: {
+            committed: summary.committed,
+            completed: summary.completed,
+            carriedOver: summary.carriedOver,
+            completion: summary.completion,
+            /* A running cycle is measured against the even burn to date (decided 10 Nov 2026). */
+            completionLabel: summary.running ? "Of plan to date" : "Completion",
+          },
+          valueCards: valueCardsSection,
+          missed: missedSection,
+          ...(admin && {
+            teamCapacity: {
+              segments: capacity.segments,
+              remaining: capacity.remaining,
+              hint: "The team's points this cycle by where they stand, and what's left of its Total Capacity, the Planning List's for the cycle.",
+            },
+          }),
+          userCapacity: {
+            members: userCapacity(avs, cycleId, people, holidays, caps),
+            hint: "Each person's points this cycle, their leave from the Holiday Registry, and what's left.",
+          },
+          sprintMetrics: { data: sprintMetrics(avs, cycleId, people), description: `Current: ${cycleById(cycleId).short}` },
+          burndown: {
+            data: burn.data,
+            stats: burn.stats,
+            /* No Available line: a burndown is what's left, not what's free. */
+            series: ["completed", "committed", "overdue"] as const,
+            hint: "What's left of the cycle's points each working day, against an even burn to zero.",
+          },
         }
-      >
-        <div className="flex flex-col pt-6">
-          {view === "cycle" ? (
-            <>
-              <div className="pb-6" data-flow-step="cycle-summary">
-                <CycleSummary
-                  committed={summary.committed}
-                  completed={summary.completed}
-                  carriedOver={summary.carriedOver}
-                  completion={summary.completion}
-                  /* A running cycle is measured against the even burn to date (decided 10 Nov 2026). */
-                  completionLabel={summary.running ? "Of plan to date" : "Completion"}
-                />
-              </div>
-              {cards}
-              {strip}
-              <div className="pb-6" data-flow-step="team-capacity">
-                <TeamCapacity
-                  segments={capacity.segments}
-                  remaining={capacity.remaining}
-                  hint="The team's points this cycle by where they stand, and what's left of its Total Capacity, the Planning List's for the cycle."
-                />
-              </div>
-              <div className="pb-6" data-flow-step="user-capacity">
-                <UserCapacity
-                  members={userCapacity(avs, cycleId, peopleFor(team), holidays, caps)}
-                  hint="Each person's points this cycle, their leave from the Holiday Registry, and what's left."
-                />
-              </div>
-              <div className="pb-6" data-flow-step="sprint-metrics">
-                <SprintMetrics data={sprintMetrics(avs, cycleId, peopleFor(team))} description={`Current: ${cycleById(cycleId).short}`} />
-              </div>
-              <div className="pb-6" data-flow-step="burndown">
-                <CycleBurndown
-                  data={burn.data}
-                  stats={burn.stats}
-                  /* No Available line: a burndown is what's left, not what's free. */
-                  series={["completed", "committed", "overdue"]}
-                  hint="What's left of the cycle's points each working day, against an even burn to zero."
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              {budget}
-              {cards}
-              {dev ? (
-                <div className="pb-6" data-flow-step="cycle-performance">
-                  <CyclePerformance
-                    data={cyclePerformance(avs, perf.year, perf.quarter, peopleFor(perf.team))}
-                    filters={[
-                      { key: "team", label: "Show", value: perf.team, options: teamOptions.map((t) => (t.value === "all" ? { ...t, label: "All" } : t)), onChange: (v) => setPerf((p) => ({ ...p, team: v })) },
-                      { key: "quarter", label: "Quarter", value: `Q${perf.quarter}`, options: ["Q1", "Q2", "Q3", "Q4"], onChange: (v) => setPerf((p) => ({ ...p, quarter: Number(v.slice(1)) as Quarter })) },
-                      { key: "year", label: "Year", value: String(perf.year), options: CYCLE_YEARS, onChange: (v) => setPerf((p) => ({ ...p, year: Number(v) })) },
-                    ]}
-                  />
-                </div>
-              ) : (
-                strip
-              )}
-            </>
-          )}
-        </div>
-      </Screen>
-    );
-  }
+      : undefined;
+
+  const quarter = admin
+    ? {
+        /* Admin · 01: the budget of the domain picked in the rail's switcher (Figma 696:55584), with the super admin's note. */
+        budget: {
+          allocated: budgets[budgetKey]?.[domainValue]?.allocated ?? 0,
+          consumed: consumedFor(domainValue, budgetKey, avs),
+          note: budgets[budgetKey]?.[domainValue]?.notes,
+          quarter: budgetQ.quarter,
+          year: budgetQ.year,
+          years: YEARS,
+          period: periodOf(budgetQ.year, budgetQ.quarter),
+          onQuarterChange: (quarter: Quarter) => setBudgetQ((b) => ({ ...b, quarter })),
+          onYearChange: (year: number) => setBudgetQ((b) => ({ ...b, year })),
+          onGoToCurrent: () => setBudgetQ(CURRENT),
+        },
+        valueCards: valueCardsSection,
+        ...(dev && {
+          performance: {
+            data: cyclePerformance(avs, perf.year, perf.quarter, peopleFor(perf.team)),
+            filters: [
+              { key: "team", label: "Show", value: perf.team, options: teamOptions.map((t) => (t.value === "all" ? { ...t, label: "All" } : t)), onChange: (v: string) => setPerf((p) => ({ ...p, team: v })) },
+              { key: "quarter", label: "Quarter", value: `Q${perf.quarter}`, options: ["Q1", "Q2", "Q3", "Q4"], onChange: (v: string) => setPerf((p) => ({ ...p, quarter: Number(v.slice(1)) as Quarter })) },
+              { key: "year", label: "Year", value: String(perf.year), options: CYCLE_YEARS, onChange: (v: string) => setPerf((p) => ({ ...p, year: Number(v) })) },
+            ],
+          },
+        }),
+      }
+    : undefined;
+
+  const filters = {
+    filters: [
+      {
+        key: "cycle",
+        label: "Cycle",
+        value: cycleId,
+        options: CYCLES.filter((c) => c.start.startsWith(cycleYear)).map(cycleOption),
+        onChange: setCycleId,
+        searchable: true,
+        searchPlaceholder: "Search...",
+      },
+      {
+        key: "year",
+        label: "Year",
+        value: cycleYear,
+        options: CYCLE_YEARS,
+        /* A year's first cycle, or the running one in this year. */
+        onChange: (y: string) => setCycleId(CURRENT_CYCLE.start.startsWith(y) ? CURRENT_CYCLE.id : CYCLES.find((c) => c.start.startsWith(y))!.id),
+      },
+      ...(admin ? [{ key: "team", label: "Team", value: team, options: teamOptions, onChange: setTeam }] : []),
+    ],
+    resetLabel: "Reset Filters",
+    onReset: () => {
+      setCycleId(CURRENT_CYCLE.id);
+      setTeam("all");
+    },
+    ...(admin && {
+      exportLabel: "Export Cycle Report",
+      exportOptions: [
+        { key: "pdf", label: "PDF (.pdf)" },
+        { key: "csv", label: "CSV (.csv)" },
+      ],
+      /* No file in the prototype: the toast says what the file would hold (decided 10 Nov 2026). */
+      onExport: (key?: string) => {
+        const c = cycleById(cycleId).short;
+        const who = teamName(team);
+        toast({
+          tone: "success",
+          title: "Cycle Report exported",
+          description:
+            key === "csv"
+              ? `CSV: one row per Added Value in ${c} (${who}), with its status, points, assignees and dates.`
+              : `PDF: the ${c} dashboard as shown, for ${who}.`,
+        });
+      },
+    }),
+  };
 
   return (
     <Screen
       active="dashboard"
-      header={<PageTitle title="Dashboard" subtitle="Everything you own, and everything waiting on you." />}
+      /* DS DashboardPage is the whole page, title band first, and brings its own 32 at the sides: it goes where the
+         shell takes the title band, as the Accounts page does. Scenario steps point at its cards by name (`group:`). */
+      header={
+        <DashboardPage
+          data-flow-step="dashboard"
+          cycle={cycle}
+          quarter={quarter}
+          filters={filters}
+          view={dashboardView}
+          onViewChange={setDashboardView}
+        />
+      }
     >
-      <div className="flex flex-wrap gap-4 py-6">
-        <StatCard className="flex-1" label="Completed" value="12" accent="success" />
-        <StatCard className="flex-1" label="In Review" value="6" accent="brand" />
-        <StatCard className="flex-1" label="Overdue" value="3" accent="critical" />
-        <StatCard className="flex-1" label="In Progress" value="8" accent="brand" />
-        <StatCard className="flex-1" label="Pending" value="4" accent="yellow" />
-        <StatCard className="flex-1" label="Draft" value="5" accent="neutral" />
-      </div>
-      {strip}
-      <Panel title="Recent activity">Nothing yet this cycle.</Panel>
+      {null}
     </Screen>
   );
 }

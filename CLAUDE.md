@@ -64,7 +64,8 @@ task; a scenario is one set of conditions inside it.
 - Each scenario has **guided steps** (`steps` in its definition): the
   reviewer card walks through them with Back and Next, outlining the part of
   the screen each step is about (`target`: `step:<name>` for an element marked
-  `data-flow-step`, `group:<Label>`, `button:<Text>`, `link:<href>`). A step with two or more
+  `data-flow-step`, `group:<Label>`, `region:<Heading>` for a DS card named by
+  its heading, `button:<Text>`, `link:<href>`). A step with two or more
   ways on has `options`, and Next opens a menu of them. **Next does what the
   step asks**, and doing it yourself moves the walk on too, so the card and the
   screen never disagree: a press step has `action` (Next presses the target;

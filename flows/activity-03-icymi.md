@@ -10,7 +10,7 @@
 Bring back the Added Values that have been waiting too long, before they slip further.
 
 ## Actor, entry points and starting conditions
-- **Anyone**, on the **Dashboard**, under the Value Cards (where Figma places it on the admin dashboard's Cycle view, `951:370905`).
+- **Anyone**, on the **Dashboard**'s Cycle view, under the Value Cards (where Figma places it, `951:370905`; DS `DashboardPage`). An admin's domain without cycles shows only the Quarter view, so it has no strip (Admin · 02).
 - Today is 05/11/2026; the cards come from the AVs as they are now, so a change elsewhere (an AV completed, moved to Review) shows here.
 
 ## Main steps and decision points

@@ -9,7 +9,7 @@ import type { FlowDef, ScenarioDef, ScenarioStep } from "./types";
  */
 
 const HOME = "/";
-const on = (text: string, target = "step:icymi", path = HOME): ScenarioStep => ({ text, target, path });
+const on = (text: string, target = "region:In Case You Missed it", path = HOME): ScenarioStep => ({ text, target, path });
 const press = (text: string, button: string): ScenarioStep => ({ text, target: `button:${button}`, path: HOME, action: true });
 
 const base = { status: "Implemented", testing: "Not tested", role: "admin", start: HOME, setup: undefined } as const;

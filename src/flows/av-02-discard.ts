@@ -24,8 +24,8 @@ export const DISCARD_SCENARIOS: readonly ScenarioDef[] = [
       press("A plain question: \"Are you sure you want to discard this Added Value?\" and \"This action cannot be undone. The item will be permanently removed.\" (DS 2.0.0's ConfirmModal, Figma's copy). Press Cancel first.", "Cancel", EDIT("vcp-1199")),
       press("Nothing happened (Figma: \"Popup disappears and nothing happens\"): the draft is as it was, and focus is back on Discard. Press Discard again.", "Discard", EDIT("vcp-1199")),
       press("The same confirm. This time press Confirm.", "Confirm", EDIT("vcp-1199")),
-      on("Gone for good. The Dashboard, and \"Draft discarded\": \"Added Value VCP-1199 was discarded.\" (Figma lands on My Values, which isn't built yet.) Drafts no longer lists it.", "step:icymi", "/"),
-      { ...on("Discard isn't always there. Once an admin accepts an AV, it can't be discarded: open VCP-1203 (Accepted) from Assigned, then Edit, or press Next.", "step:icymi", "/"), open: EDIT("vcp-1203") },
+      on("Gone for good. The Dashboard, and \"Draft discarded\": \"Added Value VCP-1199 was discarded.\" (Figma lands on My Values, which isn't built yet.) Drafts no longer lists it.", "region:In Case You Missed it", "/"),
+      { ...on("Discard isn't always there. Once an admin accepts an AV, it can't be discarded: open VCP-1203 (Accepted) from Assigned, then Edit, or press Next.", "region:In Case You Missed it", "/"), open: EDIT("vcp-1203") },
       on("No Discard: only Save as draft and Submit.", "step:actions", EDIT("vcp-1203")),
       {
         ...on("Nor can a user who didn't raise it (decided 10 Nov 2026: whoever raised it and the domain's admins). Open the bell, then Marvin Ode's comment on Supplier scorecard (VCP-1201, his Pending one), then Edit from its menu, or press Next.", "step:actions", EDIT("vcp-1203")),

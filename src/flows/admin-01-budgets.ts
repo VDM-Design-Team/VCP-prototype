@@ -11,7 +11,7 @@ import type { FlowDef, ScenarioDef, ScenarioStep } from "./types";
 const EDIT = "/domain-budget";
 const HOME = "/";
 const on = (text: string, target = "step:budgets", path = EDIT): ScenarioStep => ({ text, target, path });
-const card = (text: string): ScenarioStep => ({ text, target: "step:budget-card", path: HOME });
+const card = (text: string): ScenarioStep => ({ text, target: "region:Domain Budget", path: HOME });
 
 const superAdmin = { status: "Implemented", testing: "Not tested", role: "super-admin", start: EDIT, setup: undefined } as const;
 /* The admin's card is on the Dashboard's Quarter view (Admin · 02, Figma 961:372017). */
@@ -35,7 +35,7 @@ export const BUDGET_SCENARIOS: readonly ScenarioDef[] = [
         action: true,
         first: ["button:Domain: Development. Change domain"],
       },
-      card("The card is Design (BESA)'s budget now: 80 pts, 80% used, no note. In Case You Missed It and Manage show that domain's Added Values too."),
+      card("The card is Design (BESA)'s budget now: 80 pts, 80% used, no note. Manage shows that domain's Added Values too."),
     ],
     name: "An admin reads their budget",
     demonstrates: "The Dashboard card: current, past and upcoming quarters, the usage bar (Figma 696:54964), and the rail's domain switcher picking whose budget it is.",
