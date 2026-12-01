@@ -38,8 +38,8 @@ import {
 const cycleOption = (c: (typeof CYCLES)[number]) => ({ value: c.id, label: `${c.short} (${formatDateRange(c.start, c.end)})` });
 const CYCLE_YEARS = [...new Set(CYCLES.map((c) => c.start.slice(0, 4)))].sort().reverse();
 
-/* A user's dashboard (an admin's is Admin · 02, below): the Value Cards, "In Case You Missed it" (Activity · 03; Figma 1552:13937, placed
-   under the Value Cards as on the admin dashboard 951:370905), then recent activity. Sample data. */
+/* The dashboard, on DS DashboardPage. A user's is Figma's ICYMI_Dashboard (1552:13939): their Value Cards, then "In Case You Missed it"
+   (Activity · 03). An admin's is Admin · 02, below. Sample data. */
 export default function DashboardScreen() {
   const router = useRouter();
   const { avs } = useAddedValues();
@@ -102,8 +102,8 @@ export default function DashboardScreen() {
   };
 
   /* Only Development plans in cycles (Planning · 02); another domain's dashboard is the Quarter view alone (the DS
-     pattern's QuarterOnly): its budget and its Value Cards. A user's is the Cycle view alone, without Team Capacity,
-     and its filters without a team or Export (the DS pattern's DevelopmentUser). */
+     pattern's QuarterOnly): its budget and its Value Cards. A user sees only their own figures (CDL, 1 Dec 2026 on #52;
+     Figma 1552:13939): Value Cards and the strip, no team figures, no switch, no filters (the DS pattern's DevelopmentUser). */
   const admin = role === "admin";
   const dev = domainValue === "development";
   const people = admin ? peopleFor(team) : ALL_PEOPLE;
@@ -115,8 +115,9 @@ export default function DashboardScreen() {
   const capacity = teamCapacity(avs, cycleId, people);
   const burn = burndown(avs, cycleId, people, holidays);
 
-  const cycle =
-    !admin || dev
+  const cycle = !admin
+    ? { valueCards: valueCardsSection, missed: missedSection }
+    : dev
       ? {
           summary: {
             committed: summary.committed,
@@ -128,13 +129,11 @@ export default function DashboardScreen() {
           },
           valueCards: valueCardsSection,
           missed: missedSection,
-          ...(admin && {
-            teamCapacity: {
-              segments: capacity.segments,
-              remaining: capacity.remaining,
-              hint: "The team's points this cycle by where they stand, and what's left of its Total Capacity, the Planning List's for the cycle.",
-            },
-          }),
+          teamCapacity: {
+            segments: capacity.segments,
+            remaining: capacity.remaining,
+            hint: "The team's points this cycle by where they stand, and what's left of its Total Capacity, the Planning List's for the cycle.",
+          },
           userCapacity: {
             members: userCapacity(avs, cycleId, people, holidays, caps),
             hint: "Each person's points this cycle, their leave from the Holiday Registry, and what's left.",
@@ -237,7 +236,7 @@ export default function DashboardScreen() {
           data-flow-step="dashboard"
           cycle={cycle}
           quarter={quarter}
-          filters={filters}
+          filters={admin ? filters : undefined}
           view={dashboardView}
           onViewChange={setDashboardView}
         />
