@@ -158,7 +158,7 @@ export default function PlanningListScreen() {
       description:
         `${quoted(av.ref)} was moved to ${to === "backlog" ? "Backlog" : cycleLabel(to)}.` +
         (landed && landed.dropped !== to
-          ? ` Its Start Date, ${landed.start.split("-").reverse().join("/")}, is in ${cycleLabel(to)}, not ${cycleLabel(landed.dropped)}.`
+          ? ` Its Start Date, ${formatDate(landed.start)}, is in ${cycleLabel(to)}, not ${cycleLabel(landed.dropped)}.`
           : ""),
     });
 

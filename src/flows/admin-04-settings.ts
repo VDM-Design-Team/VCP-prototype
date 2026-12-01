@@ -31,7 +31,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
         action: true,
         enter: { Status: "Pending", Name: "Sam Lee", Email: "sam.lee@example.com", Developer: true },
       },
-      on("\"<their name> added\": they're in the table, with their status. A pending user waits for approval, and the toast says so."),
+      on("\"User added\" (\"“Sam Lee” was added and is awaiting approval.\"): they're in the table, with their status. A pending user waits for approval, and the toast says so."),
     ],
     name: "Add a user",
     demonstrates: "The Users tab and Create New User (Figma 992:3002).",
@@ -184,7 +184,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
     steps: [
       press("Press Delete on Priya Shah (pending), or Next.", "Delete Priya Shah", "/accounts"),
       { text: "\"Are you sure you want to delete?\" with her name, so nobody deletes the wrong one. Press Delete, or Next.", path: "/accounts", target: "button:Delete", action: true },
-      on("\"Priya Shah deleted\". Focus is on the Delete of the row before hers (she was the last), not lost. The confirm said it can't be undone, so there is no Undo.", "step:accounts", "/accounts"),
+      on("\"Account deleted\" (\"“Priya Shah” was deleted.\"). Focus is on the Delete of the row before hers (she was the last), not lost. The confirm said it can't be undone, so there is no Undo.", "step:accounts", "/accounts"),
     ],
     name: "Delete an account",
     demonstrates: "Deleting a user, with the confirm; focus moves on, not lost.",
