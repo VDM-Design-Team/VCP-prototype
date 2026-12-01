@@ -17,6 +17,7 @@ import { SEARCH, neighbours, useFocusAfterRemove } from "@/components/focus-afte
 import { useSettings } from "@/components/settings-store";
 import { TODAY } from "@/data/gantt";
 import { accessRows, ago, type Account } from "@/data/settings";
+import { quoted } from "@/components/toast-copy";
 
 /* Admin · 04: the super admin's Accounts (Figma 921:123385): everyone, their domains, and the user dialog with
    Domain Access & Admin Rights (Edit User 921:153865, Add New User 921:154349). */
@@ -56,9 +57,11 @@ export default function AccountsScreen() {
       access: Object.fromEntries(draft.access.map((r) => [String(r.id), { access: r.access, admin: r.admin }])),
     });
     setOpen(null);
-    const domains = draft.access.filter((r) => r.access).length;
-    const access = `${draft.name} has access to ${domains} ${domains === 1 ? "domain" : "domains"}.`;
-    toast(editing ? changesSaved({ description: access }) : { tone: "success", title: `${draft.name} added`, description: access });
+    toast(
+      editing
+        ? changesSaved({ description: `Changes to ${quoted(draft.name)} were saved.` })
+        : { tone: "success", title: "Account added", description: `${quoted(draft.name)} was added.` },
+    );
   };
 
   return (
@@ -109,7 +112,7 @@ export default function AccountsScreen() {
         onSaveCapacity={(points) => {
           if (!editing) return;
           saveAccount({ ...(accounts.find((a) => a.id === editing.id) ?? editing), capacityPoints: points });
-          toast({ tone: "success", title: "Capacity saved", description: `${editing.name}: ${points ?? 0} points a cycle.` });
+          toast({ tone: "success", title: "Capacity saved", description: `Capacity for ${quoted(editing.name)} was updated to ${points ?? 0} points a cycle.` });
         }}
       />
       <ConfirmDeleteModal
@@ -124,7 +127,7 @@ export default function AccountsScreen() {
           removeAccount(gone.id);
           setDeleting(null);
           /* The confirm says it can't be undone (Figma's copy), so there is no Undo. */
-          toast({ tone: "success", title: `${gone.name} deleted`, description: "They can no longer sign in." });
+          toast({ tone: "success", title: "Account deleted", description: `${quoted(gone.name)} was deleted.` });
         }}
       />
     </Screen>

@@ -139,10 +139,10 @@ export function BulkActions({
     setOp(null);
     onClear();
     if (ok.length) {
-      /* DS recipe for a change to several; a deletion says it in the title. */
+      /* DS recipe for a change to several; a deletion gives the count in its message. */
       toast(
         op.kind === "delete"
-          ? { tone: "success", title: `${ok.length} Added ${ok.length === 1 ? "Value" : "Values"} deleted` }
+          ? { tone: "success", title: ok.length === 1 ? "Added Value deleted" : "Added Values deleted", description: `${ok.length} Added ${ok.length === 1 ? "Value was" : "Values were"} deleted.` }
           : bulkUpdated({ property, value, count: ok.length }),
       );
     }

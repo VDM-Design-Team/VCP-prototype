@@ -16,7 +16,7 @@ Keep an Added Value that isn't finished, to finish and submit it later.
 ## Main steps and decision points
 1. Fill in whatever is ready, or nothing.
 2. Press **Save as draft**. Nothing is checked. With no Title, it's saved as **"Draft - Nov 24, 2026 6:19 PM"** (the date and time it's saved), as the live product does *(24 Nov 2026, for creativedesignlead to confirm; it replaces the prototype's inferred "a draft needs a Title")*. Submit still needs a Title (AV · 01).
-3. The AV is saved in **Draft** with the next free reference (VCP-1211), the creation page closes and **Drafts** opens, with a success toast ("VCP-1211 saved as a draft", "Only you can see it until it's submitted.", or "Only you and Marvin Ode…" when it has more initiators) whose **Open it** shows the draft *(inferred: Figma draws no landing page; Drafts mirrors Submit's "close and go back")*.
+3. The AV is saved in **Draft** with the next free reference (VCP-1211), the creation page closes and **Drafts** opens, with a success toast ("Draft saved", "“VCP-1211” was saved as a draft.") whose **Open it** shows the draft *(inferred: Figma draws no landing page; Drafts mirrors Submit's "close and go back")*.
 4. The draft is listed on **Drafts** (its initiator's own drafts only) and opens on its AV page: status Draft, no status buttons, the ⋮ menu with Move to Backlog, Edit and Delete (Figma `1331:26533`). Its Status History has one entry, Initial Creation → Draft.
 
 ## Alternatives, failures and recovery

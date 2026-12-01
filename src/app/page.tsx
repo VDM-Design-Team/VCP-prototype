@@ -47,6 +47,7 @@ import {
   valueCards,
   type Whose,
 } from "@/data/dashboard";
+import { quoted } from "@/components/toast-copy";
 
 const VIEWS = [
   { value: "cycle", label: "Cycle" },
@@ -114,7 +115,7 @@ export default function DashboardScreen() {
           toast({
             tone: "info",
             title: "Card dismissed",
-            description: `${item.title} comes back if its status or due date changes.`,
+            description: `${quoted(item.title)} comes back if its status or due date changes.`,
             actionLabel: "Undo",
             duration: MIN_ACTION_TOAST_DURATION,
             onAction: () => restore(item.id, item.title),
@@ -205,7 +206,7 @@ export default function DashboardScreen() {
                       const who = teamName(team);
                       toast({
                         tone: "success",
-                        title: "Cycle report exported",
+                        title: "Cycle Report exported",
                         description:
                           key === "csv"
                             ? `CSV: one row per Added Value in ${c} (${who}), with its status, points, assignees and dates.`

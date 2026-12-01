@@ -38,6 +38,7 @@ import {
   pointsOf,
   shownCycles,
 } from "@/data/planning";
+import { quoted, unavailableLine } from "@/components/toast-copy";
 
 /* Planning → Planning List (Planning · 02). Figma "VCP Pages - Flows", Planning
    Page (147:9972): Development's cycles, each with its capacity, and the
@@ -148,21 +149,13 @@ export default function PlanningListScreen() {
   const statusOptions = [...new Set(avs.filter((av) => inCycle(av) || inBacklog(av)).map(stageLabel))];
   const cycleLabel = (id: string) => CYCLES.find((c) => c.id === id)?.label ?? id;
 
-  const planned = (av: AddedValue, cycle: string, dropped: string) =>
-    toast({
-      tone: "success",
-      title: `${av.ref} planned into ${cycleLabel(cycle)}`,
-      description:
-        cycle === dropped
-          ? "It's Accepted, with its dates."
-          : `Its Start Date is in ${cycleLabel(cycle)}, so it went there.`,
-    });
-
+  /* Planned or moved, one toast that names where it went (toast checklist v3; the wording is a question for Ali).
+     A planned AV whose Start Date is in another cycle than the one it was dropped on lands there, named in the toast. */
   const moved = (av: AddedValue, to: string) =>
     toast({
       tone: "success",
-      title: to === "backlog" ? `${av.ref} moved to the Backlog` : `${av.ref} moved to ${cycleLabel(to)}`,
-      description: to === "backlog" ? "It's no longer planned." : "Its dates are estimated for that cycle.",
+      title: to === "backlog" ? "Moved to Backlog" : "Moved to Cycle",
+      description: `${quoted(av.ref)} was moved to ${to === "backlog" ? "Backlog" : cycleLabel(to)}.`,
     });
 
   /* A row dragged onto a section, or sent there from its "Move … to…" button (DS #335): one handler. */
@@ -194,7 +187,7 @@ export default function PlanningListScreen() {
     const own = av.startDate && av.dueDate ? cycleOf(av.startDate) : undefined;
     if (own && own.end >= TODAY) {
       moveTo(av.id, "Accepted", { cycle: own.id });
-      planned(av, own.id, to.id);
+      moved(av, own.id);
       return;
     }
     /* No dates: the cycle's estimated ones, highlighted (1155:77293). */
@@ -207,7 +200,7 @@ export default function PlanningListScreen() {
       dueEstimated: true,
     });
     animate(av.id, "start", "due");
-    planned(av, to.id, to.id);
+    moved(av, to.id);
   };
 
   /* The dialog opens from a drag, so it has no trigger to hand focus back to:
@@ -225,8 +218,11 @@ export default function PlanningListScreen() {
   };
 
   const detailsAV = details ? get(details.id) : undefined;
-  const people = (draft: MoveAVToCycleDraft) =>
-    PEOPLE.map((p) => {
+  /* The dialog's latest draft, kept as it asks for its people, so the unavailable-assignee toast can name them. */
+  const lastDraft = React.useRef<MoveAVToCycleDraft | null>(null);
+  const people = (draft: MoveAVToCycleDraft) => {
+    lastDraft.current = draft;
+    return PEOPLE.map((p) => {
       const dates = { start: draft.start?.value, end: draft.due?.value };
       const free = freeFrom(p.name, dates, holidays);
       return {
@@ -236,6 +232,7 @@ export default function PlanningListScreen() {
         ...(free && { until: shortDate(free) }),
       };
     });
+  };
   const estimate = (draft: MoveAVToCycleDraft) => {
     const start = draft.start && !draft.start.estimated ? draft.start.value : cycleStart(draft.cycle ?? details!.cycle, daysOff);
     const points = draft.points ?? draft.assignees.reduce((sum, a) => sum + (a.points ?? 0), 0);
@@ -259,7 +256,7 @@ export default function PlanningListScreen() {
     else update(detailsAV.id, change);
     animate(detailsAV.id, ...(["start", "due"] as Field[]).filter((f) => r[f]?.estimated));
     closeDetails();
-    planned(detailsAV, cycle, details.cycle);
+    moved(detailsAV, cycle);
   };
 
   /* An edit can move the row to another cycle's table, which drops the focus
@@ -356,8 +353,14 @@ export default function PlanningListScreen() {
           onClose={closeDetails}
           onConfirm={confirmDetails}
           onInvalid={(reason) => {
-            if (reason === "unavailable-assignee")
-              toast(unavailableAssignee());
+            if (reason !== "unavailable-assignee") return;
+            /* One toast per away person, named (toast checklist v3), as the AV form does. */
+            const draft = lastDraft.current;
+            const away = draft
+              ? draft.assignees.map((a) => a.person).filter((name): name is string => !!name && people(draft).find((p) => p.value === name)?.availability === "unavailable")
+              : [];
+            if (!away.length) toast(unavailableAssignee());
+            for (const name of away) toast(unavailableAssignee({ description: unavailableLine(name) }));
           }}
           people={people}
           cycles={CYCLE_OPTIONS}

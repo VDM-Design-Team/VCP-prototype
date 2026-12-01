@@ -41,9 +41,9 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 | A team with no name | "Give the team a name." | Name it |
 | Add Manual with no name, or no file | "Give the manual a name." / "Add at least one file." | Fill them in |
 | A row deleted with its bin (a tag, a status step, a team) | "<name> deleted", with Undo (DS `undoDeletion` recipe); focus on the next row's Delete (or the previous one's, or Add New) | Undo |
-| An account deleted after the confirm | "<Name> deleted" ("They can no longer sign in."), no Undo (the confirm says it can't be undone); focus on the next row's Delete, or the previous one's, or the search | — |
+| An account deleted after the confirm | "Account deleted" ("“<Name>” was deleted."), no Undo (the confirm says it can't be undone); focus on the next row's Delete, or the previous one's, or the search | — |
 | A domain or a project deleted after the confirm | "<Name> deleted", no Undo; focus on the card's Add New (DS `TagManagement`) | — |
-| A project Added Values still belong to | Delete is refused: "Can't delete VCP", "used by" them (decided 10 Nov 2026); the dialog stays open | Cancel, or move the Added Values first |
+| A project Added Values still belong to | Delete is refused: "Project in use", "“VCP” is used by…" (decided 10 Nov 2026); the dialog stays open | Cancel, or move the Added Values first |
 
 ## Completion or exit
 - **Done:** the domain's people, lists and teams are right; the super admin's accounts and domains too.

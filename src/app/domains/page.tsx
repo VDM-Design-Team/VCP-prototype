@@ -5,6 +5,7 @@ import { DomainsPage, useToast } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { useSettings } from "@/components/settings-store";
 import { useAddedValues } from "@/components/av-store";
+import { quoted } from "@/components/toast-copy";
 
 /* Admin · 04: the super admin's Domains (Figma 808:104308): the domains and the projects, each with Add New, a
    rename and a delete. Add New Tag 984:376450 (a project), Add New Domain 984:376997, Delete Domain 984:377443. */
@@ -32,11 +33,11 @@ export default function DomainsScreen() {
             ],
             onAdd: (list, name) => {
               setListOf(list.id)([...list.items, { id: `${slug(name)}-${Date.now()}`, label: name }]);
-              toast({ tone: "success", title: `${name} added` });
+              toast({ tone: "success", title: `${list.id === "projects" ? "Project" : "Domain"} added`, description: `${quoted(name)} was added.` });
             },
             onRename: (list, item, name) => {
               setListOf(list.id)(list.items.map((i) => (i.id === item.id ? { ...i, label: name } : i)));
-              toast({ tone: "success", title: `Renamed to ${name}` });
+              toast({ tone: "success", title: `${list.id === "projects" ? "Project" : "Domain"} renamed`, description: `${quoted(item.label)} was renamed to ${quoted(name)}.` });
             },
             onDelete: (list, item) => {
               if (list.id === "projects") {
@@ -44,13 +45,13 @@ export default function DomainsScreen() {
                    open, so the person can cancel. */
                 const n = avs.filter((av) => av.project === item.label).length;
                 if (n) {
-                  toast({ tone: "critical", title: `Can't delete ${item.label}`, description: `${item.label} is used by ${n} Added ${n === 1 ? "Value" : "Values"}. Move them to another project first.` });
+                  toast({ tone: "critical", title: "Project in use", description: `${quoted(item.label)} is used by ${n} Added ${n === 1 ? "Value" : "Values"}. Please move them to another project before deleting it.` });
                   return Promise.reject(new Error("in use"));
                 }
               }
               setListOf(list.id)(list.items.filter((i) => i.id !== item.id));
               /* The confirm says it can't be undone, so there is no Undo. */
-              toast({ tone: "success", title: `${item.label} deleted` });
+              toast({ tone: "success", title: `${list.id === "projects" ? "Project" : "Domain"} deleted`, description: `${quoted(item.label)} was deleted.` });
             },
           }}
         />

@@ -19,7 +19,7 @@ Hand finished work over for review, and have it signed off (Completed) or sent b
    - **something to review is required** *(decided 13 Nov 2026)*: **at least one demo link or one attachment**. The rule is written under Demo Links ("A handoff needs at least one demo link or one attachment."). A file already on the AV counts while it isn't removed in the dialog; a link that is typed must be a valid `https://` address. A file counts as well as a link, so work without a URL can be handed off;
    - **overdue:** a warning banner ("This value is Overdue by 3 days"), a **required Overdue Reason** (six reasons) and optional Additional Notes;
    - **footer by domain:** Design: Cancel · **Handoff**. Development: Cancel · Handoff · **Handoff & Publish**.
-2. **Handoff** → the AV moves to **Review**, logged; a toast names who reviews it ("Marvin Ode reviews it next"). The assignee has no more moves.
+2. **Handoff** → the AV moves to **Review**, logged; a toast says it's ready for review ("“VCP-1234” is ready for review."; no reviewer's name, since there can be several). The assignee has no more moves.
 3. The initiator (or an admin) presses **Accept** or the outline **Reject** in Review. Both open **"Review Task: …"** (`ReviewAVModal`): the original estimate, the completion date, the links and attachments that were handed off, and a domain option (Development: "Require Cypress Test Script").
    - **Accept** → **Completed**; the toast's link opens Archive → Completed.
    - **Reject** → a **Rejection Reason** dialog stacks over the review (Figma `791:99377`; six handoff reasons, Other with text) → the AV goes **back to the domain's last step**, and the toast gives the reason. The assignee fixes it and hands off again.

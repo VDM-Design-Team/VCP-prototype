@@ -38,6 +38,7 @@ import { useAddedValues } from "@/components/av-store";
 import { DOMAINS, VIEWER } from "@/data/added-values";
 import { TODAY } from "@/data/gantt";
 import { IN_PROGRESS, ago, type Account, type PanelItem, type Team } from "@/data/settings";
+import { quoted } from "@/components/toast-copy";
 
 /* Admin · 04: Settings (Figma's Settings Pages (Admin), 806:102049). An admin's tabs: Personal Info, Users, Admin
    Panel, Announcements, Manuals, Password; anyone else's: Personal Info and Password. Users and Admin Panel are the
@@ -92,7 +93,7 @@ export default function SettingsScreen() {
             <PersonalInfoForm
               initial={{ name: VIEWER.name, email: "eve.kestrel@example.com" }}
               emailReadOnly
-              onSave={() => toast(changesSaved())}
+              onSave={() => toast(changesSaved({ description: "Changes to your personal info were saved." }))}
             />
           )}
           {shown === "users" && <UsersTab domainValue={domainValue} />}
@@ -108,7 +109,7 @@ export default function SettingsScreen() {
           {shown === "manuals" && <ManualsTab rows={manuals} />}
           {shown === "changelog" && <SystemChangelog releases={RELEASES} />}
           {shown === "password" && (
-            <ChangePasswordForm onSubmit={() => toast({ tone: "success", title: "Password changed", description: "Use the new one next time you sign in." })} />
+            <ChangePasswordForm onSubmit={() => toast({ tone: "success", title: "Password changed", description: "Your new password has been set." })} />
           )}
         </div>
       </div>
@@ -121,7 +122,7 @@ export default function SettingsScreen() {
           /* Nothing is uploaded in the prototype. Every user in the domain reads it (decided 10 Nov 2026). */
           saveManual({ id: `m-${Date.now()}`, name, uploadedBy: { name: VIEWER.name, email: "eve.kestrel@example.com" }, attachmentCount: files.length, dateAdded: "Today" });
           setAddManual(false);
-          toast({ tone: "success", title: "Manual added", description: `“${name}” is on Manuals for everyone in ${domain}.` });
+          toast({ tone: "success", title: "Manual added", description: `${quoted(name)} was added to the ${domain} domain.` });
         }}
       />
     </Screen>
@@ -175,8 +176,8 @@ function UsersTab({ domainValue }: { domainValue: string }) {
     setOpen(null);
     toast(
       editing
-        ? changesSaved({ description: `${draft.name}'s account is up to date.` })
-        : { tone: "success", title: `${draft.name} added`, description: draft.status === "approved" ? undefined : "They're waiting for approval." },
+        ? changesSaved({ description: `Changes to ${quoted(draft.name)} were saved.` })
+        : { tone: "success", title: "User added", description: `${quoted(draft.name)} was added${draft.status === "approved" ? "" : " and is awaiting approval"}.` },
     );
   };
 
@@ -216,7 +217,7 @@ function UsersTab({ domainValue }: { domainValue: string }) {
         onSaveCapacity={(points) => {
           if (!editing) return;
           saveAccount({ ...(accounts.find((a) => a.id === editing.id) ?? editing), capacityPoints: points });
-          toast({ tone: "success", title: "Capacity saved", description: `${editing.name}: ${points ?? 0} points a cycle in this domain.` });
+          toast({ tone: "success", title: "Capacity saved", description: `Capacity for ${quoted(editing.name)} was updated to ${points ?? 0} points a cycle.` });
         }}
       />
     </>
@@ -242,14 +243,16 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
 
   const { avs } = useAddedValues();
   /* Decided 10 Nov 2026: what's still in use can't be deleted; the message says what uses it. */
+  /* A list item as the toasts name it ("Role added", "Status in use"). */
+  const KIND: Record<PanelList, string> = { roles: "Role", statuses: "Status", assigneeTypes: "Assignee type" };
   const inUse = (list: PanelList, item: PanelItem): string | null => {
     if (list === "roles") {
       const n = accounts.filter((a) => a.roles[domainValue]?.includes(item.id)).length;
-      return n ? `${item.label} is held by ${n} ${n === 1 ? "person" : "people"}. Take it off them first.` : null;
+      return n ? `${quoted(item.label)} is held by ${n} ${n === 1 ? "person" : "people"}. Please remove it from them before deleting it.` : null;
     }
     if (list === "statuses") {
       const n = avs.filter((av) => av.domain === domainValue && (item.id === IN_PROGRESS ? av.status === "In Progress" && !av.step : av.step === item.id)).length;
-      return n ? `${item.label} is used by ${n} Added ${n === 1 ? "Value" : "Values"}. Move them to another step first.` : null;
+      return n ? `${quoted(item.label)} is used by ${n} Added ${n === 1 ? "Value" : "Values"}. Please move them to another status before deleting it.` : null;
     }
     return null;
   };
@@ -267,7 +270,7 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
   const remove = (list: PanelList, item: PanelItem) => {
     const why = inUse(list, item);
     if (why) {
-      toast({ tone: "critical", title: `Can't delete ${item.label}`, description: why });
+      toast({ tone: "critical", title: `${KIND[list]} in use`, description: why });
       return;
     }
     const before = lists[list];
@@ -340,7 +343,11 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
             setPanelList(domainValue, tagFor.list, next);
           } else setPanelList(domainValue, tagFor.list, [...items, { id: `${slug(name)}-${Date.now()}`, label: name }]);
           setTagFor(null);
-          toast({ tone: "success", title: tagFor.item ? `Renamed to ${name}` : `${name} added` });
+          toast({
+            tone: "success",
+            title: `${KIND[tagFor.list]} ${tagFor.item ? "renamed" : "added"}`,
+            description: tagFor.item ? `${quoted(tagFor.item.label)} was renamed to ${quoted(name)}.` : `${quoted(name)} was added.`,
+          });
         }}
       />
       {teamFor && (
@@ -351,7 +358,11 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
           onSave={(team) => {
             setTeams(teamFor === "new" ? [...teams, team] : teams.map((t) => (t.id === team.id ? team : t)));
             setTeamFor(null);
-            toast({ tone: "success", title: teamFor === "new" ? "Team added" : "Team saved", description: `${team.name}: ${team.people.length} ${team.people.length === 1 ? "person" : "people"}. The dashboard's team filter has it.` });
+            toast(
+              teamFor === "new"
+                ? { tone: "success", title: "Team added", description: `${quoted(team.name)} was added with ${team.people.length} ${team.people.length === 1 ? "person" : "people"}.` }
+                : changesSaved({ description: `Changes to ${quoted(team.name)} were saved.` }),
+            );
           }}
         />
       )}

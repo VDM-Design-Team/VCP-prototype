@@ -59,7 +59,7 @@ export const DASHBOARD_SCENARIOS: readonly ScenarioDef[] = [
         action: true,
         first: ["button:Export Cycle Report"],
       },
-      on("A toast: \"Cycle report exported\": the PDF is the dashboard as shown, C43 for Team Finance. CSV would be one row per Added Value in the cycle, with its status, points, assignees and dates (decided 10 Nov 2026).", "dashboard-header"),
+      on("A toast: \"Cycle Report exported\": the PDF is the dashboard as shown, C43 for Team Finance. CSV would be one row per Added Value in the cycle, with its status, points, assignees and dates (decided 10 Nov 2026).", "dashboard-header"),
       { ...on("Press Reset Filters, or Next.", "dashboard-header"), target: "button:Reset Filters", action: true },
       on("Back to C44 and All Teams.", "dashboard-header"),
     ],

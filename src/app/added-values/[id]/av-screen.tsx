@@ -39,8 +39,9 @@ import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
 import { MEMBERS, forViewer } from "@/components/comments";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
+import { quoted } from "@/components/toast-copy";
 import { TODAY } from "@/data/gantt";
-import { CHAINS, CYCLE_OPTIONS, VIEWER, anyOf, daysOverdue, isInitiator, stageLabel, type AddedValue } from "@/data/added-values";
+import { CHAINS, CYCLE_OPTIONS, VIEWER, daysOverdue, isInitiator, stageLabel, type AddedValue } from "@/data/added-values";
 
 type Dialog = "accept" | "reject" | "handoff" | "review" | "delete" | "backlog" | "add-part" | "rename-part" | null;
 
@@ -164,7 +165,7 @@ export function AVScreen({ id }: { id: string }) {
       /* `to` is a chain step's id or a spine status; say it by name. */
       const name = chain.find((s) => s.id === t.to)?.label ?? t.to;
       moveTo(av.id, t.to);
-      toast({ tone: "success", title: `${av.ref} ${t.kind === "return" ? "moved back" : "moved"} to ${name}` });
+      toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} ${t.kind === "return" ? "moved back" : "moved"} to ${name}.` });
     }
   };
 
@@ -216,11 +217,11 @@ export function AVScreen({ id }: { id: string }) {
                   onMoveToBacklog={() => setDialog("backlog")}
                   onMoveToDraft={() => {
                     moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
-                    toast({ tone: "success", title: `${av.ref} moved back to Draft` });
+                    toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
                   }}
                   onMoveToPending={() => {
                     moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
-                    toast({ tone: "success", title: `${av.ref} moved to Pending` });
+                    toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
                   }}
                 />
               </div>
@@ -422,12 +423,12 @@ export function AVScreen({ id }: { id: string }) {
             moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, parts: parts.map((p) => p.id) });
             close();
             setMultipart(false);
-            toast({ tone: "success", title: `${av.ref} accepted, in ${total} parts`, description: "Each part is tracked on its own." });
+            toast({ tone: "success", title: "Added Value accepted", description: `${quoted(av.ref)} was split into ${total} parts, each tracked on its own.` });
             return;
           }
           moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined });
           close();
-          toast({ tone: "success", title: `${av.ref} accepted`, description: "It's ready to be worked on." });
+          toast({ tone: "success", title: "Added Value accepted", description: `${quoted(av.ref)} was accepted.` });
         }}
       />
       {/* AV · 10: adding a part, and renaming one (DS #272's ChildPartModal). */}
@@ -476,8 +477,8 @@ export function AVScreen({ id }: { id: string }) {
           close();
           toast({
             tone: "success",
-            title: `${part.ref} added as part ${total}`,
-            description: wasCompleted ? `${av.ref} is back In Progress.` : undefined,
+            title: "Part added",
+            description: `${quoted(part.ref)} was added as part ${total}.${wasCompleted ? ` ${quoted(av.ref)} is back In Progress.` : ""}`,
           });
         }}
       />
@@ -501,11 +502,8 @@ export function AVScreen({ id }: { id: string }) {
         onReject={({ reason, detail }) => {
           moveTo(av.id, "Rejected", { rejection: { reason, detail }, remarks: undefined });
           close();
-          archiveToast(
-            `${av.ref} rejected`,
-            "rejected",
-            reasonLine(PENDING_REJECTION_REASONS.find((r) => r.value === reason)?.label),
-          );
+          /* The person who rejected it knows why: no reason in the toast (toast checklist v3). */
+          archiveToast("Added Value rejected", "rejected", `${quoted(av.ref)} was rejected.`);
         }}
       />
       <HandoffAVModal
@@ -528,8 +526,9 @@ export function AVScreen({ id }: { id: string }) {
           close();
           toast({
             tone: "success",
-            title: publish ? `${av.ref} handed off and published` : `${av.ref} handed off`,
-            description: `${anyOf(av.initiators)} reviews it next.`,
+            /* No reviewer's name: there can be 2 or 3 (toast checklist v3, a question for Ali). */
+            title: publish ? "Handed off and published" : "Handed off",
+            description: `${quoted(av.ref)} is ready for review.`,
           });
         }}
       />
@@ -547,7 +546,7 @@ export function AVScreen({ id }: { id: string }) {
         onAccept={() => {
           moveTo(av.id, "Completed");
           close();
-          archiveToast(`${av.ref} completed`, "completed");
+          archiveToast("Added Value completed", "completed", `${quoted(av.ref)} was completed.`);
         }}
         onReject={({ reason }) => {
           const last = chain[chain.length - 1];
@@ -555,8 +554,9 @@ export function AVScreen({ id }: { id: string }) {
           close();
           toast({
             tone: "success",
-            title: `${av.ref} sent back to ${last.label}`,
-            description: reasonLine(HANDOFF_REJECTION_REASONS.find((r) => r.value === reason)?.label),
+            /* v2's copy: v3 says "rejected", once Ali confirms the flow rejects outright (toast checklist). */
+            title: "Sent back",
+            description: `${quoted(av.ref)} moved back to ${last.label}. ${reasonLine(HANDOFF_REJECTION_REASONS.find((r) => r.value === reason)?.label) ?? ""}`.trim(),
           });
         }}
       />
@@ -568,7 +568,7 @@ export function AVScreen({ id }: { id: string }) {
           moveTo(av.id, "Backlog", { ...BEFORE_ACCEPTANCE, remarks: feedback });
           close();
           /* Figma keeps the AV open, now Backlog; the toast is inferred. */
-          archiveToast(`${av.ref} moved to the Backlog`, "backlogs");
+          archiveToast("Moved to Backlog", "backlogs", `${quoted(av.ref)} was moved to Backlog.`);
         }}
       />
       <ConfirmDeleteAVModal
@@ -580,7 +580,7 @@ export function AVScreen({ id }: { id: string }) {
           setLeaving(true);
           router.push(admin ? "/manage" : "/assigned");
           remove(av.id);
-          toast({ tone: "success", title: `${av.ref} deleted` });
+          toast({ tone: "success", title: "Added Value deleted", description: `${quoted(av.ref)} was deleted.` });
         }}
       />
     </Screen>

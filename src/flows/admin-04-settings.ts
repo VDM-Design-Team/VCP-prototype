@@ -89,7 +89,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
       press("Press the pencil on For QA, in Status, or Next.", "Edit For QA"),
       { text: "Rename it Ready for QA and Save, or press Next.", path: SETTINGS, target: "button:Save", action: true, enter: { "Tag Name": "Ready for QA" } },
       {
-        ...on("Status reads Ready for QA. Now try the bin on In QA: \"Can't delete In QA\": it's used by an Added Value, so move them first (decided 10 Nov 2026). Then open Manage from the rail, or press Next."),
+        ...on("Status reads Ready for QA. Now try the bin on In QA: \"Status in use\": an Added Value is on it, so move it first (decided 10 Nov 2026). Then open Manage from the rail, or press Next."),
         open: "/manage",
       },
       { text: "VCP-1105 (Warehouse feed sync) reads Ready for QA: a domain's step shows its new name on every Added Value at once (decided 10 Nov 2026), and on its page's progression.", target: "step:av-list", path: "/manage" },
