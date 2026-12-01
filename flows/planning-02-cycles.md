@@ -18,7 +18,7 @@ Plan Backlog Added Values into cycles, each with dates, an assignee and points, 
 ## Main steps and decision points
 1. **Drag a Backlog row onto a cycle.** The cycle takes a blue outline while the row is over it (Figma `1155:77318`).
 2. **What the drop does** depends on what the AV already has:
-   - **An assignee, points and its own dates** → it joins **the cycle its Start Date is in** (`1155:77333`). If that cycle isn't on the page, **it appears** (`1155:77350`).
+   - **An assignee, points and its own dates** → it joins **the cycle its Start Date is in** (`1155:77333`). If that cycle isn't on the page, **it appears** (`1155:77350`). The toast names the date and the cycle you dropped on: "Moved to Cycle", "“VCP-1127” was moved to Cycle 47. Its Start Date, 08/12/2026, is in Cycle 47, not Cycle 45." *(CDL, 30 Nov 2026 on #50; Figma has no toast)*.
    - **An assignee and points, no dates** → it joins the cycle it was dropped on with **estimated dates**: Start Date = the cycle's first working day (today's, in the running cycle), Due Date = a working day per point plus one day's buffer. Both read "(est.)" and play the highlight (`1155:77293`).
    - **No assignee or no points** → **Add Required Details** (DS `MoveAVToCycleModal`, `142:4943`): an estimated Start Date and the cycle are filled in; the assignee (role, points), dates and Capacity Points are asked. Picking an assignee estimates the Due Date; a date set by hand is never overwritten.
 3. In every case the AV becomes **Accepted** (logged in Status History), and the cycle's **Capacity Remaining** drops by its points. A toast names the cycle, and says why when it isn't the one dropped on.
@@ -30,7 +30,7 @@ Plan Backlog Added Values into cycles, each with dates, an assignee and points, 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
 |---|---|---|
-| An unavailable assignee, Confirm | The error under their field, focus there, and the toast "Unavailable Assignee: A selected assignee is unavailable during the chosen dates. Please change the dates or remove this assignee before submitting." | Pick someone else, or change the dates |
+| An unavailable assignee, Confirm | The error under their field, focus there, and the toast "Assignee unavailable: “Noah Foster” is unavailable during the chosen dates. Please change the dates or remove this assignee before submitting.", one per person away | Pick someone else, or change the dates |
 | Details missing, Confirm | Each missing field says so | Fill them in |
 | Cancel | The AV stays in the Backlog; focus on its title | — |
 | Filters leave a section empty | "No Added Values here." in that section | Reset |

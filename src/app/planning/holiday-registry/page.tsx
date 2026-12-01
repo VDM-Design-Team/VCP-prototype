@@ -2,14 +2,15 @@
 
 import * as React from "react";
 import {
+  changesSaved,
   ConfirmDeleteModal,
-  HolidayModal,
-  HolidayRegistryPage,
-  useToast,
   type DataTableSort,
   type HolidayDraft,
   type HolidayFilters,
+  HolidayModal,
+  HolidayRegistryPage,
   type HolidayRow,
+  useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { useHolidays } from "@/components/holiday-store";
@@ -18,6 +19,7 @@ import { useShellState } from "@/components/shell-state";
 import { CYCLES, PEOPLE, TODAY } from "@/data/gantt";
 import { VIEWER } from "@/data/added-values";
 import { EVERYONE, type Holiday } from "@/data/holidays";
+import { quoted } from "@/components/toast-copy";
 
 /* Planning → Holiday Registry (Planning · 03). Figma "VCP Pages - Flows",
    Holiday Registry (3:7732): the table for an admin (3:8484) and a user
@@ -91,10 +93,10 @@ export default function HolidayRegistryScreen() {
     const entry = { ...d, from: d.from, to: d.to, people, teams: d.type === "team" ? appliesTo : undefined };
     if (current) {
       update(current.id, entry);
-      toast({ tone: "success", title: "Holiday saved", description: d.name });
+      toast(changesSaved({ description: `Changes to ${quoted(d.name)} were saved.` }));
     } else {
       add({ ...entry, addedBy: VIEWER.name, source: "manual" });
-      toast({ tone: "success", title: "Holiday added", description: d.name });
+      toast({ tone: "success", title: "Holiday added", description: `${quoted(d.name)} was added.` });
     }
     setEditing(null);
   };
@@ -155,7 +157,7 @@ export default function HolidayRegistryScreen() {
           onClose={() => setRemoving(null)}
           onConfirm={() => {
             remove(removing.id);
-            toast({ tone: "success", title: "Holiday removed", description: removing.name });
+            toast({ tone: "success", title: "Holiday removed", description: `${quoted(removing.name)} was removed.` });
             setRemoving(null);
             focusAdd();
           }}

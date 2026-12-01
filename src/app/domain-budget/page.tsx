@@ -76,7 +76,8 @@ export default function DomainBudgetScreen() {
         return rest;
       });
       setSaving(false);
-      toast(changesSaved());
+      /* Every domain's budget for the quarter is saved at once, so the toast names the quarter (toast checklist v3). */
+      toast(changesSaved({ description: `Changes to the ${quarter} ${year} budgets were saved.` }));
     }, 800);
   };
 

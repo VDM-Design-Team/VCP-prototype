@@ -23,16 +23,17 @@ Get a new Added Value in front of an admin: from Draft to Pending.
    - every problem paired with a solution;
    - at least one tag;
    - no assignee **unavailable** (e.g. on leave) during the AV's dates.
-5. All pass → the AV moves **Draft → Pending**, the creation page closes and the **Added Value's own page** opens, showing its reference and its Pending status, with a success toast ("VCP-1211 submitted") *(decided 13 Nov 2026, as the live product does; it replaces 6 Nov's "the Dashboard opens". Figma draws no landing page)*. It waits for an admin to Accept or Reject (AV · 06).
+5. All pass → the AV moves **Draft → Pending**, the creation page closes and the **Added Value's own page** opens, showing its reference and its Pending status, with a success toast ("Submitted", "“VCP-1211” was submitted.") *(decided 13 Nov 2026, as the live product does; it replaces 6 Nov's "the Dashboard opens". Figma draws no landing page)*. It waits for an admin to Accept or Reject (AV · 06).
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
 |---|---|---|
 | A required field is empty | A critical **"Missing input"** toast per empty field (the DS `missingInput` recipe with Figma's wording: ✕, `announce: false`, and since DS 2.0.0 it times out, because the error under the field stays), and "You need to fill in this field before submitting the Added Value" under each field | Fill the field: its error clears at once. Submit again |
-| A problem without its solution (or the reverse) | "Problem and solution should be filled together" under both cards of the pair | Fill the other card, or remove the problem |
+| A problem without its solution (or the reverse) | "Problem and solution should be filled together" under the empty card, and its own "Missing input" toast ("Solution 2 can’t be empty.") | Fill the other card, or remove the problem |
+| An extra set added with + and left empty | Each of its empty cards says "You need to fill in this field before submitting the Added Value", with its own numbered "Missing input" toast ("Problem 2 can’t be empty.") *(CDL, 1 Dec 2026 on #50; before, an empty set was dropped on save)* | Fill the set in, or remove it |
 | No project | "Please select a project tag before submitting" under Projects, and a toast (Figma `1026:166742`; added with AV · 04) | Pick a project |
 | No tags | "Please select at least one tag before submitting" under Tags, and a toast | Add any tag |
-| An assignee is unavailable during the AV's dates | Their chip on the details card turns red at the edge and says so under it (DS `DetailCard`'s assignee availability, Development only), and Submit gives a toast | Change the AV's dates, or remove that assignee |
+| An assignee is unavailable during the AV's dates | Their chip on the details card turns red at the edge and says so under it (DS `DetailCard`'s assignee availability, Development only), and Submit gives an "Assignee unavailable" toast naming them, one per person | Change the AV's dates, or remove that assignee |
 | An assignee is busy (fully booked) | Their chip turns amber at the edge and says they can still be assigned. Submit still passes | Nothing required |
 
 A new Submit replaces the last Submit's toasts instead of stacking more.

@@ -9,16 +9,17 @@ import {
   DashboardFilters,
   DashboardHeader,
   DomainBudgetSummary,
+  formatDateRange,
   InCaseYouMissedIt,
+  MIN_ACTION_TOAST_DURATION,
   PageTitle,
+  type Quarter,
   SprintMetrics,
   StatCard,
   TeamCapacity,
   UserCapacity,
-  ValueCards,
-  formatDateRange,
   useToast,
-  type Quarter,
+  ValueCards,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { Panel } from "@/components/panel";
@@ -46,6 +47,7 @@ import {
   valueCards,
   type Whose,
 } from "@/data/dashboard";
+import { quoted } from "@/components/toast-copy";
 
 const VIEWS = [
   { value: "cycle", label: "Cycle" },
@@ -112,9 +114,10 @@ export default function DashboardScreen() {
           dismiss(item.id, keyOf(item.id));
           toast({
             tone: "info",
-            title: "Dismissed",
-            description: `${item.title} comes back if its status or due date changes.`,
+            title: "Card dismissed",
+            description: `${quoted(item.title)} comes back if its status or due date changes.`,
             actionLabel: "Undo",
+            duration: MIN_ACTION_TOAST_DURATION,
             onAction: () => restore(item.id, item.title),
           });
         }}

@@ -31,7 +31,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
         action: true,
         enter: { Status: "Pending", Name: "Sam Lee", Email: "sam.lee@example.com", Developer: true },
       },
-      on("\"User created\": they're in the table, with their status. A pending user waits for approval."),
+      on("\"User added\" (\"“Sam Lee” was added and is awaiting approval.\"): they're in the table, with their status. A pending user waits for approval, and the toast says so."),
     ],
     name: "Add a user",
     demonstrates: "The Users tab and Create New User (Figma 992:3002).",
@@ -89,7 +89,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
       press("Press the pencil on For QA, in Status, or Next.", "Edit For QA"),
       { text: "Rename it Ready for QA and Save, or press Next.", path: SETTINGS, target: "button:Save", action: true, enter: { "Tag Name": "Ready for QA" } },
       {
-        ...on("Status reads Ready for QA. Now try the bin on In QA: \"Can't delete In QA\": it's used by an Added Value, so move them first (decided 10 Nov 2026). Then open Manage from the rail, or press Next."),
+        ...on("Status reads Ready for QA. Now try the bin on In QA: \"Status in use\": an Added Value is on it, so move it first (decided 10 Nov 2026). Then open Manage from the rail, or press Next."),
         open: "/manage",
       },
       { text: "VCP-1105 (Warehouse feed sync) reads Ready for QA: a domain's step shows its new name on every Added Value at once (decided 10 Nov 2026), and on its page's progression.", target: "step:av-list", path: "/manage" },
@@ -184,7 +184,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
     steps: [
       press("Press Delete on Priya Shah (pending), or Next.", "Delete Priya Shah", "/accounts"),
       { text: "\"Are you sure you want to delete?\" with her name, so nobody deletes the wrong one. Press Delete, or Next.", path: "/accounts", target: "button:Delete", action: true },
-      on("\"Account deleted\". Focus is on the Delete of the row before hers (she was the last), not lost. The confirm said it can't be undone, so there is no Undo.", "step:accounts", "/accounts"),
+      on("\"Account deleted\" (\"“Priya Shah” was deleted.\"). Focus is on the Delete of the row before hers (she was the last), not lost. The confirm said it can't be undone, so there is no Undo.", "step:accounts", "/accounts"),
     ],
     name: "Delete an account",
     demonstrates: "Deleting a user, with the confirm; focus moves on, not lost.",
