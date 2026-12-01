@@ -21,7 +21,7 @@ Hand finished work over for review, and have it signed off (Completed) or sent b
    - **footer by domain:** Design: Cancel · **Handoff**. Development: Cancel · Handoff · **Handoff & Publish**.
 2. **Handoff** → the AV moves to **Review**, logged; a toast says it's ready for review ("“VCP-1234” is ready for review."; no reviewer's name, since there can be several). The assignee has no more moves.
 3. The initiator (or an admin) presses **Accept** or the outline **Reject** in Review. Both open **"Review Task: …"** (`ReviewAVModal`): the original estimate, the completion date, the links and attachments that were handed off, and a domain option (Development: "Require Cypress Test Script").
-   - **Accept** → **Completed**; the toast's link opens Archive → Completed.
+   - **Accept** → **Completed**, with a toast and no archive link: when a completed AV reaches the Archive is unconfirmed *(CDL, 30 Nov 2026 on #50)*.
    - **Reject** → a **Rejection Reason** dialog stacks over the review (Figma `791:99377`; six handoff reasons, Other with text) → the AV goes **back to the domain's last step**, and the toast gives the reason. The assignee fixes it and hands off again.
 
 ## Alternatives, failures and recovery

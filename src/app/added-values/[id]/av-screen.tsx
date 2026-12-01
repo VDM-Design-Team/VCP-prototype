@@ -502,8 +502,9 @@ export function AVScreen({ id }: { id: string }) {
         onReject={({ reason, detail }) => {
           moveTo(av.id, "Rejected", { rejection: { reason, detail }, remarks: undefined });
           close();
-          /* The person who rejected it knows why: no reason in the toast (toast checklist v3). */
-          archiveToast("Added Value rejected", "rejected", `${quoted(av.ref)} was rejected.`);
+          /* The person who rejected it knows why: no reason in the toast (toast checklist v3). No "Open the archive"
+             (CDL, 30 Nov 2026 on #50): when a rejected AV reaches the Archive is unconfirmed. */
+          toast({ tone: "success", title: "Added Value rejected", description: `${quoted(av.ref)} was rejected.` });
         }}
       />
       <HandoffAVModal
@@ -546,7 +547,8 @@ export function AVScreen({ id }: { id: string }) {
         onAccept={() => {
           moveTo(av.id, "Completed");
           close();
-          archiveToast("Added Value completed", "completed", `${quoted(av.ref)} was completed.`);
+          /* No "Open the archive" (CDL, 30 Nov 2026 on #50), as for a rejection. */
+          toast({ tone: "success", title: "Added Value completed", description: `${quoted(av.ref)} was completed.` });
         }}
         onReject={({ reason }) => {
           const last = chain[chain.length - 1];

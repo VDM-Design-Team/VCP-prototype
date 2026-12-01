@@ -91,7 +91,7 @@ export const HANDOFF_SCENARIOS: readonly ScenarioDef[] = [
       },
       { id: "accept", ...press("vcp-1207", "Press Accept, or Next.", "button:Accept") },
       press("vcp-1207", "The review shows what was handed off: the estimate, the completion date, links and files. Press Accept in it, or Next.", "button:Accept"),
-      { ...on("vcp-1207", "Completed: the toast's link opens Archive → Completed."), next: "end" },
+      { ...on("vcp-1207", "Completed: a toast says so, with no link: when it reaches the Archive is still open (CDL, 30 Nov 2026)."), next: "end" },
       { id: "reject", ...press("vcp-1207", "Press Reject, or Next.", "button:Reject") },
       press("vcp-1207", "The same review opens. Press Reject in it, or Next.", "button:Reject"),
       {

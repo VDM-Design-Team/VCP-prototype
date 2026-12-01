@@ -149,13 +149,17 @@ export default function PlanningListScreen() {
   const statusOptions = [...new Set(avs.filter((av) => inCycle(av) || inBacklog(av)).map(stageLabel))];
   const cycleLabel = (id: string) => CYCLES.find((c) => c.id === id)?.label ?? id;
 
-  /* Planned or moved, one toast that names where it went (toast checklist v3; the wording is a question for Ali).
-     A planned AV whose Start Date is in another cycle than the one it was dropped on lands there, named in the toast. */
-  const moved = (av: AddedValue, to: string) =>
+  /* Planned or moved, one toast that names where it went (toast checklist v3). An AV whose Start Date puts it in
+     another cycle than the one it was dropped on also says why, with the date and that cycle (CDL, 30 Nov 2026 on #50). */
+  const moved = (av: AddedValue, to: string, landed?: { start: string; dropped: string }) =>
     toast({
       tone: "success",
       title: to === "backlog" ? "Moved to Backlog" : "Moved to Cycle",
-      description: `${quoted(av.ref)} was moved to ${to === "backlog" ? "Backlog" : cycleLabel(to)}.`,
+      description:
+        `${quoted(av.ref)} was moved to ${to === "backlog" ? "Backlog" : cycleLabel(to)}.` +
+        (landed && landed.dropped !== to
+          ? ` Its Start Date, ${landed.start.split("-").reverse().join("/")}, is in ${cycleLabel(to)}, not ${cycleLabel(landed.dropped)}.`
+          : ""),
     });
 
   /* A row dragged onto a section, or sent there from its "Move … to…" button (DS #335): one handler. */
@@ -187,7 +191,7 @@ export default function PlanningListScreen() {
     const own = av.startDate && av.dueDate ? cycleOf(av.startDate) : undefined;
     if (own && own.end >= TODAY) {
       moveTo(av.id, "Accepted", { cycle: own.id });
-      moved(av, own.id);
+      moved(av, own.id, { start: av.startDate!, dropped: to.id });
       return;
     }
     /* No dates: the cycle's estimated ones, highlighted (1155:77293). */
@@ -256,7 +260,7 @@ export default function PlanningListScreen() {
     else update(detailsAV.id, change);
     animate(detailsAV.id, ...(["start", "due"] as Field[]).filter((f) => r[f]?.estimated));
     closeDetails();
-    moved(detailsAV, cycle);
+    moved(detailsAV, cycle, r.start ? { start: r.start.value, dropped: details.cycle } : undefined);
   };
 
   /* An edit can move the row to another cycle's table, which drops the focus
