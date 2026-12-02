@@ -1,5 +1,5 @@
 import type { FlowJourneyVisit, FlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
-import { DOMAINS, type AddedValue, type Journey } from "./added-values";
+import { DOMAINS, type AVDomain, type AddedValue, type Journey } from "./added-values";
 
 /**
  * Admin · 05 (V2 Flows, AV VCP-14289): the routes that send an Added Value through several domains. A flow belongs to
@@ -34,6 +34,39 @@ export const startJourney = (flow: FlowLibraryFlow): Journey => ({
   viewed: 0,
   at: 0,
 });
+
+/** The AV domain a flow step's domain is, when the prototype runs that domain's AVs: only Design and Development. */
+export const runsAVs = (name: string): AVDomain | undefined =>
+  name === "Design (BESA)" ? "design" : name === "Development" ? "development" : undefined;
+
+/** The journey with this AV named on its own visit, so every AV on it can be found from any of them. */
+export const withOwnVisit = (av: AddedValue, journey: Journey): Journey => ({
+  ...journey,
+  visits: journey.visits.map((v, i) => (i === journey.viewed ? { ...v, av: av.id } : v)),
+});
+
+/**
+ * Every AV on `journey` gets it, each seen from its own visit. Journeys are kept on each AV, so a change to the flow's
+ * progress (moving on, completed, stopped) goes to all of them at once.
+ */
+export function shareJourney(journey: Journey, update: (id: string, change: Partial<AddedValue>) => void) {
+  journey.visits.forEach((v, i) => {
+    if (v.av) update(v.av, { journey: { ...journey, viewed: i } });
+  });
+}
+
+/** A journey's next step from this AV's visit, while the flow is at it and goes on: undefined at the last step. */
+export const nextStep = (journey: Journey | undefined): number | undefined =>
+  journey && !journey.completed && !journey.stopped && journey.at === journey.viewed && journey.viewed < journey.visits.length - 1
+    ? journey.viewed + 1
+    : undefined;
+
+/** This AV is the flow's last step, and the flow is at it. */
+export const isLastStep = (journey: Journey | undefined) =>
+  !!journey && !journey.completed && !journey.stopped && journey.at === journey.viewed && journey.viewed === journey.visits.length - 1;
+
+/** The flow's state as `FlowJourney` takes it, from the journey's own record. */
+export const flowStatusOf = (journey: Journey) => (journey.completed ? "completed" : journey.stopped ? "stopped" : "in-progress");
 
 /**
  * The visits as `FlowJourney` draws them. This AV's visit, and any other whose AV the prototype has, read that AV

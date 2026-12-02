@@ -111,6 +111,11 @@ export interface Journey {
   at?: number;
   /** From the flow's own record: never worked out from the visits' statuses. */
   completed?: boolean;
+  /**
+   * The flow went no further than `at`: that visit's Admin rejected it (from the VCP-UX board's AV lifecycle). Also the
+   * flow's own record; reopening that AV clears it.
+   */
+  stopped?: boolean;
 }
 
 export interface AddedValue {
