@@ -48,23 +48,26 @@ app from them. `main` is the prototype everyone clicks through.
 - Sample data lives in the screen's file, or in `src/data/` once more than
   one screen shares it. No real customer data, ever.
 
-## Flows and scenarios
+## Scenarios and cases
 
 Two ways in, one set of screens: **Explore** (the Dashboard, with the sample
-data) and the **Flows & Scenarios catalogue** (`/flows`). A flow is a user's
-task; a scenario is one set of conditions inside it.
+data) and the **Scenarios catalogue** (`/scenarios`). A scenario is a user's
+task; a case is one set of conditions inside it. (Until 2 Dec 2026 these were
+called flows and scenarios. **Flow** now means only the product feature:
+reusable routes that send an Added Value through several domains. It is never
+a catalogue entry.)
 
-- `flows/<flow-id>.md`: the flow doc (goal, entry points, steps, failures and
-  recovery, exit, open questions). The approved behaviour.
-- `src/flows/<flow-id>.ts`: the flow's scenarios. **One definition per
-  scenario** feeds both its catalogue card and its start. A scenario changes the
+- `scenarios/<scenario-id>.md`: the scenario doc (goal, entry points, steps,
+  failures and recovery, exit, open questions). The approved behaviour.
+- `src/scenarios/<scenario-id>.ts`: the scenario's cases. **One definition per
+  case** feeds both its catalogue card and its start. A case changes the
   data a screen starts with, never the screen.
-- `src/flows/catalogue.ts`: every flow, in the FigJam Index's order. Planned
-  flows stay listed with no Start.
-- Each scenario has **guided steps** (`steps` in its definition): the
+- `src/scenarios/catalogue.ts`: every scenario, in the FigJam Index's order.
+  Planned scenarios stay listed with no Start.
+- Each case has **guided steps** (`steps` in its definition): the
   reviewer card walks through them with Back and Next, outlining the part of
   the screen each step is about (`target`: `step:<name>` for an element marked
-  `data-flow-step`, `group:<Label>`, `button:<Text>`, `link:<href>`). A step with two or more
+  `data-case-step`, `group:<Label>`, `button:<Text>`, `link:<href>`). A step with two or more
   ways on has `options`, and Next opens a menu of them. **Next does what the
   step asks**, and doing it yourself moves the walk on too, so the card and the
   screen never disagree: a press step has `action` (Next presses the target;
@@ -83,7 +86,7 @@ task; a scenario is one set of conditions inside it.
   `enter` also types into a comment box, and gives a file field a stand-in file
   of the name it's given. Write such a step as "Type a title, or press Next".
   A step's `path` is exact, or
-  uses `*` (one segment in the middle, the rest at the end). A scenario that needs
+  uses `*` (one segment in the middle, the rest at the end). A case that needs
   sample AVs changed lists them in `avs` (matched by id). When the user's own
   click opens another page, the walk follows to the step for that page. **Back**
   puts back what the screen held when that step began (the sample data, the
@@ -91,23 +94,27 @@ task; a scenario is one set of conditions inside it.
   and presses walked on that page before it; a step that only shows what a
   press did on the same page (a dialog, its entries, a branch picked in it)
   goes back to the press. The
-  participant view has no guidance. **Reset, Finish and Leave scenario** put
-  everything back: the sample data (anything the scenario created or changed),
+  participant view has no guidance. **Reset, Finish and Leave case** put
+  everything back: the sample data (anything the case created or changed),
   its toasts, the role and the rail. Finish and Leave return to the list, at
-  the scenario's card. While a scenario is open, View as sits beside its card,
+  the case's card. While a case is open, View as sits beside its card,
   usable only if a step mentions View as or presses a role; otherwise it
-  shows the scenario's role, disabled.
-- **One card per outcome.** A scenario keeps its own card when its starting
+  shows the case's role, disabled.
+- **One card per outcome.** A case keeps its own card when its starting
   data, its person or its result differs. Cancel paths, "who sees it" checks
-  and single validations are steps or branches of the scenario they belong to,
-  and the flow doc's failures table still lists every rule on its own row. A
+  and single validations are steps or branches of the case they belong to,
+  and the scenario doc's failures table still lists every rule on its own row. A
   different person keeps a card only when they *do* something different: what
   a role can't do (no Accept for a user, no Add Part for a non-editor) is a row
-  in the flow doc, not a card. A cut scenario's id is never reused.
-- `/flows/<flow-id>/<scenario>` is a scenario's shareable link. Opening it
+  in the scenario doc, not a card. A cut case's id is never reused.
+- `/scenarios/<scenario-id>/<case>` is a case's shareable link. Opening it
   resets the sample data, the role and the rail, then opens its screen.
   `?view=participant` hides the reviewer controls for a usability session.
-- A flow change updates the doc, its scenarios, the catalogue and the screens
+  Links from before the rename still work: `src/app/flows/[scenario]/[case]`
+  forwards `/flows/<scenario-id>/<case>` here, query included, and
+  `src/app/flows/page.tsx` forwards the bare `/flows` to `/scenarios` until
+  the product's Flows page replaces it.
+- A scenario change updates the doc, its cases, the catalogue and the screens
   in the same PR. If its FigJam page also needs changing, say so.
 
 ## It's a static site

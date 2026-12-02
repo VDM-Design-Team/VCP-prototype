@@ -16,7 +16,7 @@ export interface Holiday {
   /**
    * Who it covers, by name: everyone for a Public holiday, the picked teams'
    * members for a Team one, the picked people for an Individual one (the
-   * dialog's Applies to; see flows/planning-03-holidays.md).
+   * dialog's Applies to; see scenarios/planning-03-holidays.md).
    */
   people: readonly string[];
   /** A Team holiday: the teams picked in the dialog's Applies to (their ids). `people` is their members. */

@@ -25,7 +25,7 @@ export default function DomainsScreen() {
          owns the Add New, rename and delete dialogs, and puts focus on the card's Add New after a delete. */
       header={
         <DomainsPage
-          data-flow-step="domains"
+          data-case-step="domains"
           management={{
             lists: [
               { id: "domains", title: "Domains", items: domains, kind: "domain" },

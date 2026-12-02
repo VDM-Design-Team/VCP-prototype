@@ -5,7 +5,7 @@ import { CYCLES, TODAY } from "./gantt";
 
 /* Planning · 02: the rules the Planning List runs on. Figma draws the
    screens, not the numbers, so each rule here is the prototype's until the
-   product says otherwise (see flows/planning-02-cycles.md). */
+   product says otherwise (see scenarios/planning-02-cycles.md). */
 
 
 /**

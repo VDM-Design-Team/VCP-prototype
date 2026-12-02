@@ -6,7 +6,7 @@ import type { ManualRow } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, CHAINS_AS_SHIPPED, setChain } from "@/data/added-values";
 
 /* Admin · 04: what Settings, Accounts and Domains edit. In the root layout, so a change survives moving
-   around the app (the dashboard's team filter reads the teams); a scenario starting puts the samples back. */
+   around the app (the dashboard's team filter reads the teams); a case starting puts the samples back. */
 type PanelList = "roles" | "statuses" | "assigneeTypes";
 
 interface SettingsStore {
@@ -24,7 +24,7 @@ interface SettingsStore {
   manuals: ManualRow[];
   addManual: (manual: ManualRow) => void;
   reset: () => void;
-  /** The guided walk's Back (scenario.tsx): what the store holds now, and putting it back. */
+  /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
 }

@@ -49,7 +49,7 @@ import { quoted, unavailableLine } from "@/components/toast-copy";
 
 const NO_FILTERS: PlanningFiltersValue = { search: "", status: "", priority: "" };
 /* A data attribute isn't in the table's props type, so it rides in as a spread; the table passes it to its root. */
-const PLANNING_STEP = { "data-flow-step": "planning" };
+const PLANNING_STEP = { "data-case-step": "planning" };
 type Field = "start" | "due";
 const key = (id: string, field: Field) => `${id}:${field}`;
 /** The assignee pill's date, dd/mm/yyyy as every date. */
@@ -211,7 +211,7 @@ export default function PlanningListScreen() {
      focus goes to the AV's title wherever it is now (never to the page). */
   const focusRow = (ref: string) =>
     window.setTimeout(() => {
-      const row = [...document.querySelectorAll<HTMLTableRowElement>('[data-flow-step="planning"] tbody tr')].find((r) =>
+      const row = [...document.querySelectorAll<HTMLTableRowElement>('[data-case-step="planning"] tbody tr')].find((r) =>
         r.cells[0]?.textContent?.startsWith(ref),
       );
       row?.querySelector<HTMLElement>("td:nth-child(2) button")?.focus();
@@ -271,7 +271,7 @@ export default function PlanningListScreen() {
       const el = document.activeElement;
       if (el && el !== document.body && el.isConnected) return;
       const named = (b: HTMLElement) => (b.getAttribute("aria-label") || b.title || b.textContent || "").trim() === label;
-      [...document.querySelectorAll<HTMLElement>('[data-flow-step="planning"] tbody button')].find(named)?.focus();
+      [...document.querySelectorAll<HTMLElement>('[data-case-step="planning"] tbody button')].find(named)?.focus();
     }, 200);
 
   /* In place: each date and the points recalculate the other date (the column hints). */
@@ -310,11 +310,11 @@ export default function PlanningListScreen() {
     if (av.startDate) animate(av.id, "due");
   };
 
-  /* A guided scenario's step points at it (Planning · 02): see src/flows/types.ts. */
-  const overCapBanner: (BannerProps & { "data-flow-step": string }) | undefined =
+  /* A guided case's step points at it (Planning · 02): see src/scenarios/types.ts. */
+  const overCapBanner: (BannerProps & { "data-case-step": string }) | undefined =
     overCap.length > 0
       ? {
-          "data-flow-step": "over-cap",
+          "data-case-step": "over-cap",
           tone: "warning",
           title: overPeople === 1 ? "Someone is over their cap" : `${overPeople} people are over their cap`,
           children: `${overCap.map((o) => `${o.name}: ${o.points} of ${o.cap} points in ${o.cycle}`).join(" · ")}. A person's cap is their Capacity Points in Settings; move work to another cycle or person.`,
@@ -344,7 +344,7 @@ export default function PlanningListScreen() {
             onPointsChange,
             onAnimationDismiss: (row, field) => setAnimated((s) => new Set([...s].filter((k) => k !== key(row.id, field)))),
             empty: "No Added Values here.",
-            /* Where a guided scenario's step points (Planning · 02): see src/flows/types.ts. */
+            /* Where a guided case's step points (Planning · 02): see src/scenarios/types.ts. */
             ...PLANNING_STEP,
           }}
         />

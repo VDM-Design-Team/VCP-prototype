@@ -33,8 +33,8 @@ export default function NotificationInboxScreen() {
   }));
   return (
     <Screen active="notifications" rail={false}>
-      {/* Where a guided scenario's step points (Activity · 02): see src/flows/types.ts. */}
-      <div className="py-10" data-flow-step="inbox">
+      {/* Where a guided case's step points (Activity · 02): see src/scenarios/types.ts. */}
+      <div className="py-10" data-case-step="inbox">
         <NotificationInbox
           title="Notification Inbox"
           headingLevel={1}

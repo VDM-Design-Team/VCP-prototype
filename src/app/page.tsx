@@ -84,7 +84,7 @@ export default function DashboardScreen() {
   const restore = (id: string, title: string) => {
     undoDismiss(id);
     window.setTimeout(() => {
-      [...document.querySelectorAll<HTMLElement>('[data-flow-step="icymi"] button')]
+      [...document.querySelectorAll<HTMLElement>('[data-case-step="icymi"] button')]
         .find((b) => !b.getAttribute("aria-label") && b.textContent?.includes(title))
         ?.focus();
     }, 100);
@@ -105,8 +105,8 @@ export default function DashboardScreen() {
   const cycleYear = cycleById(cycleId).start.slice(0, 4);
 
   const strip = (
-    /* Where a guided scenario's step points (Activity · 03): see src/flows/types.ts. */
-    <div className="pb-6" data-flow-step="icymi">
+    /* Where a guided case's step points (Activity · 03): see src/scenarios/types.ts. */
+    <div className="pb-6" data-case-step="icymi">
       <InCaseYouMissedIt
         items={missed}
         onOpen={(item) => router.push(`/added-values/${item.id}`)}
@@ -131,8 +131,8 @@ export default function DashboardScreen() {
     const dev = domainValue === "development";
     const view = dev ? dashboardView : "quarter";
     const budget = (
-      /* Where a guided scenario's step points (Admin · 01): see src/flows/types.ts. */
-      <div className="pb-6" data-flow-step="budget-card">
+      /* Where a guided case's step points (Admin · 01): see src/scenarios/types.ts. */
+      <div className="pb-6" data-case-step="budget-card">
         <DomainBudgetSummary
           allocated={budgets[budgetKey]?.[domainValue]?.allocated ?? 0}
           consumed={consumedFor(domainValue, budgetKey, avs)}
@@ -148,7 +148,7 @@ export default function DashboardScreen() {
       </div>
     );
     const cards = (
-      <div className="pb-6" data-flow-step="value-cards">
+      <div className="pb-6" data-case-step="value-cards">
         <ValueCards
           items={valueCards(avs, domainValue, whose, teams)}
           filter={{ label: "Whose Added Values", value: whose, options: [...WHOSE], onChange: (v) => setWhose(v as Whose) }}
@@ -162,7 +162,7 @@ export default function DashboardScreen() {
       <Screen
         active="dashboard"
         header={
-          <div data-flow-step="dashboard-header">
+          <div data-case-step="dashboard-header">
             <DashboardHeader
               views={dev ? VIEWS : undefined}
               view={view}
@@ -223,7 +223,7 @@ export default function DashboardScreen() {
         <div className="flex flex-col pt-6">
           {view === "cycle" ? (
             <>
-              <div className="pb-6" data-flow-step="cycle-summary">
+              <div className="pb-6" data-case-step="cycle-summary">
                 <CycleSummary
                   committed={summary.committed}
                   completed={summary.completed}
@@ -235,23 +235,23 @@ export default function DashboardScreen() {
               </div>
               {cards}
               {strip}
-              <div className="pb-6" data-flow-step="team-capacity">
+              <div className="pb-6" data-case-step="team-capacity">
                 <TeamCapacity
                   segments={capacity.segments}
                   remaining={capacity.remaining}
                   hint="The team's points this cycle by where they stand, and what's left of its Total Capacity, the Planning List's for the cycle."
                 />
               </div>
-              <div className="pb-6" data-flow-step="user-capacity">
+              <div className="pb-6" data-case-step="user-capacity">
                 <UserCapacity
                   members={userCapacity(avs, cycleId, peopleFor(team), holidays, caps)}
                   hint="Each person's points this cycle, their leave from the Holiday Registry, and what's left."
                 />
               </div>
-              <div className="pb-6" data-flow-step="sprint-metrics">
+              <div className="pb-6" data-case-step="sprint-metrics">
                 <SprintMetrics data={sprintMetrics(avs, cycleId, peopleFor(team))} description={`Current: ${cycleById(cycleId).short}`} />
               </div>
-              <div className="pb-6" data-flow-step="burndown">
+              <div className="pb-6" data-case-step="burndown">
                 <CycleBurndown
                   data={burn.data}
                   stats={burn.stats}
@@ -266,7 +266,7 @@ export default function DashboardScreen() {
               {budget}
               {cards}
               {dev ? (
-                <div className="pb-6" data-flow-step="cycle-performance">
+                <div className="pb-6" data-case-step="cycle-performance">
                   <CyclePerformance
                     data={cyclePerformance(avs, perf.year, perf.quarter, peopleFor(perf.team))}
                     filters={[

@@ -9,7 +9,7 @@ import { keyForPath, ROLES, roleSees, type Role } from "./roles";
 /**
  * Who the prototype is being viewed as: the prototype's own control, not VCP's. Switching keeps the page if the
  * new role's rail has it, and otherwise goes to that role's Dashboard. `locked`: it shows the role, disabled (a
- * scenario that doesn't switch roles).
+ * case that doesn't switch roles).
  */
 export function ViewAs({ locked = false }: { locked?: boolean }) {
   const router = useRouter();
@@ -28,13 +28,13 @@ export function ViewAs({ locked = false }: { locked?: boolean }) {
   };
 
   return (
-    <div className="flex items-center gap-3" title={locked ? "This scenario is for one role" : undefined}>
+    <div className="flex items-center gap-3" title={locked ? "This case is for one role" : undefined}>
       <span id={labelId} className="text-label-sm-medium text-text-secondary">
         View as
       </span>
       {locked && (
         <span id={hintId} className="sr-only">
-          This scenario is for one role.
+          This case is for one role.
         </span>
       )}
       <SegmentedControl

@@ -6,14 +6,14 @@ import { HOLIDAYS, type Holiday } from "@/data/holidays";
 /* The Holiday Registry as the prototype has it right now (Planning · 03). It
    lives in the root layout beside the AV store, so leave added in the
    registry shows in the Planning List's availability until the page is
-   reloaded, or a scenario starts, which puts the sample entries back. */
+   reloaded, or a case starts, which puts the sample entries back. */
 interface HolidayStore {
   holidays: readonly Holiday[];
   add: (h: Omit<Holiday, "id">) => Holiday;
   update: (id: string, change: Partial<Holiday>) => void;
   remove: (id: string) => void;
   reset: () => void;
-  /** The guided walk's Back (scenario.tsx): what the store holds now, and putting it back. */
+  /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
 }

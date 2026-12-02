@@ -71,7 +71,7 @@ export default function AccountsScreen() {
       /* DS 2.0's AccountsPage is the whole page, title first, and brings its own 32 at the sides: it goes where the
          shell takes the title band, not in the body (inset 32 already), as the Domain Budget page does. */
       header={
-        <div data-flow-step="accounts" ref={searchRef}>
+        <div data-case-step="accounts" ref={searchRef}>
           <AccountsPage
             table={{
               rows,
