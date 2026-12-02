@@ -18,6 +18,7 @@ import {
   DetailCard,
   DetailCardMenu,
   EmptyState,
+  FlowJourney,
   HANDOFF_REJECTION_REASONS,
   HandoffAVModal,
   Icon,
@@ -37,6 +38,8 @@ import {
 import { Screen } from "@/components/screen";
 import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
+import { useSettings } from "@/components/settings-store";
+import { domainName, flowsOf, journeyVisits, startJourney } from "@/data/flows";
 import { MEMBERS, forViewer } from "@/components/comments";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
 import { quoted } from "@/components/toast-copy";
@@ -89,6 +92,8 @@ function headerRole(av: AddedValue, admin: boolean): AVProgressionRole | undefin
 export function AVScreen({ id }: { id: string }) {
   const router = useRouter();
   const { role } = useShellState();
+  /* AV · 11: the flows an AV can be accepted onto, and how many AVs are on each. */
+  const { flows, setFlows } = useSettings();
   const { get, moveTo: storeMoveTo, addComment, react, remove, update, createMany } = useAddedValues();
   /* AV · 10: the part being renamed. */
   const [renaming, setRenaming] = React.useState<string>();
@@ -175,6 +180,12 @@ export function AVScreen({ id }: { id: string }) {
   };
 
   const rejection = av.rejection && PENDING_REJECTION_REASONS.find((r) => r.value === av.rejection!.reason);
+  /* AV · 11: a flow starts at its owner, so only the AV's own domain's are offered. */
+  const ownDomain = domainName(av.domain);
+  const domainFlows = flowsOf(flows, ownDomain);
+  /** `n` more AVs on `flow`: what its row on the Flows page and its dialogs count. */
+  const countOn = (flowId: string, n: number) =>
+    setFlows(flows.map((f) => (f.id === flowId ? { ...f, usedBy: (f.usedBy ?? 0) + n } : f)));
 
   return (
     <Screen
@@ -373,6 +384,30 @@ export function AVScreen({ id }: { id: string }) {
               options={{ cycles: CYCLE_OPTIONS }}
             />
           </div>
+          {/* AV · 11 (DS FlowJourney): an AV on a flow, under its details. Every visit of the route, the one this page
+              is, and where the flow is now; each other visit's domain opens that domain's AV when the prototype has it. */}
+          {av.journey && (
+            /* Each step's domain is a real link (it opens in a new tab with a modifier). A plain click stays in the
+               app, so the prototype keeps its state, as the Gantt chart's bars do. */
+            <div
+              data-case-step="journey"
+              onClick={(e) => {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const href = (e.target as Element).closest("a")?.getAttribute("href");
+                if (!href?.startsWith("/")) return;
+                e.preventDefault();
+                router.push(href);
+              }}
+            >
+              <FlowJourney
+                flowName={av.journey.flowName}
+                visits={journeyVisits(av, av.journey, get)}
+                viewedId={String(av.journey.viewed + 1)}
+                activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
+                flowStatus={av.journey.completed ? "completed" : "in-progress"}
+              />
+            </div>
+          )}
           {!["Draft", "Pending", "Rejected"].includes(av.status) && (
             <DeliverablesCard domain={av.domain} mode="view" links={av.links} videoLinks={av.videoLinks} files={av.files} />
           )}
@@ -388,7 +423,11 @@ export function AVScreen({ id }: { id: string }) {
         onMultipartChange={setMultipart}
         /* One part per problem set, each with its problem as the preview (DS #332). */
         parts={av.problems.map((problem, i) => ({ label: `Problem Set ${i + 1}`, preview: problem }))}
-        onConfirm={({ multipart: split, titles }) => {
+        /* AV · 11 (decided 2 Dec 2026): the Admin decides whether it goes through a flow. The dialog opens on the
+           initiator's choice from the form, if they made one, and never picks one for the Admin. */
+        flow={{ domain: ownDomain, flows: domainFlows, suggested: av.flowChoice }}
+        onConfirm={({ multipart: split, titles, flowId }) => {
+          const flow = flowId ? domainFlows.find((f) => f.id === flowId) : undefined;
           if (split && av.domain === "development") {
             const total = av.problems.length;
             const parts = createMany(
@@ -410,6 +449,9 @@ export function AVScreen({ id }: { id: string }) {
                 duplicates: undefined,
                 remarks: undefined,
                 parent: av.id,
+                /* Multipart and a flow (decided 2 Dec 2026): each part goes through the flow on its own. */
+                flowChoice: undefined,
+                journey: flow && startJourney(flow),
                 history: [{ actor: VIEWER.name, from: "Initial Creation", to: "Accepted", when: "Just now" }],
                 updatedAt: new Date().toISOString(),
                 updatedLabel: "Just now",
@@ -420,15 +462,31 @@ export function AVScreen({ id }: { id: string }) {
               toast(NO_FREE_REFERENCE);
               return;
             }
-            moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, parts: parts.map((p) => p.id) });
+            /* The parent only tracks the parts: it has no journey of its own. */
+            moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, flowChoice: undefined, parts: parts.map((p) => p.id) });
+            if (flow) countOn(flow.id, total);
             close();
             setMultipart(false);
-            toast({ tone: "success", title: "Added Value accepted", description: `${quoted(av.ref)} was split into ${total} parts, each tracked on its own.` });
+            toast({
+              tone: "success",
+              title: "Added Value accepted",
+              description: flow
+                ? `${quoted(av.ref)} was split into ${total} parts, each tracked on its own and each going through ${quoted(flow.name)}.`
+                : `${quoted(av.ref)} was split into ${total} parts, each tracked on its own.`,
+            });
             return;
           }
-          moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined });
+          moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, flowChoice: undefined, journey: flow && startJourney(flow) });
+          if (flow) countOn(flow.id, 1);
           close();
-          toast({ tone: "success", title: "Added Value accepted", description: `${quoted(av.ref)} was accepted.` });
+          toast({
+            tone: "success",
+            title: "Added Value accepted",
+            /* What FlowChoice said before Confirm: where it goes after this domain's part. */
+            description: flow
+              ? `${quoted(av.ref)} was accepted. After ${ownDomain}’s part it goes to ${flow.steps[1]}.`
+              : `${quoted(av.ref)} was accepted.`,
+          });
         }}
       />
       {/* AV · 10: adding a part, and renaming one (DS #272's ChildPartModal). */}

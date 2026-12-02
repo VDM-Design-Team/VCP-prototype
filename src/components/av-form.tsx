@@ -18,7 +18,11 @@ import {
   discarded,
   Field,
   fileKind,
+  FlowChoice,
+  flowChoiceComplete,
+  type FlowChoiceValue,
   focusFirstInvalid,
+  initialFlowChoice,
   InitiateToOtherDomain,
   Input,
   MIN_ACTION_TOAST_DURATION,
@@ -39,6 +43,8 @@ import { TODAY } from "@/data/gantt";
 import { useShellState } from "@/components/shell-state";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
+import { useSettings } from "@/components/settings-store";
+import { domainName, flowsOf } from "@/data/flows";
 import { CYCLE_OPTIONS, DOMAINS, VIEWER, isInitiator, type AddedValue, type AVDomain, type Duplicate } from "@/data/added-values";
 import {
   availabilityClash,
@@ -64,6 +70,8 @@ interface Problems {
   toasts: ToastOptions[];
   /** A copy for another domain with no title (AV · 08), by domain value. */
   copies: Record<string, string>;
+  /** "Send it through a flow" with no flow chosen (AV · 11). */
+  flow?: boolean;
 }
 
 const EMPTY_FIELD = "You need to fill in this field before submitting the Added Value";
@@ -209,7 +217,6 @@ const copyOf = (d: SubmitDraft): Copy => structuredClone({
   deliverables: d.deliverables,
   desiredOutcome: d.desiredOutcome,
 });
-const domainName = (value: string) => DOMAINS.find((d) => d.value === value)?.name ?? value;
 
 /**
  * The Added Value form: Added Value Creation (Figma 2:11984; AV · 01 Submit,
@@ -292,7 +299,24 @@ function Form({ editing }: { editing?: AddedValue }) {
     },
     [initiate, copies],
   );
-  const problems = React.useMemo(() => withCopies(check(draft), "submitting"), [draft, withCopies]);
+  /* V2 Flows (AV · 11, decided 2 Dec 2026): the initiator can choose a flow while the AV waits to be accepted; the
+     Admin sees it in the accept dialog and decides. Only the AV's own domain's flows are offered. A part has no
+     choice of its own: it goes through the flow its parent was accepted with. */
+  const canChooseFlow = !editing?.parent && (!editing || ["Draft", "Pending", "Backlog", "Rejected"].includes(editing.status));
+  const { flows } = useSettings();
+  const domainFlows = flowsOf(flows, domainName(avDomain));
+  const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
+  const [flow, setFlow] = React.useState<FlowChoiceValue>(initialFlow);
+  const chosenFlow = flow.mode === "flow" ? domainFlows.find((f) => f.id === flow.flowId) : undefined;
+  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows);
+  const problems = React.useMemo(() => {
+    const p = withCopies(check(draft), "submitting");
+    if (flowMissing) {
+      p.flow = true;
+      p.toasts.push(missingInput("Flow", "select"));
+    }
+    return p;
+  }, [draft, withCopies, flowMissing]);
   const draftProblems = React.useMemo(() => withCopies(checkDraft(draft, !editing || editing.status === "Draft"), "saving a draft"), [draft, editing, withCopies]);
   /* Each blocked press, once its inline errors are on screen: bring the first
      one into view and put the cursor in it (Figma: "scroll to the highest
@@ -418,6 +442,15 @@ function Form({ editing }: { editing?: AddedValue }) {
     links: links.map((l) => ({ ...l })),
     videoLinks: videoLinks.map((l) => ({ ...l })),
     files: [...attached, ...uploaded()],
+    /* AV · 11: the flow chosen here, kept as a proposal for the Admin. Whoever chose it first stays its chooser. A
+       draft saved on "Send it through a flow" with none picked keeps none. */
+    ...(canChooseFlow && {
+      flowChoice: chosenFlow && {
+        flowId: chosenFlow.id,
+        name: chosenFlow.name,
+        by: editing?.flowChoice?.flowId === chosenFlow.id ? editing.flowChoice.by : VIEWER.name,
+      },
+    }),
   });
 
   /** A new AV (Added Value Creation), in `status`. Undefined when the prototype has no free reference left. */
@@ -528,7 +561,8 @@ function Form({ editing }: { editing?: AddedValue }) {
     JSON.stringify(videoLinks) !== JSON.stringify(asLinks(editing?.videoLinks)) ||
     attached.length !== (editing?.files.length ?? 0) ||
     picked.files.length > 0 ||
-    initiate.length > 0;
+    initiate.length > 0 ||
+    JSON.stringify(flow) !== JSON.stringify(initialFlow);
   /* AV · 04, decided 9 Nov 2026: leaving with unsaved changes asks first, now however you leave (the back
      arrow, the rail, the browser's back, closing the tab), on a new one too. */
   const { leave, goBack, dialog: leaveDialog } = useLeaveGuard(dirty);
@@ -670,6 +704,21 @@ function Form({ editing }: { editing?: AddedValue }) {
               </div>
             </section>
           ))}
+          {/* AV · 11 (DS FlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
+              to each domain at once; a flow sends this AV through domains in turn. */}
+          {canChooseFlow && (
+            <div data-case-step="flow">
+              <FlowChoice
+                variant="card"
+                domain={domainName(avDomain)}
+                flows={domainFlows}
+                value={flow}
+                onChange={setFlow}
+                showRequired={!!shown?.flow}
+                flowHint={`${domainName(avDomain)} works on it first, then the flow’s other domains, one after another. The Admin sees your choice when accepting it, and can change it.`}
+              />
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-4">
           <div data-case-step="details">
