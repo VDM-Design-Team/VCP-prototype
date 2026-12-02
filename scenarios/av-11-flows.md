@@ -1,9 +1,9 @@
 # AV · 11 Send an AV through a flow
 
 **ID:** `av-11-flows` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowChoice`, `AcceptPendingAVModal`'s `flow`, `FlowJourney`, #482–#483); the proposed flow in 3.6.0 (#492)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowChoice`, `AcceptPendingAVModal`'s `flow`, `FlowJourney`, #482–#483); the proposed flow in 3.6.0 (#492); a stopped flow in DS #494
 **FigJam:** not drawn yet
-**Sources:** V2 Flows, AV VCP-14289 (audit briefs ADMIN-D23-01, ADMIN-D34-01). V2's flow select in the accept dialog and its "Cross-Domain Duplication: Domain 3 of 4" card were the functional reference; there is no Figma frame.
+**Sources:** V2 Flows, AV VCP-14289 (audit briefs ADMIN-D23-01, ADMIN-D34-01). V2's flow select in the accept dialog and its "Cross-Domain Duplication: Domain 3 of 4" card were the functional reference; there is no Figma frame. Moving on, completing and stopping follow the AV lifecycle on the VCP-UX FigJam board (Added Value Lifecycle, `84:2710`): "Simplified AV Cycle Domain to Domain" and "AV Cross site collaboration lifecycle".
 **Cases:** [`src/scenarios/av-11-flows.ts`](../src/scenarios/av-11-flows.ts), runnable from the Scenarios catalogue (`/scenarios`)
 
 ## User goal
@@ -22,6 +22,9 @@ Send an Added Value through several domains in turn, along one of its domain's f
 4. **Accepted onto a flow**: "Added Value accepted. “VCP-1201” was accepted. After Development’s part it goes to Quality Assurance." The flow counts one more AV on it (the Flows page's "In use on N AVs").
 5. **The journey** (DS `FlowJourney`), under the details: the flow's name, a summary ("In progress: now at Development, step 1 of 2."), then every visit in route order, each with its status, assignee, dates and points. The visit this page is reads "You're viewing this"; the one the flow is at reads "Now here"; a visit not reached says so and shows nothing else. A domain that comes back is a step of its own. Each other visit's domain opens that domain's AV.
 6. **Multipart and a flow**: each part goes through the flow on its own, along the same route; the parent only tracks the parts and has no journey (decided 2 Dec 2026). "“VCP-1201” was split into 3 parts, each tracked on its own and each going through “Build and check”."
+7. **Moving on** (the board: "Domain done on AV" → the next domain's work): a step that isn't the flow's last hands off as any AV does (AV · 07's dialog), but with **no review of its own**: its AV is **Completed** and the System **copies the AV to the next domain, Pending**, nobody assigned and no dates. "Handed off. Design (BESA)’s part is completed. The flow carries on in Development, as “VCP-1211”." Every AV on the flow shows it at the next step. The copy carries the AV's content and its files; the demo links stay on the step that handed them off, one click away on the journey.
+8. **The next domain's Admin accepts it** (AV · 06's Accept): no flow question and no Multipart, since the AV is on its flow already and its parts would leave the route. Then they assign it and set its dates, as for any AV.
+9. **The last step** hands off **for review**, as any AV does: "“VCP-1406” is ready for review." The initiator or an Admin reviews it (the board: "Is the Assignee also the Initiator?"). **Accept** completes the AV **and the flow**, on every AV on it: "“VCP-1406” was completed. It was the last step of “Build in Development”, so the flow is completed." The journey reads "Flow completed. Every domain’s part is done."
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
@@ -33,13 +36,18 @@ Send an Added Value through several domains in turn, along one of its domain's f
 | Confirm with Send it through a flow and no flow | Not accepted: "Choose a flow, or keep it in Development." at Which flow, with focus there | Pick one, or keep it local |
 | A domain's part completed, the flow not | "Design (BESA)'s part is completed. The flow carries on in Development." | — |
 | The flow edited or deleted while an AV is on it | The AV keeps the route it started with (Admin · 05, decided 2 Dec 2026) | — |
+| The next domain's Admin **rejects** the step (AV · 06's Reject, with a reason) | "“VCP-1406” was rejected, so “Build in Development” stops at Development." The **flow stops** there, on every AV on it (DS `FlowJourney` `stopped`): "Flow stopped at Development, step 2 of 2.", that step "Stopped here", and on an earlier step "Design (BESA)’s part is completed. The flow stopped at Development." | An Admin reopens the AV (⋮ → Move to Pending, Backlog or Draft): the flow goes on from that step |
+| The next domain's Admin moves the step to the Backlog | The flow waits there: still in progress, the step's status Backlog | Move it back when the domain can take it on |
+| The last step's review is rejected | Back to the domain's last step, as AV · 07; the flow stays at that step | Fix it and hand off again |
+| The next step is in a domain the prototype doesn't run (Quality Assurance, Content…) | Simulated: the journey keeps that step as Pending, with no AV page | — |
 
 ## Completion or exit
 An AV accepted onto a flow, its journey on its page; or kept in its domain, as before.
 
 ## Not built yet (open)
-- **Moving on.** When a visit's AV is completed, the flow should move to the next domain, where its Admin accepts the work. The prototype shows journeys under way from sample data, but completing an AV doesn't move its flow on yet.
-- **Rejected or cancelled journeys.** Not designed (the audit never ran them).
+- **Cancelled journeys.** Neither the board nor the audit has them: an initiator or Admin calling the whole flow off.
+- **Review at the end.** The board sets "AV set to Review" on both the initiating domain's AV and the working domain's; the prototype reviews only the last step's AV, and the earlier steps are already Completed (FlowJourney's "part done", approved 2 Dec 2026).
+- **A rejected review at the end.** The board copies the AV back to the initiating domain, Pending; the prototype sends it back to the last step, as AV · 07 does today (1 Dec 2026 decided "back to Pending", not built yet).
 - **Who sees a domain's flows** (part 6 of VCP-14289) waits on the Domains AV (VCP-14294).
 
 ## Cases
@@ -50,3 +58,7 @@ An AV accepted onto a flow, its journey on its page; or kept in its domain, as b
 | `flow-gone` | The initiator's flow was deleted: a warning, a blocked Confirm, another flow chosen |
 | `multipart` | Multipart and a flow: each part on the flow, none on the parent |
 | `follow` | One piece of work seen from two visits: Design's done, Development now |
+| `move-on` | Design's step hands off: Completed, and a Pending copy in Development |
+| `accept-next` | Development's Admin accepts the step the flow brought: no flow or Multipart question |
+| `complete` | The last step hands off for review; accepting it completes the flow on every AV |
+| `stopped` | Development's Admin rejects the step: the flow stops, and Design's AV says so |

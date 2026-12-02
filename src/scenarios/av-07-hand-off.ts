@@ -1,3 +1,4 @@
+import { ADDED_VALUES } from "@/data/added-values";
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 /**
@@ -22,6 +23,9 @@ export const HANDOFF_CASES: readonly CaseDef[] = [
     ...base,
     id: "av-07-hand-off.on-time",
     start: "/added-values/vcp-1206",
+    /* A handoff with no flow. In the sample data VCP-1206 is on one (AV · 11), where its handoff would move the flow on
+       to Development instead of waiting for review. */
+    avs: [{ ...ADDED_VALUES.find((av) => av.id === "vcp-1206")!, journey: undefined }],
     steps: [
       press("vcp-1206", "VCP-1206 is a Design AV at its last step, Design review, and on time. It has no files attached. Press Move to Handoff, or Next.", "button:Move to Handoff"),
       press(

@@ -39,7 +39,7 @@ import { Screen } from "@/components/screen";
 import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
-import { domainName, flowsOf, journeyVisits, startJourney } from "@/data/flows";
+import { domainName, flowStatusOf, flowsOf, isLastStep, journeyVisits, nextStep, runsAVs, shareJourney, startJourney, withOwnVisit } from "@/data/flows";
 import { MEMBERS, forViewer } from "@/components/comments";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
 import { quoted } from "@/components/toast-copy";
@@ -99,6 +99,14 @@ export function AVScreen({ id }: { id: string }) {
   const [renaming, setRenaming] = React.useState<string>();
   const moveTo: typeof storeMoveTo = (...args) => {
     storeMoveTo(...args);
+    /* AV · 11: a flow stopped at this AV goes on again when the AV is reopened (moved anywhere but Rejected). */
+    const [movedId, to] = args;
+    const moving = get(movedId);
+    const j = moving?.journey;
+    if (moving && j?.stopped && j.at === j.viewed && to !== "Rejected") {
+      shareJourney({ ...withOwnVisit(moving, j), stopped: false }, update);
+      countOn(j.flowId, 1);
+    }
     setMoved((n) => n + 1);
   };
   const { toast } = useToast();
@@ -187,8 +195,9 @@ export function AVScreen({ id }: { id: string }) {
      says it has gone. */
   const proposedFlow = !av.journey && av.flowChoice ? domainFlows.find((f) => f.id === av.flowChoice!.flowId) : undefined;
   /** `n` more AVs on `flow`: what its row on the Flows page and its dialogs count. */
-  const countOn = (flowId: string, n: number) =>
-    setFlows(flows.map((f) => (f.id === flowId ? { ...f, usedBy: (f.usedBy ?? 0) + n } : f)));
+  function countOn(flowId: string, n: number) {
+    setFlows(flows.map((f) => (f.id === flowId ? { ...f, usedBy: Math.max(0, (f.usedBy ?? 0) + n) } : f)));
+  }
 
   return (
     <Screen
@@ -407,7 +416,7 @@ export function AVScreen({ id }: { id: string }) {
                 visits={journeyVisits(av, av.journey, get)}
                 viewedId={String(av.journey.viewed + 1)}
                 activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
-                flowStatus={av.journey.completed ? "completed" : "in-progress"}
+                flowStatus={flowStatusOf(av.journey)}
               />
             </div>
           )}
@@ -432,16 +441,26 @@ export function AVScreen({ id }: { id: string }) {
       <AcceptPendingAVModal
         open={dialog === "accept"}
         onClose={close}
-        /* AV · 10: Multipart is Development's (a Dev Admin's choice, Figma 1404:132249). */
-        showMultipart={av.domain === "development"}
+        /* AV · 10: Multipart is Development's (a Dev Admin's choice, Figma 1404:132249). Not for a step a flow brought
+           here: its route is set, and its parts would leave it. */
+        showMultipart={av.domain === "development" && !av.journey}
         multipart={multipart}
         onMultipartChange={setMultipart}
         /* One part per problem set, each with its problem as the preview (DS #332). */
         parts={av.problems.map((problem, i) => ({ label: `Problem Set ${i + 1}`, preview: problem }))}
         /* AV · 11 (decided 2 Dec 2026): the Admin decides whether it goes through a flow. The dialog opens on the
            initiator's choice from the form, if they made one, and never picks one for the Admin. */
-        flow={{ domain: ownDomain, flows: domainFlows, suggested: av.flowChoice }}
+        /* A step a flow brought here is on its flow already: no flow question. */
+        flow={av.journey ? undefined : { domain: ownDomain, flows: domainFlows, suggested: av.flowChoice }}
         onConfirm={({ multipart: split, titles, flowId }) => {
+          if (av.journey) {
+            /* AV · 11 (the VCP-UX board's AV lifecycle): this domain's Admin takes on its step. The journey stays as it
+               is; the visit's status comes from this AV. */
+            moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined });
+            close();
+            toast({ tone: "success", title: "Added Value accepted", description: `${quoted(av.ref)} was accepted.` });
+            return;
+          }
           const flow = flowId ? domainFlows.find((f) => f.id === flowId) : undefined;
           if (split && av.domain === "development") {
             const total = av.problems.length;
@@ -575,6 +594,19 @@ export function AVScreen({ id }: { id: string }) {
         onReject={({ reason, detail }) => {
           moveTo(av.id, "Rejected", { rejection: { reason, detail }, remarks: undefined });
           close();
+          /* AV · 11 (the VCP-UX board's AV lifecycle): a step a flow brought here, rejected by this domain's Admin. The
+             flow goes no further, on every AV on it, until this one is reopened. */
+          const j = av.journey;
+          if (j && !j.completed && !j.stopped && j.at === j.viewed) {
+            shareJourney({ ...withOwnVisit(av, j), stopped: true }, update);
+            countOn(j.flowId, -1);
+            toast({
+              tone: "success",
+              title: "Added Value rejected",
+              description: `${quoted(av.ref)} was rejected, so ${quoted(j.flowName)} stops at ${ownDomain}.`,
+            });
+            return;
+          }
           /* The person who rejected it knows why: no reason in the toast (toast checklist v3). No "Open the archive"
              (CDL, 30 Nov 2026 on #50): when a rejected AV reaches the Archive is unconfirmed. */
           toast({ tone: "success", title: "Added Value rejected", description: `${quoted(av.ref)} was rejected.` });
@@ -589,14 +621,73 @@ export function AVScreen({ id }: { id: string }) {
         defaultDate={TODAY}
         onHandoff={(draft, { publish }) => {
           const kept = av.files.filter((f) => !draft.removedAttachments.includes(f.id));
-          moveTo(av.id, "Review", {
-            handoff: {
-              date: ddmmyyyy(draft.date),
-              links: draft.links.filter(Boolean),
-              attachments: [...kept.map((f) => f.name), ...draft.attachments.map((f) => f.name)],
-              overdueReason: draft.overdueReason,
-            },
-          });
+          const handoff = {
+            date: ddmmyyyy(draft.date),
+            links: draft.links.filter(Boolean),
+            attachments: [...kept.map((f) => f.name), ...draft.attachments.map((f) => f.name)],
+            overdueReason: draft.overdueReason,
+          };
+          /* AV · 11, from the VCP-UX board's AV lifecycle ("Domain done on AV" → the next domain's work → "Complete the
+             initiated AV"): a step that isn't the flow's last moves the flow on. This domain's part is completed, with
+             no review of its own; the System copies the AV to the next domain, Pending, where its Admin accepts it
+             and assigns it. The last step hands off for review, as any AV does (AV · 07). */
+          const j = av.journey;
+          const next = nextStep(j);
+          if (j && next !== undefined) {
+            const step = j.visits[next];
+            const domain = runsAVs(step.domain);
+            let copy: AddedValue | undefined;
+            if (domain) {
+              copy = createMany([
+                {
+                  ...av,
+                  domain,
+                  status: "Pending",
+                  step: undefined,
+                  assignees: [],
+                  startDate: undefined,
+                  dueDate: undefined,
+                  startEstimated: undefined,
+                  dueEstimated: undefined,
+                  cycle: undefined,
+                  capacityPoints: undefined,
+                  dateAccepted: undefined,
+                  comments: [],
+                  files: kept,
+                  parts: undefined,
+                  parent: undefined,
+                  duplicates: undefined,
+                  remarks: undefined,
+                  rejection: undefined,
+                  handoff: undefined,
+                  flowChoice: undefined,
+                  history: [{ actor: "System", from: "Initial Creation", to: "Pending", when: "Just now" }],
+                  updatedAt: new Date().toISOString(),
+                  updatedLabel: "Just now",
+                },
+              ])?.[0];
+              if (!copy) {
+                close();
+                toast(NO_FREE_REFERENCE);
+                return;
+              }
+            }
+            moveTo(av.id, "Completed", { handoff });
+            /* A domain the prototype doesn't run keeps its visit on the journey's record: Pending, nobody yet. */
+            const visits = withOwnVisit(av, j).visits.map((v, i) =>
+              i !== next ? v : copy ? { ...v, av: copy.id } : { ...v, status: "Pending" as const },
+            );
+            shareJourney({ ...j, visits, at: next }, update);
+            close();
+            toast({
+              tone: "success",
+              title: publish ? "Handed off and published" : "Handed off",
+              /* FlowJourney's own words for a part done while the flow carries on. */
+              description: `${ownDomain}’s part is completed. The flow carries on in ${step.domain}${copy ? `, as ${quoted(copy.ref)}` : ""}.`,
+            });
+            return;
+          }
+          moveTo(av.id, "Review", { handoff });
           close();
           toast({
             tone: "success",
@@ -620,6 +711,19 @@ export function AVScreen({ id }: { id: string }) {
         onAccept={() => {
           moveTo(av.id, "Completed");
           close();
+          /* AV · 11: the review of a flow's last step completes the flow, on every AV on it (the VCP-UX board: "Final
+             Completed" → "Update AV to Completed"). */
+          const j = av.journey;
+          if (j && isLastStep(j)) {
+            shareJourney({ ...withOwnVisit(av, j), completed: true, at: undefined }, update);
+            countOn(j.flowId, -1);
+            toast({
+              tone: "success",
+              title: "Added Value completed",
+              description: `${quoted(av.ref)} was completed. It was the last step of ${quoted(j.flowName)}, so the flow is completed.`,
+            });
+            return;
+          }
           /* No "Open the archive" (CDL, 30 Nov 2026 on #50), as for a rejection. */
           toast({ tone: "success", title: "Added Value completed", description: `${quoted(av.ref)} was completed.` });
         }}
