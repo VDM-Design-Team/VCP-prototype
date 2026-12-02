@@ -2,7 +2,7 @@
 
 **ID:** `admin-05-flows` (stable; never reused)
 **Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowsPage`, #480–#481) and 3.4.0 (the rail's Flows row, #486)
-**FigJam:** not drawn yet
+**FigJam:** [Admin · 05 Manage flows](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=116-72) (decision diagram, then screen by screen, drawn from the prototype's screens)
 **Sources:** V2 Flows, AV VCP-14289 (audit briefs ADMIN-D33-01, ADMIN-D34-01, SA-D07-01, SA-D36-01). V2's Handoff Flows page was the functional reference; there is no Figma frame.
 **Cases:** [`src/scenarios/admin-05-flows.ts`](../src/scenarios/admin-05-flows.ts), runnable from the Scenarios catalogue (`/scenarios`)
 

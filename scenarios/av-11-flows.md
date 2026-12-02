@@ -2,7 +2,7 @@
 
 **ID:** `av-11-flows` (stable; never reused)
 **Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowChoice`, `AcceptPendingAVModal`'s `flow`, `FlowJourney`, #482–#483); the proposed flow in 3.6.0 (#492); a stopped flow in 3.7.0 (#494)
-**FigJam:** not drawn yet
+**FigJam:** [AV · 11 Send an AV through a flow](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=112-72) (decision diagram, then screen by screen, drawn from the prototype's screens)
 **Sources:** V2 Flows, AV VCP-14289 (audit briefs ADMIN-D23-01, ADMIN-D34-01). V2's flow select in the accept dialog and its "Cross-Domain Duplication: Domain 3 of 4" card were the functional reference; there is no Figma frame. Moving on, completing and stopping follow the AV lifecycle on the VCP-UX FigJam board (Added Value Lifecycle, `84:2710`): "Simplified AV Cycle Domain to Domain" and "AV Cross site collaboration lifecycle".
 **Cases:** [`src/scenarios/av-11-flows.ts`](../src/scenarios/av-11-flows.ts), runnable from the Scenarios catalogue (`/scenarios`)
 
