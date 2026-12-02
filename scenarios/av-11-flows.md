@@ -1,7 +1,7 @@
 # AV · 11 Send an AV through a flow
 
 **ID:** `av-11-flows` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowChoice`, `AcceptPendingAVModal`'s `flow`, `FlowJourney`, #482–#483)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowChoice`, `AcceptPendingAVModal`'s `flow`, `FlowJourney`, #482–#483); the proposed flow in 3.6.0 (#492)
 **FigJam:** not drawn yet
 **Sources:** V2 Flows, AV VCP-14289 (audit briefs ADMIN-D23-01, ADMIN-D34-01). V2's flow select in the accept dialog and its "Cross-Domain Duplication: Domain 3 of 4" card were the functional reference; there is no Figma frame.
 **Cases:** [`src/scenarios/av-11-flows.ts`](../src/scenarios/av-11-flows.ts), runnable from the Scenarios catalogue (`/scenarios`)
@@ -17,7 +17,7 @@ Send an Added Value through several domains in turn, along one of its domain's f
 
 ## Main steps and decision points
 1. **The Flow card** (DS `FlowChoice`, `variant="card"`): **Keep it in Development** (chosen to begin with) or **Send it through a flow**, then **Which flow**. A chosen flow shows its route, the owner first, and "After Development's part it goes to Quality Assurance, whose Admin accepts it, assigns it and sets its dates." The hint says the Admin sees the choice and can change it.
-2. **Submit** (or Save as draft) keeps the choice on the AV for the Admin. The AV page shows nothing of it yet: nothing is decided until it is accepted.
+2. **Submit** (or Save as draft) keeps the choice on the AV for the Admin. Until it is accepted, the AV's page shows it under the details (DS `FlowJourney`, `proposed`, 3.6.0): "Proposed by Eve Kestrel. Development's Admin decides when accepting it, and can change it.", then the route. A flow deleted since isn't shown there; the accept dialog says it has gone.
 3. **Accept** (DS `AcceptPendingAVModal` with `flow`): Multipart (Development's) and **Flow**. Flow opens on the initiator's choice, "Build and check (chosen by Marvin Ode)", or on Keep it in Development when they made none. The Admin keeps it, changes it or keeps the work local, then **Confirm**.
 4. **Accepted onto a flow**: "Added Value accepted. “VCP-1201” was accepted. After Development’s part it goes to Quality Assurance." The flow counts one more AV on it (the Flows page's "In use on N AVs").
 5. **The journey** (DS `FlowJourney`), under the details: the flow's name, a summary ("In progress: now at Development, step 1 of 2."), then every visit in route order, each with its status, assignee, dates and points. The visit this page is reads "You're viewing this"; the one the flow is at reads "Now here"; a visit not reached says so and shows nothing else. A domain that comes back is a step of its own. Each other visit's domain opens that domain's AV.
@@ -40,7 +40,6 @@ An AV accepted onto a flow, its journey on its page; or kept in its domain, as b
 ## Not built yet (open)
 - **Moving on.** When a visit's AV is completed, the flow should move to the next domain, where its Admin accepts the work. The prototype shows journeys under way from sample data, but completing an AV doesn't move its flow on yet.
 - **Rejected or cancelled journeys.** Not designed (the audit never ran them).
-- **The proposal on the AV page.** A Pending AV doesn't show the flow its initiator chose; the design system has no piece for it.
 - **Who sees a domain's flows** (part 6 of VCP-14289) waits on the Domains AV (VCP-14294).
 
 ## Cases

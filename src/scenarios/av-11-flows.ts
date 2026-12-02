@@ -115,13 +115,17 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
         path: EDIT,
         action: true,
       },
-      at("vcp-1200", "Back on VCP-1200, still Pending: “Changes saved”. No journey yet: the flow is decided when an Admin accepts it (the next case).", "step:details"),
+      at(
+        "vcp-1200",
+        "Back on VCP-1200, still Pending: “Changes saved”. Under the details, the Flow card: “Proposed by Eve Kestrel”, Development's Admin decides when accepting it (the next case), and the route.",
+        "step:proposed-flow",
+      ),
     ],
     name: "Choose a flow for your AV",
     demonstrates: "The initiator proposes one of the domain's flows in the AV form, before the AV is accepted.",
     conditions: "Eve as a user, editing her Pending VCP-1200 (Development). Development has two flows.",
     simulated: "Saved in the prototype only.",
-    expected: "The Flow card with Build and check's route; after Submit, the AV still Pending and the choice kept for the Admin.",
+    expected: "The Flow card with Build and check's route; after Submit, the AV still Pending, with the flow shown as proposed.",
     task: "When Development is done with your AV, Quality Assurance should check it. Set that up.",
   },
   {
@@ -131,7 +135,8 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     start: "/added-values/vcp-1201",
     avs: [PROPOSED("flow-dev-qa", "Build and check")],
     steps: [
-      press("vcp-1201", "Admin view, Development. Marvin's VCP-1201 is Pending; he chose a flow when he submitted it. Press Accept, or Next.", "button:Accept"),
+      at("vcp-1201", "Admin view, Development. Marvin's VCP-1201 is Pending. Under its details, the flow he chose when he submitted it: Build and check, proposed.", "step:proposed-flow"),
+      press("vcp-1201", "Press Accept, or Next.", "button:Accept"),
       press(
         "vcp-1201",
         "The dialog asks two things: Multipart (AV · 10) and Flow. Flow opens on Marvin's choice, “Build and check (chosen by Marvin Ode)”, with its route and where it goes after Development. Keep it and press Confirm, or Next.",
