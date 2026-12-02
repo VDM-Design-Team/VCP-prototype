@@ -75,7 +75,7 @@ export const DECIDE_SCENARIOS: readonly ScenarioDef[] = [
       },
       {
         id: "rejected",
-        text: "Rejected: a red banner says why (Figma 1094:95365), with your text for Other. The toast's link opens Archive → Rejected.",
+        text: "Rejected: a red banner says why (Figma 1094:95365), with your text for Other. The toast says it was rejected, with no link: when it reaches the Archive is still open (CDL, 30 Nov 2026).",
         path: "/added-values/vcp-1202",
       },
       { text: "Open Archive → Rejected in the sidebar, or press Next.", path: "/added-values/vcp-1202", open: "/archive/rejected" },

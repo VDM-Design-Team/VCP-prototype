@@ -177,7 +177,7 @@ export const SUBMIT_SCENARIOS: readonly ScenarioDef<SubmitDraft>[] = [
     demonstrates: "Everything Submit needs, shown by submitting a blank page: every field's error at once, how a half-filled problem and solution are caught, and each error clearing as its field is filled.",
     conditions: "Eve (User) on a blank creation page, with no project chosen.",
     simulated: "Nothing is sent: the checks run in the page.",
-    expected: "One \"Missing input\" toast per empty field and an error under each: Title, Problems, Solutions, Acceptance Criteria, Desired Outcome, Projects and Tags. A problem without its solution shows \"Problem and solution should be filled together\" on both cards. Each error clears as its field is filled; Submit then passes.",
+    expected: "One \"Missing input\" toast per empty field (\"Problem 2 can’t be empty.\", numbered when there are several) and an error under each: Title, Problems, Solutions, Acceptance Criteria, Desired Outcome, Projects and Tags. A problem without its solution shows \"Problem and solution should be filled together\" under the empty card. Each error clears as its field is filled; Submit then passes.",
     task: "Create an Added Value and submit it for review.",
     setup: { ...EMPTY_DRAFT, details: { ...EMPTY_DRAFT.details, projects: [] } },
   },

@@ -96,7 +96,7 @@ export const EDIT_SCENARIOS: readonly ScenarioDef[] = [
     demonstrates: "Save as draft on a draft's edit page keeps it a Draft and returns to its page.",
     conditions: "Eve (User) on the edit page of her draft VCP-1199.",
     simulated: "Saving always succeeds.",
-    expected: "The draft's page opens with the change and a \"changes saved\" toast; the status stays Draft.",
+    expected: "The draft's page opens with the change and a \"Changes saved\" toast; the status stays Draft.",
     task: "Rename your draft about saved filters, but don't send it yet.",
   },
   {
@@ -126,7 +126,7 @@ export const EDIT_SCENARIOS: readonly ScenarioDef[] = [
       { id: "draft", ...press("Save as draft", "Press Save as draft. Only the change is saved: it doesn't go back to Draft.") },
       {
         id: "saved",
-        text: "Saved: its page opens with the change, still Pending, and a \"changes saved\" toast (inferred landing).",
+        text: "Saved: its page opens with the change, still Pending, and a \"Changes saved\" toast (inferred landing).",
         target: "step:av-menu",
         path: "/added-values/vcp-1200",
       },

@@ -4,39 +4,42 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
-  ConfirmModal,
   confirmations,
+  ConfirmModal,
+  type DeliverableFile,
+  type DeliverableLinkItem,
   DeliverablesCard,
   DescriptionCard,
   DescriptionCardTitle,
   DescriptionSection,
   DetailCard,
+  type DetailCardField,
+  type DetailCardValue,
   discarded,
   Field,
   fileKind,
   focusFirstInvalid,
-  formatDate,
   InitiateToOtherDomain,
   Input,
+  MIN_ACTION_TOAST_DURATION,
   missingInput,
-  undoDeletion,
   PageTitle,
+  type ToastOptions,
+  unavailableAssignee,
+  undoDeletion,
   useAttachmentFiles,
   useToast,
-  type DeliverableFile,
-  type DeliverableLinkItem,
-  type DetailCardField,
-  type DetailCardValue,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { cameFromAV, forgetEditOrigin } from "@/components/edit-return";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
+import { quoted, unavailableLine } from "@/components/toast-copy";
 import { useScenario, useScenarioForm, useScenarioSetup } from "@/components/scenario";
 import { TODAY } from "@/data/gantt";
 import { useShellState } from "@/components/shell-state";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
-import { CYCLE_OPTIONS, DOMAINS, VIEWER, isInitiator, stageLabel, type AddedValue, type AVDomain, type Duplicate } from "@/data/added-values";
+import { CYCLE_OPTIONS, DOMAINS, VIEWER, isInitiator, type AddedValue, type AVDomain, type Duplicate } from "@/data/added-values";
 import {
   availabilityClash,
   EMPTY_DRAFT,
@@ -57,8 +60,8 @@ interface Problems {
   deliverables: Record<number, string>;
   desiredOutcome?: string;
   details: Partial<Record<DetailCardField, string>>;
-  /** One "Missing Input" toast each, in the page's order. */
-  toasts: string[];
+  /** One toast each, in the page's order: DS recipes (missingInput, unavailableAssignee), beside the field errors. */
+  toasts: ToastOptions[];
   /** A copy for another domain with no title (AV · 08), by domain value. */
   copies: Record<string, string>;
 }
@@ -66,7 +69,6 @@ interface Problems {
 const EMPTY_FIELD = "You need to fill in this field before submitting the Added Value";
 const PAIR = "Problem and solution should be filled together";
 const blank = (s: string) => !s.trim();
-const range = (from: string, to: string) => `${formatDate(from)}–${formatDate(to)}`;
 /** A picked person as the draft keeps them: their availability is worked out from the dates, never stored. */
 const withoutAvailability = <P extends { availability?: unknown; until?: unknown }>(person: P) => {
   const kept = { ...person };
@@ -85,60 +87,47 @@ function check(d: SubmitDraft): Problems {
   const p: Problems = { problems: {}, solutions: {}, deliverables: {}, details: {}, toasts: [], copies: {} };
   if (blank(d.title)) {
     p.title = EMPTY_FIELD;
-    p.toasts.push("Title Field can't be empty, please fill it in before submitting.");
+    p.toasts.push(missingInput("Title"));
   }
 
-  /* Problems and solutions: at least one of each, and every problem with its solution. */
-  const pairs = Math.max(d.problems.length, d.solutions.length);
-  if (d.problems.every(blank)) {
-    p.problems[0] = EMPTY_FIELD;
-    p.toasts.push("Problem Field can't be empty, please fill it in before submitting.");
-  }
-  if (d.solutions.every(blank)) {
-    p.solutions[0] = EMPTY_FIELD;
-    p.toasts.push("Solution Field can't be empty, please fill it in before submitting.");
-  }
-  let unpaired = false;
-  for (let i = 0; i < pairs; i++) {
-    const problem = d.problems[i] ?? "";
-    const solution = d.solutions[i] ?? "";
-    if (blank(problem) !== blank(solution)) {
-      unpaired = true;
-      if (i < d.problems.length) p.problems[i] = PAIR;
-      if (i < d.solutions.length) p.solutions[i] = PAIR;
-    }
-  }
-  if (unpaired) p.toasts.push("Each problem needs its solution: fill in both, or remove the pair.");
-
-  if (d.deliverables.every(blank)) {
-    p.deliverables[0] = EMPTY_FIELD;
-    p.toasts.push("Acceptance Criteria / Deliverables Field can't be empty, please fill it in before submitting.");
-  }
+  /* One toast per empty field, named by its label and, when the form has several, its number (Figma 2:11967,
+     its flow at 2:3928; toast checklist v3). Nothing about how the fields pair up: each empty one says so itself. */
+  /* The field error under an empty card whose partner is filled stays Figma's pair message (2:3928). */
+  const eachEmpty = (values: string[], label: string, errors: Record<number, string>, partner?: string[]) =>
+    values.forEach((v, i) => {
+      if (!blank(v)) return;
+      errors[i] = partner && !blank(partner[i] ?? "") ? PAIR : EMPTY_FIELD;
+      p.toasts.push(missingInput(values.length > 1 ? `${label} ${i + 1}` : label));
+    });
+  eachEmpty(d.problems.length ? d.problems : [""], "Problem", p.problems, d.solutions);
+  eachEmpty(d.solutions.length ? d.solutions : [""], "Solution", p.solutions, d.problems);
+  eachEmpty(d.deliverables.length ? d.deliverables : [""], "Acceptance Criteria / Deliverables", p.deliverables);
+  /* One Desired Outcome on this form, so no number (a set with its own is a question for Ali, toast checklist v3). */
   if (blank(d.desiredOutcome)) {
     p.desiredOutcome = EMPTY_FIELD;
-    p.toasts.push("Desired Outcome Field can't be empty, please fill it in before submitting.");
+    p.toasts.push(missingInput("Desired Outcome"));
   }
 
   /* Projects: Figma "“Projects” Field Error" (1026:166742). */
   if (!d.details.projects?.length) {
     p.details.projects = "Please select a project tag before submitting";
-    p.toasts.push("Projects Field can't be empty, please fill it in before submitting.");
+    /* The field as its label writes it, as Figma's toasts do ("at least one Tag"). */
+    p.toasts.push(missingInput("Project", "select"));
   }
 
   /* The tag rule (decided 26 Nov 2026): at least one tag, of any kind, global or the domain's (Figma's message). */
   if (!d.details.tags?.length) {
     p.details.tags = "Please select at least one tag before submitting";
-    p.toasts.push("Please select at least one Tag before submitting");
+    p.toasts.push(missingInput("Tag", "select-any"));
   }
 
   /* An assignee away during the AV's dates blocks it; a busy one only warns. */
-  const away: string[] = [];
+  /* The card marks the chip (red edge, a line under it); refusing the Submit is the page's, with a toast per person,
+     named (toast checklist v3; the DS recipe takes no name yet, so the message is the page's). */
   for (const a of d.details.assignees ?? []) {
     const clash = availabilityClash(a.name, d.details.startDate, d.details.dueDate);
-    if (clash?.state === "unavailable") away.push(`${a.name} is ${clash.why} ${range(clash.from, clash.to)}`);
+    if (clash?.state === "unavailable") p.toasts.push(unavailableAssignee({ description: unavailableLine(a.name) }));
   }
-  /* The card marks the chip (red edge, a line under it); refusing the Submit is the page's, with its toast. */
-  if (away.length) p.toasts.push(`Assignee unavailable: ${away.join("; ")}.`);
   return p;
 }
 
@@ -153,7 +142,7 @@ function checkDraft(d: SubmitDraft, isDraft: boolean): Problems {
   const p: Problems = { problems: {}, solutions: {}, deliverables: {}, details: {}, toasts: [], copies: {} };
   if (!isDraft && blank(d.title)) {
     p.title = DRAFT_TITLE;
-    p.toasts.push("Title Field can't be empty, please fill it in before saving.");
+    p.toasts.push(missingInput("Title", "fill", { description: "Title can’t be empty. Please fill it in before saving." }));
   }
   return p;
 }
@@ -191,12 +180,6 @@ function fromAV(av: AddedValue): SubmitDraft {
 const initiatorsOf = (d: SubmitDraft) => {
   const names = [...new Set((d.details.initiators ?? []).map((p) => p.name))];
   return names.length ? names : [VIEWER.name];
-};
-
-/** Who sees a draft (its initiators), with the viewer as "you" and first: "Only you can see it…", "Only you and Marvin Ode can see it…". */
-const onlyInitiatorsSee = (names: readonly string[]) => {
-  const who = [...names.filter((n) => n === VIEWER.name).map(() => "you"), ...names.filter((n) => n !== VIEWER.name)];
-  return `Only ${who.length < 2 ? who[0] : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`} can see it until it's submitted.`;
 };
 
 type Link = { id: string; title: string; url: string; domain: "design" | "development" };
@@ -271,7 +254,8 @@ function Form({ editing }: { editing?: AddedValue }) {
     }
     dismissAll();
     /* DS 2.0.0's recipe: "Draft discarded", naming the reference when there is one (a new AV has none yet). */
-    toast(discarded(editing?.ref));
+    /* The DS recipe says "Added Value VCP-1234 was discarded."; the quotes wait for its PR (toast checklist v3). */
+    toast(discarded(editing?.ref, editing ? { description: `${quoted(editing.ref)} was discarded.` } : undefined));
     /* Figma goes to My Values, which isn't built yet: the Dashboard until it is. */
     router.push("/");
   };
@@ -296,7 +280,12 @@ function Form({ editing }: { editing?: AddedValue }) {
       for (const d of initiate) {
         if (blank(copies[d]?.title ?? "")) {
           p.copies[d] = before === "submitting" ? EMPTY_FIELD : DRAFT_TITLE;
-          p.toasts.push(`The copy in ${domainName(d)} domain needs a title before ${before}.`);
+          p.toasts.push(
+            missingInput("", "fill", {
+              title: "Missing input in initiated Added Value",
+              description: `Title in the ${domainName(d)} domain can’t be empty. Please fill it in before ${before}.`,
+            }),
+          );
         }
       }
       return p;
@@ -388,9 +377,9 @@ function Form({ editing }: { editing?: AddedValue }) {
     setAttempted(kind);
     dismissAll();
     if (!blocked(found)) return true;
-    /* DS 2.0.0's missingInput recipe (sentence-case title, not announced, times out: the field errors stay),
-       with Figma's own wording for each field. */
-    for (const message of found.toasts) toast(missingInput("", "fill", { description: message }));
+    /* The DS recipes (missingInput, unavailableAssignee): critical, not announced, timed out, since the field errors
+       stay; each names its field. */
+    for (const options of found.toasts) toast(options);
     setBlockedPresses((n) => n + 1);
     return false;
   };
@@ -454,11 +443,7 @@ function Form({ editing }: { editing?: AddedValue }) {
      no Open it: this is the page it would open. (Figma draws no landing page.) */
   const submitted = (av: Pick<AddedValue, "id" | "ref">) => {
     router.push(`/added-values/${av.id}`);
-    toast({
-      tone: "success",
-      title: `${av.ref} submitted`,
-      description: "It's Pending until an admin accepts or rejects it.",
-    });
+    toast({ tone: "success", title: "Submitted", description: `${quoted(av.ref)} was submitted.` });
   };
   /* AV · 04: an edit that keeps the AV where it is, or moves it back, closes
      the form and opens the AV's page (inferred: Figma draws no landing page). */
@@ -490,7 +475,6 @@ function Form({ editing }: { editing?: AddedValue }) {
       };
     }),
   ];
-  const initiatedNote = initiate.length ? ` Initiated to ${initiate.map(domainName).join(" and ")}.` : "";
 
   const submit = () => {
     if (!press("submit")) return;
@@ -503,7 +487,7 @@ function Form({ editing }: { editing?: AddedValue }) {
       return submitted(editing);
     }
     update(editing.id, { ...content(), duplicates: initiated() });
-    backToAV(editing, `${editing.ref}: changes saved`, `It stays ${stageLabel(editing)}.${initiatedNote}`);
+    backToAV(editing, "Changes saved", `Changes to ${quoted(editing.ref)} were saved.`);
   };
 
   /* AV · 03: nothing is checked on a draft, the Title past Draft. A new draft closes the page and opens
@@ -517,9 +501,11 @@ function Form({ editing }: { editing?: AddedValue }) {
       router.push("/drafts");
       toast({
         tone: "success",
-        title: `${av.ref} saved as a draft`,
-        description: onlyInitiatorsSee(av.initiators),
+        title: "Draft saved",
+        description: `${quoted(av.ref)} was saved as a draft.`,
         actionLabel: "Open it",
+        /* With an action, a toast times out only from 15 s (DS): VCP's toasts close on their own. */
+        duration: MIN_ACTION_TOAST_DURATION,
         onAction: () => router.push(`/added-values/${av.id}`),
       });
       return;
@@ -529,14 +515,10 @@ function Form({ editing }: { editing?: AddedValue }) {
        changes and the status stays. */
     if (editing.status === "Backlog") {
       moveTo(editing.id, "Draft", { ...content(), remarks: undefined, duplicates: initiated() });
-      return backToAV(editing, `${editing.ref} moved back to Draft`, `It's out of the Backlog. ${onlyInitiatorsSee(initiatorsOf(draft))}${initiatedNote}`);
+      return backToAV(editing, "Moved to Draft", `${quoted(editing.ref)} was moved to Draft.`);
     }
     update(editing.id, { ...content(), duplicates: initiated() });
-    backToAV(
-      editing,
-      `${editing.ref}: changes saved`,
-      (editing.status === "Draft" ? `It's still a Draft. ${onlyInitiatorsSee(initiatorsOf(draft))}` : `It stays ${stageLabel(editing)}.`) + initiatedNote,
-    );
+    backToAV(editing, "Changes saved", `Changes to ${quoted(editing.ref)} were saved.`);
   };
 
   /** Edits not saved yet: what the back arrow asks about. */

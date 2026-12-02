@@ -4,6 +4,7 @@ import * as React from "react";
 import { ConfirmDeleteModal, ContactsPage, useToast, type ContactRow } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { CONTACTS } from "@/data/contacts";
+import { quoted } from "@/components/toast-copy";
 
 /* Admin · 04's Contact List (super admin; DS 2.0 `ContactsPage`, Figma `Contact List`): the messages sent through
    the contact form, to read and delete. Kept in the prototype only. */
@@ -75,7 +76,7 @@ export default function ContactListScreen() {
           setAll((a) => a.filter((r) => r.id !== gone.id));
           setDeleting(null);
           /* The confirm says it can't be undone, so there is no Undo. */
-          toast({ tone: "success", title: "Message deleted", description: `The message from ${gone.email} was deleted.` });
+          toast({ tone: "success", title: "Message deleted", description: `The message from ${quoted(gone.email)} was deleted.` });
         }}
       />
     </Screen>

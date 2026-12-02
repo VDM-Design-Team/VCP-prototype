@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import {
   DashboardPage,
   formatDateRange,
-  useToast,
+  MIN_ACTION_TOAST_DURATION,
   type Quarter,
+  useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { useAddedValues } from "@/components/av-store";
@@ -33,6 +34,7 @@ import {
   valueCards,
   type Whose,
 } from "@/data/dashboard";
+import { quoted } from "@/components/toast-copy";
 
 /** A cycle option: "C37 (21/07/2026 - 03/08/2026)", dates as everywhere (Figma writes "Jul 20, 2026"). */
 const cycleOption = (c: (typeof CYCLES)[number]) => ({ value: c.id, label: `${c.short} (${formatDateRange(c.start, c.end)})` });
@@ -93,9 +95,10 @@ export default function DashboardScreen() {
       dismiss(item.id, keyOf(item.id));
       toast({
         tone: "info",
-        title: "Dismissed",
-        description: `${item.title} comes back if its status or due date changes.`,
+        title: "Card dismissed",
+        description: `${quoted(item.title)} comes back if its status or due date changes.`,
         actionLabel: "Undo",
+        duration: MIN_ACTION_TOAST_DURATION,
         onAction: () => restore(item.id, item.title),
       });
     },
