@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { Button, Menu, useToast } from "@vdm-design-team/vcp-design-system";
+import { Button, Menu, aboveModal, useToast } from "@vdm-design-team/vcp-design-system";
 import { useAddedValues } from "./av-store";
 import { useHolidays } from "./holiday-store";
 import { useNotifications } from "./notification-store";
@@ -676,7 +677,7 @@ function StepHighlight({ target, stepKey }: { target: string; stepKey: string })
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed z-40 rounded-md outline-4 outline-offset-4 outline-stroke-focused shadow-card transition-all"
+      className="pointer-events-none fixed z-60 rounded-md outline-4 outline-offset-4 outline-stroke-focused shadow-card transition-all"
       style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
     />
   );
@@ -821,11 +822,12 @@ export function CaseBar() {
   };
 
   if (view === "participant") {
-    return (
+    return createPortal(
       <aside
         data-case-bar
+        {...aboveModal}
         aria-labelledby={headingId}
-        className="fixed bottom-4 left-4 z-50 w-80 rounded-md border border-stroke-default bg-surface-elevated p-4 shadow-card"
+        className="fixed bottom-4 left-4 z-60 w-80 rounded-md border border-stroke-default bg-surface-elevated p-4 shadow-card"
       >
         {/* The task only: no steps, no outlines. The participant says when they're done (a usability test's rule:
             whether they really got there is what the facilitator watches), which also takes them back to the list. */}
@@ -842,7 +844,8 @@ export function CaseBar() {
             </Button>
           </div>
         </div>
-      </aside>
+      </aside>,
+      document.body,
     );
   }
 
@@ -930,67 +933,74 @@ export function CaseBar() {
       {step?.enter && !step.action && !step.first && here && (
         <EnterWatcher key={index} enter={step.enter} target={step.target} onDone={() => next(undefined, index, "enter")} />
       )}
-      <aside
-        data-case-bar
-        aria-labelledby={headingId}
-        className="fixed bottom-4 left-4 z-50 flex w-96 flex-col gap-3 rounded-md border border-stroke-default bg-surface-elevated p-4 shadow-card"
-      >
-        <div className="flex flex-col gap-1">
-          <p className="text-label-sm-medium text-text-secondary">
-            {scenario.area} · {scenario.number} {scenario.name}
-          </p>
-          <h2 id={headingId} className="text-title-sm-semibold text-text-primary">
-            {caseDef.name}
-          </h2>
-        </div>
-        {step && (
-          <div className="flex flex-col gap-1 rounded-sm bg-surface-neutral-subtle p-3">
-            <p className="text-label-sm-medium text-text-secondary">Step {trail.length}</p>
-            {/* Polite: a new step is read out after whatever the user just did. */}
-            <p aria-live="polite" className="text-body-sm-medium text-text-primary">
-              {step.text}
+      {/* The card is a layer of its own above the page and any open dialog (DS aboveModal, 3.5.0): portalled to <body>,
+          drawn above the dialog's backdrop, and left usable while a dialog makes the rest of the page inert, so Back,
+          Next and Reset work on a dialog step. The step's outline is drawn above the backdrop too. */}
+      {createPortal(
+        <aside
+          data-case-bar
+          {...aboveModal}
+          aria-labelledby={headingId}
+          className="fixed bottom-4 left-4 z-60 flex w-96 flex-col gap-3 rounded-md border border-stroke-default bg-surface-elevated p-4 shadow-card"
+        >
+          <div className="flex flex-col gap-1">
+            <p className="text-label-sm-medium text-text-secondary">
+              {scenario.area} · {scenario.number} {scenario.name}
             </p>
+            <h2 id={headingId} className="text-title-sm-semibold text-text-primary">
+              {caseDef.name}
+            </h2>
           </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="secondary" disabled={trail.length < 2} onClick={back}>
-            Back
-          </Button>
-          {last ? (
-            <Button size="sm" onClick={leave}>
-              Finish
-            </Button>
-          ) : step?.options ? (
-            <Menu
-              align="left"
-              trigger={<Button size="sm">Next</Button>}
-              items={step.options.map((o) => ({ key: o.goto, label: o.label }))}
-              onSelect={(goto) => goto && next(goto)}
-            />
-          ) : (
-            <Button size="sm" onClick={actOrNext}>
-              Next
-            </Button>
+          {step && (
+            <div className="flex flex-col gap-1 rounded-sm bg-surface-neutral-subtle p-3">
+              <p className="text-label-sm-medium text-text-secondary">Step {trail.length}</p>
+              {/* Polite: a new step is read out after whatever the user just did. */}
+              <p aria-live="polite" className="text-body-sm-medium text-text-primary">
+                {step.text}
+              </p>
+            </div>
           )}
-          <span className="flex-1" />
-          <Button
-            size="sm"
-            variant="tertiary"
-            onClick={() => {
-              const route = start(scenario.id, key, view);
-              if (route) router.push(route);
-            }}
-          >
-            Reset
-          </Button>
-          {/* On the last step Finish already goes back to the list. */}
-          {!last && (
-            <Button size="sm" variant="tertiary" onClick={leave}>
-              Leave case
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" disabled={trail.length < 2} onClick={back}>
+              Back
             </Button>
-          )}
-        </div>
-      </aside>
+            {last ? (
+              <Button size="sm" onClick={leave}>
+                Finish
+              </Button>
+            ) : step?.options ? (
+              <Menu
+                align="left"
+                trigger={<Button size="sm">Next</Button>}
+                items={step.options.map((o) => ({ key: o.goto, label: o.label }))}
+                onSelect={(goto) => goto && next(goto)}
+              />
+            ) : (
+              <Button size="sm" onClick={actOrNext}>
+                Next
+              </Button>
+            )}
+            <span className="flex-1" />
+            <Button
+              size="sm"
+              variant="tertiary"
+              onClick={() => {
+                const route = start(scenario.id, key, view);
+                if (route) router.push(route);
+              }}
+            >
+              Reset
+            </Button>
+            {/* On the last step Finish already goes back to the list. */}
+            {!last && (
+              <Button size="sm" variant="tertiary" onClick={leave}>
+                Leave case
+              </Button>
+            )}
+          </div>
+        </aside>,
+        document.body,
+      )}
     </>
   );
 }
