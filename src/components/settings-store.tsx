@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { ACCOUNTS, DOMAIN_LIST, MANUALS, PANEL, PROJECT_LIST, TEAMS, chainOf, type Account, type PanelItem, type Team } from "@/data/settings";
-import type { ManualRow } from "@vdm-design-team/vcp-design-system";
+import type { FlowLibraryFlow, ManualRow } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, CHAINS_AS_SHIPPED, setChain } from "@/data/added-values";
+import { FLOWS } from "@/data/flows";
 
-/* Admin · 04: what Settings, Accounts and Domains edit. In the root layout, so a change survives moving
+/* Admin · 04: what Settings, Accounts and Domains edit, and Admin · 05's flows. In the root layout, so a change survives moving
    around the app (the dashboard's team filter reads the teams); a case starting puts the samples back. */
 type PanelList = "roles" | "statuses" | "assigneeTypes";
 
@@ -23,6 +24,9 @@ interface SettingsStore {
   setProjects: (items: PanelItem[]) => void;
   manuals: ManualRow[];
   addManual: (manual: ManualRow) => void;
+  /** Admin · 05: every domain's flows (V2 Flows). The Flows page shows an admin their domain's, the super admin all. */
+  flows: readonly FlowLibraryFlow[];
+  setFlows: (flows: readonly FlowLibraryFlow[]) => void;
   reset: () => void;
   /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
@@ -38,6 +42,7 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
   const [domains, setDomains] = React.useState(DOMAIN_LIST);
   const [projects, setProjects] = React.useState(PROJECT_LIST);
   const [manuals, setManuals] = React.useState(MANUALS);
+  const [flows, setFlows] = React.useState(FLOWS);
   const store = React.useMemo<SettingsStore>(
     () => ({
       accounts,
@@ -58,10 +63,12 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
       setProjects,
       manuals,
       addManual: (manual) => setManuals((all) => [manual, ...all]),
+      flows,
+      setFlows,
       /* CHAINS is module state (every screen reads it when it draws), so it travels with the snapshot. */
-      snapshot: () => ({ accounts, panel, teams, domains, projects, manuals, chains: { ...CHAINS } }),
+      snapshot: () => ({ accounts, panel, teams, domains, projects, manuals, flows, chains: { ...CHAINS } }),
       restore: (s) => {
-        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; manuals: typeof manuals; chains: typeof CHAINS };
+        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; manuals: typeof manuals; flows: typeof flows; chains: typeof CHAINS };
         setAccounts(snap.accounts);
         setChain("development", snap.chains.development);
         setChain("design", snap.chains.design);
@@ -70,6 +77,7 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setDomains(snap.domains);
         setProjects(snap.projects);
         setManuals(snap.manuals);
+        setFlows(snap.flows);
       },
       reset: () => {
         setAccounts(ACCOUNTS);
@@ -80,9 +88,10 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setDomains(DOMAIN_LIST);
         setProjects(PROJECT_LIST);
         setManuals(MANUALS);
+        setFlows(FLOWS);
       },
     }),
-    [accounts, panel, teams, domains, projects, manuals],
+    [accounts, panel, teams, domains, projects, manuals, flows],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
