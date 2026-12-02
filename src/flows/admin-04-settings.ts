@@ -173,7 +173,7 @@ export const SETTINGS_SCENARIOS: readonly ScenarioDef[] = [
     name: "Give someone a domain",
     demonstrates: "Accounts and the user dialog's domain access (Figma 921:153865).",
     conditions: "Eve as Super Admin on Accounts.",
-    simulated: "Access is kept in the prototype only; the rail's domain switcher keeps its three domains.",
+    simulated: "Access is kept in the prototype only; the rail's domain switcher keeps its own list.",
     expected: "Alice: Design (BESA) as Admin; no Development.",
     task: "Make Alice the Design admin and take her off Development.",
   },

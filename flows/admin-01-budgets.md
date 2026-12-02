@@ -40,12 +40,14 @@ Give each domain a budget of development points per quarter, and let its admin s
 - **Saving always works** (no server).
 - **Design (BESA)'s and Content's Consumed** are sample figures; Content has no AVs in the prototype, so its Manage list is empty.
 - **The View as bar** isn't guarded: switching role with unsaved edits drops them (it's the prototype's control, not the product's).
+- **A user's and the super admin's domain** changes only the switcher for now: none of their lists follow it yet (see the question below). Switching role keeps the domain if the new role's switcher lists it, and otherwise starts on that role's first.
 
 ## Decided (10 Nov 2026)
 - **Past quarters can be edited** by a super admin, like any other.
 - **Unsaved edits ask first.** Switching quarter or year, or going to another page, opens the same "ask before leaving" dialog as the AV edit page.
 - **Amounts:** zero is allowed, and so is a number below what's already consumed (the domain shows over budget). **No decimals**: whole points only (the DS number field already refuses them).
 - **An admin can switch between several domains**, with the domain switcher in the rail, as in Figma's admin menu. It picks which domain's budget card and lists show.
+- **Every role has the domain switcher** (decided 2 Dec 2026, answering the question that was below): it sits at the top of the rail, above the nav, for a user and the super admin too. A user and an admin pick from the domains they're in (Eve's three: Development, Design (BESA), Content); the super admin from every domain.
 - **The admin's card shows the super admin's note** for that domain (DS #351).
 - **Colours follow Figma** on each surface (below).
 - **Wording: "quarter" and "cycle" are different things** and never stand in for each other (the user, 10 Nov 2026). A budget is per quarter, so everything about its period says "quarter"; "cycle" is only a planning cycle. Where Figma's budget tooltips say "cycle" but mean the quarter, the prototype and the design system say "quarter" (DS #350): see Figma wording fixes below.
@@ -80,5 +82,5 @@ The red bar (red-500 on white) is 3.09:1 in light and 2.17:1 in dark: it clears 
 ## Unresolved questions
 - **The card's percent**: Figma's over-budget card reads 100% at 170/120. Capped on purpose, or the real figure (142%) as built?
 - **Amber in light**: Figma's #f0b100 has no DS token in light. Add one to GDL, or keep `accent.yellow.medium` (#fdc700)?
-- **The domain switcher for users**: switching domain isn't only an admin's; anyone in more than one domain switches too. The prototype gives the switcher to admins only. Confirm, and the rail changes in a later PR.
+- **What a user's and the super admin's domain changes**: every rail has the switcher now (2 Dec 2026), but only an admin's lists follow it. Which of a user's lists (My Values, Assigned, Drafts…) and which of the super admin's pages should show only the picked domain?
 - **Why it's under Admin**: setting budgets is the super admin's, reading them the admin's. The Admin area holds both roles' screens (Admin · 04's Accounts and Domains are the super admin's too). Keep it here, or give the super admin an area of its own?

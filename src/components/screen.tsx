@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 import { AppShell, NotificationPopover, Sidebar, TopBar } from "@vdm-design-team/vcp-design-system";
-import { ADMIN_DOMAINS, useGuardedPush, useShellState } from "./shell-state";
+import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
 import { CreateAVButton } from "./create-av-button";
 import { useScenario } from "./scenario";
 import { railFor } from "./roles";
@@ -103,12 +103,11 @@ export function Screen({
             userType={userType}
             active={active}
             onNavigate={(key) => push(routeFor(key))}
-            {...(role === "admin" && {
-              showDomainSelector: true,
-              domain,
-              domains: ADMIN_DOMAINS,
-              onDomainChange: setDomain,
-            })}
+            /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
+            showDomainSelector
+            domain={domain}
+            domains={domainsFor(role)}
+            onDomainChange={setDomain}
             collapsed={collapsed}
             onToggleCollapse={() => setCollapsed(!collapsed)}
           />
