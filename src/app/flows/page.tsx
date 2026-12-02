@@ -18,6 +18,9 @@ import { CASES } from "@/scenarios/catalogue";
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 let created = 0;
 const newId = (owner: string, name: string) => `flow-${slug(owner)}-${slug(name)}-${(created += 1)}`;
+/** "Content", "Content and QA", "Content, Partners and QA". */
+const listed = (names: readonly string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 /** Until 2 Dec 2026 the scenarios catalogue was here: an old link to one of its cards (`/flows#av-01-submit.happy`) or
     sections (`#flow-av-01-submit`) goes on to it. */
@@ -61,7 +64,7 @@ export default function FlowsScreen() {
               toast({
                 tone: "success",
                 title: made.length === 1 ? "Flow added" : `${made.length} flows added`,
-                description: `${quoted(result.name)} now starts at ${result.owners.join(", ")}.`,
+                description: `${quoted(result.name)} now starts at ${listed(result.owners)}.`,
               });
               return;
             }

@@ -44,7 +44,7 @@ Keep the routes that send an Added Value through several domains right: an Admin
 ## The prototype's own rules
 - **The flows live with the settings**, in the root layout, so a change survives moving around the app; a case starting puts the samples back.
 - **"In use on N AVs" is sample data**: the AVs are counted, not listed or linked yet.
-- **Toasts**: "Flow added" ("“Release check” was added."), "2 flows added" ("“Final review” now starts at Content, Quality Assurance."), "Changes saved", "Flow deleted" ("…The 4 AVs on it keep their route."). A delete has no Undo: the confirmation says it can't be undone.
+- **Toasts**: "Flow added" ("“Release check” was added."), "2 flows added" ("“Final review” now starts at Content and Quality Assurance."), "Changes saved", "Flow deleted" ("…The 4 AVs on it keep their route."). A delete has no Undo: the confirmation says it can't be undone.
 - **`/flows` used to be the scenarios catalogue** (until 2 Dec 2026). An old link to one of its cards (`/flows#av-01-submit.happy`) or sections goes on to `/scenarios`.
 
 ## Decided (2 Dec 2026)

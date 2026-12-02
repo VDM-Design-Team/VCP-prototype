@@ -82,7 +82,8 @@ export const FLOWS_CASES: readonly CaseDef[] = [
       {
         text: "Open ⋮ on Build in Development and press Delete, or press Next.",
         path: FLOWS,
-        target: "button:Delete",
+        /* The menu's Delete also says "destructive action" to screen readers: match its start. */
+        target: "button:Delete*",
         action: true,
         first: ["button:Actions for Build in Development"],
       },
