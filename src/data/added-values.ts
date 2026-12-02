@@ -83,6 +83,41 @@ export interface Handoff {
   overdueReason?: string;
 }
 
+/**
+ * V2 Flows (AV VCP-14289, AV · 11): one visit of a flow's route, a domain's own piece of work. A visit whose AV the
+ * prototype has names it, and its status, people and dates come from that AV. A visit in a domain the prototype
+ * doesn't run (Quality Assurance, Content…) carries them here; one the flow hasn't reached carries nothing.
+ */
+export interface JourneyVisit {
+  /** The domain's name, as the flow names it: "Design (BESA)". */
+  domain: string;
+  av?: string;
+  status?: AVStatus;
+  assignee?: string;
+  start?: string;
+  due?: string;
+  points?: number;
+}
+
+/** The flow an AV goes through, set when an Admin accepts it with one (AV · 11). */
+export interface Journey {
+  flowId: string;
+  flowName: string;
+  /** Every visit of the route, in order. */
+  visits: JourneyVisit[];
+  /** Which visit this AV is (its own data comes from the AV itself). */
+  viewed: number;
+  /** The visit the flow is at now. Absent once the whole flow is completed. */
+  at?: number;
+  /** From the flow's own record: never worked out from the visits' statuses. */
+  completed?: boolean;
+  /**
+   * The flow went no further than `at`: that visit's Admin rejected it (from the VCP-UX board's AV lifecycle). Also the
+   * flow's own record; reopening that AV clears it.
+   */
+  stopped?: boolean;
+}
+
 export interface AddedValue {
   /** The route segment: /added-values/vcp-1203. */
   id: string;
@@ -136,9 +171,17 @@ export interface AddedValue {
   /** A part's parent (AV · 10). */
   parent?: string;
   handoff?: Handoff;
+  /**
+   * V2 Flows (AV · 11): the flow the initiator chose in the form, before the AV is accepted. A proposal: the Admin's
+   * accept dialog opens on it and keeps it, changes it or keeps the work in the domain. `name` says which flow it was
+   * if it has gone since.
+   */
+  flowChoice?: { flowId: string; name: string; by: string };
+  /** V2 Flows (AV · 11): the flow it goes through, once accepted with one. */
+  journey?: Journey;
 }
 
-/** The steps as shipped, so a scenario can put them back. */
+/** The steps as shipped, so a case can put them back. */
 export const CHAINS_AS_SHIPPED: Record<AVDomain, readonly AVChainStep[]> = { development: [...CHAINS.development], design: [...CHAINS.design] };
 
 /** A domain's steps, renamed or reordered in Settings. Every screen reads `CHAINS` when it draws. */
@@ -466,6 +509,14 @@ const SAMPLE_AVS: AddedValue[] = [
     history: [{ actor: VIEWER.name, from: "In design", to: "Design review", when: "Today" }],
     comments: [],
     updatedAt: "2026-11-05T09:00:00Z",
+    /* AV · 11: on a flow. Once the wording is done, Development builds it. */
+    journey: {
+      flowId: "flow-design-dev",
+      flowName: "Build in Development",
+      visits: [{ domain: "Design (BESA)" }, { domain: "Development" }],
+      viewed: 0,
+      at: 0,
+    },
   },
   {
     id: "vcp-1207",

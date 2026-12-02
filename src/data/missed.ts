@@ -3,7 +3,7 @@ import { VIEWER, daysOverdue, isInitiator, type AddedValue } from "./added-value
 import { TODAY } from "./gantt";
 
 /* Activity · 03: what "In Case You Missed it" brings back. Figma draws the four card types, not which AVs
-   qualify, so these are the prototype's rules (see flows/activity-03-icymi.md):
+   qualify, so these are the prototype's rules (see scenarios/activity-03-icymi.md):
    - a user sees their own AVs (initiated or assigned); an admin sees everyone's;
    - Overdue: under way, past its due date;
    - Due Soon: under way, due within a week;

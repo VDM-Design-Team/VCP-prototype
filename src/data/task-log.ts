@@ -3,7 +3,7 @@ import type { TaskLogRow } from "@vdm-design-team/vcp-design-system";
 /**
  * The Task Log Trail (DS `TaskLogPage`, Figma `Task_Log_Trail`): one row per change to an Added Value, newest
  * first. Sample data, from the prototype's own Added Values and people; it doesn't follow the moves made in a
- * scenario. Every change is from VCP, so there is no Source filter.
+ * case. Every change is from VCP, so there is no Source filter.
  */
 export const TASK_LOG: readonly TaskLogRow[] = [
   { id: "l1", ref: "VCP-1206", task: "Wording for the Gantt chart tooltip", change: { from: { custom: "In design" }, to: { custom: "Design review" }, field: "Workflow" }, source: "VCP", changedAt: "2026-11-05T10:42:00", changedBy: "Eve Kestrel" },

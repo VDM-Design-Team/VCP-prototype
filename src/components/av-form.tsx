@@ -18,7 +18,11 @@ import {
   discarded,
   Field,
   fileKind,
+  FlowChoice,
+  flowChoiceComplete,
+  type FlowChoiceValue,
   focusFirstInvalid,
+  initialFlowChoice,
   InitiateToOtherDomain,
   Input,
   MIN_ACTION_TOAST_DURATION,
@@ -34,21 +38,23 @@ import { Screen } from "@/components/screen";
 import { cameFromAV, forgetEditOrigin } from "@/components/edit-return";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
 import { quoted, unavailableLine } from "@/components/toast-copy";
-import { useScenario, useScenarioForm, useScenarioSetup } from "@/components/scenario";
+import { useCase, useCaseForm, useCaseSetup } from "@/components/case";
 import { TODAY } from "@/data/gantt";
 import { useShellState } from "@/components/shell-state";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
+import { useSettings } from "@/components/settings-store";
+import { domainName, flowsOf } from "@/data/flows";
 import { CYCLE_OPTIONS, DOMAINS, VIEWER, isInitiator, type AddedValue, type AVDomain, type Duplicate } from "@/data/added-values";
 import {
   availabilityClash,
   EMPTY_DRAFT,
-  SUBMIT_FLOW,
+  SUBMIT_SCENARIO,
   SUBMIT_PEOPLE,
   tagOptions,
   type SubmitDraft,
-} from "@/flows/av-01-submit";
-import { DRAFT_FLOW } from "@/flows/av-03-save-as-draft";
+} from "@/scenarios/av-01-submit";
+import { DRAFT_SCENARIO } from "@/scenarios/av-03-save-as-draft";
 
 type ListKey = "problems" | "solutions" | "deliverables";
 
@@ -64,6 +70,8 @@ interface Problems {
   toasts: ToastOptions[];
   /** A copy for another domain with no title (AV · 08), by domain value. */
   copies: Record<string, string>;
+  /** "Send it through a flow" with no flow chosen (AV · 11). */
+  flow?: boolean;
 }
 
 const EMPTY_FIELD = "You need to fill in this field before submitting the Added Value";
@@ -91,7 +99,7 @@ function check(d: SubmitDraft): Problems {
   }
 
   /* One toast per empty field, named by its label and, when the form has several, its number (Figma 2:11967,
-     its flow at 2:3928; toast checklist v3). Nothing about how the fields pair up: each empty one says so itself. */
+     Missing information at 2:3928; toast checklist v3). Nothing about how the fields pair up: each empty one says so itself. */
   /* The field error under an empty card whose partner is filled stays Figma's pair message (2:3928). */
   const eachEmpty = (values: string[], label: string, errors: Record<number, string>, partner?: string[]) =>
     values.forEach((v, i) => {
@@ -209,7 +217,6 @@ const copyOf = (d: SubmitDraft): Copy => structuredClone({
   deliverables: d.deliverables,
   desiredOutcome: d.desiredOutcome,
 });
-const domainName = (value: string) => DOMAINS.find((d) => d.value === value)?.name ?? value;
 
 /**
  * The Added Value form: Added Value Creation (Figma 2:11984; AV · 01 Submit,
@@ -223,8 +230,8 @@ const domainName = (value: string) => DOMAINS.find((d) => d.value === value)?.na
  * only the Title past Draft.
  */
 export function AVForm({ editing }: { editing?: AddedValue }) {
-  const { run } = useScenario();
-  /* A scenario's start or Reset remounts the form from its setup. */
+  const { run } = useCase();
+  /* A case's start or Reset remounts the form from its setup. */
   return <Form key={run} editing={editing} />;
 }
 
@@ -232,11 +239,11 @@ function Form({ editing }: { editing?: AddedValue }) {
   const router = useRouter();
   const { toast, dismissAll } = useToast();
   const { create, update, moveTo, remove } = useAddedValues();
-  const setup = useScenarioSetup<SubmitDraft>([SUBMIT_FLOW.id, DRAFT_FLOW.id]);
+  const setup = useCaseSetup<SubmitDraft>([SUBMIT_SCENARIO.id, DRAFT_SCENARIO.id]);
   const [initial] = React.useState<SubmitDraft>(() => structuredClone(editing ? fromAV(editing) : (setup ?? EMPTY_DRAFT)));
   const [draft, setDraft] = React.useState<SubmitDraft>(() => structuredClone(initial));
-  /* A scenario's fill steps change the form: Next fills a field in, or the walk moves on once you have. */
-  useScenarioForm(draft, setDraft);
+  /* A case's fill steps change the form: Next fills a field in, or the walk moves on once you have. */
+  useCaseForm(draft, setDraft);
   /* AV · 02 Discard (Figma 1026:166776): the confirm before an AV is removed for good. */
   const [askDiscard, setAskDiscard] = React.useState(false);
   const { role } = useShellState();
@@ -292,7 +299,24 @@ function Form({ editing }: { editing?: AddedValue }) {
     },
     [initiate, copies],
   );
-  const problems = React.useMemo(() => withCopies(check(draft), "submitting"), [draft, withCopies]);
+  /* V2 Flows (AV · 11, decided 2 Dec 2026): the initiator can choose a flow while the AV waits to be accepted; the
+     Admin sees it in the accept dialog and decides. Only the AV's own domain's flows are offered. A part has no
+     choice of its own: it goes through the flow its parent was accepted with. */
+  const canChooseFlow = !editing?.parent && (!editing || ["Draft", "Pending", "Backlog", "Rejected"].includes(editing.status));
+  const { flows } = useSettings();
+  const domainFlows = flowsOf(flows, domainName(avDomain));
+  const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
+  const [flow, setFlow] = React.useState<FlowChoiceValue>(initialFlow);
+  const chosenFlow = flow.mode === "flow" ? domainFlows.find((f) => f.id === flow.flowId) : undefined;
+  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows);
+  const problems = React.useMemo(() => {
+    const p = withCopies(check(draft), "submitting");
+    if (flowMissing) {
+      p.flow = true;
+      p.toasts.push(missingInput("Flow", "select"));
+    }
+    return p;
+  }, [draft, withCopies, flowMissing]);
   const draftProblems = React.useMemo(() => withCopies(checkDraft(draft, !editing || editing.status === "Draft"), "saving a draft"), [draft, editing, withCopies]);
   /* Each blocked press, once its inline errors are on screen: bring the first
      one into view and put the cursor in it (Figma: "scroll to the highest
@@ -353,7 +377,7 @@ function Form({ editing }: { editing?: AddedValue }) {
     const t = focusTarget.current;
     if (!t) return;
     focusTarget.current = undefined;
-    const section = document.querySelector<HTMLElement>(`[data-flow-step="${t.where}"]`);
+    const section = document.querySelector<HTMLElement>(`[data-case-step="${t.where}"]`);
     const fields = section?.querySelectorAll<HTMLElement>("textarea, input");
     const target = fields?.[t.at] ?? section?.querySelector<HTMLElement>("button[title^='Add']");
     target?.focus();
@@ -418,6 +442,15 @@ function Form({ editing }: { editing?: AddedValue }) {
     links: links.map((l) => ({ ...l })),
     videoLinks: videoLinks.map((l) => ({ ...l })),
     files: [...attached, ...uploaded()],
+    /* AV · 11: the flow chosen here, kept as a proposal for the Admin. Whoever chose it first stays its chooser. A
+       draft saved on "Send it through a flow" with none picked keeps none. */
+    ...(canChooseFlow && {
+      flowChoice: chosenFlow && {
+        flowId: chosenFlow.id,
+        name: chosenFlow.name,
+        by: editing?.flowChoice?.flowId === chosenFlow.id ? editing.flowChoice.by : VIEWER.name,
+      },
+    }),
   });
 
   /** A new AV (Added Value Creation), in `status`. Undefined when the prototype has no free reference left. */
@@ -528,7 +561,8 @@ function Form({ editing }: { editing?: AddedValue }) {
     JSON.stringify(videoLinks) !== JSON.stringify(asLinks(editing?.videoLinks)) ||
     attached.length !== (editing?.files.length ?? 0) ||
     picked.files.length > 0 ||
-    initiate.length > 0;
+    initiate.length > 0 ||
+    JSON.stringify(flow) !== JSON.stringify(initialFlow);
   /* AV · 04, decided 9 Nov 2026: leaving with unsaved changes asks first, now however you leave (the back
      arrow, the rail, the browser's back, closing the tab), on a new one too. */
   const { leave, goBack, dialog: leaveDialog } = useLeaveGuard(dirty);
@@ -541,7 +575,7 @@ function Form({ editing }: { editing?: AddedValue }) {
       type={type}
       onAdd={type === "problem" ? () => setCopies((c) => ({ ...c, [d]: withSetAdded(c[d]) })) : undefined}
       addLabel={`Add ${noun} to the ${domainName(d)} copy`}
-      data-flow-step={`copy-${d}-${key}`}
+      data-case-step={`copy-${d}-${key}`}
     >
       {copies[d][key].map((value, i) => (
         <DescriptionCard
@@ -568,8 +602,8 @@ function Form({ editing }: { editing?: AddedValue }) {
       type={type}
       onAdd={type === "problem" ? () => setDraft((d) => withSetAdded(d)) : undefined}
       addLabel={`Add ${noun}`}
-      /* Where a guided scenario's step points: see src/flows/types.ts. */
-      data-flow-step={key}
+      /* Where a guided case's step points: see src/scenarios/types.ts. */
+      data-case-step={key}
     >
       {draft[key].map((value, i) => (
         <DescriptionCard
@@ -586,8 +620,8 @@ function Form({ editing }: { editing?: AddedValue }) {
   );
 
   const header = editing ? (
-    /* Where a guided scenario's step points: see src/flows/types.ts. */
-    <div data-flow-step="back">
+    /* Where a guided case's step points: see src/scenarios/types.ts. */
+    <div data-case-step="back">
       <PageTitle
         title={`Edit ${editing.ref}`}
         onBack={() => leave(() => returnToAV(editing.id))}
@@ -595,7 +629,7 @@ function Form({ editing }: { editing?: AddedValue }) {
       />
     </div>
   ) : (
-    <div data-flow-step="back">
+    <div data-case-step="back">
       <PageTitle title="Added Value Creation" onBack={() => leave(goBack)} backLabel="Back" />
     </div>
   );
@@ -603,9 +637,9 @@ function Form({ editing }: { editing?: AddedValue }) {
   return (
     <Screen active="" header={header}>
       <div className="grid gap-4 lg:grid-cols-3">
-        <div data-flow-step="form" className="flex flex-col gap-4 lg:col-span-2">
+        <div data-case-step="form" className="flex flex-col gap-4 lg:col-span-2">
           {/* DS 2.0.0: the title card's Editing state is the Title field (Figma's DescriptionCardTitle). */}
-          <div data-flow-step="title">
+          <div data-case-step="title">
             <DescriptionCardTitle
               editing
               title={draft.title}
@@ -616,7 +650,7 @@ function Form({ editing }: { editing?: AddedValue }) {
           {section("problems", "problem", "problem")}
           {section("solutions", "solution", "solution")}
           {section("deliverables", "deliverable", "acceptance criterion")}
-          <DescriptionSection type="desired-outcome" data-flow-step="desired-outcome">
+          <DescriptionSection type="desired-outcome" data-case-step="desired-outcome">
             <DescriptionCard
               editing
               value={draft.desiredOutcome}
@@ -629,7 +663,7 @@ function Form({ editing }: { editing?: AddedValue }) {
           {/* AV · 08 Initiate to another domain (Figma 1141:138917): tick a domain,
               its copy appears; Submit initiates it there. */}
           {editing && (
-            <div data-flow-step="duplicate">
+            <div data-case-step="duplicate">
               <InitiateToOtherDomain
                 options={DOMAINS.filter((d) => d.value !== avDomain).map((d) => ({
                   value: d.value,
@@ -648,7 +682,7 @@ function Form({ editing }: { editing?: AddedValue }) {
           {initiate.map((d) => (
             <section
               key={d}
-              data-flow-step={`copy-${d}`}
+              data-case-step={`copy-${d}`}
               aria-labelledby={`copy-${d}-heading`}
               className="overflow-hidden rounded-md border border-stroke-default"
             >
@@ -670,9 +704,24 @@ function Form({ editing }: { editing?: AddedValue }) {
               </div>
             </section>
           ))}
+          {/* AV · 11 (DS FlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
+              to each domain at once; a flow sends this AV through domains in turn. */}
+          {canChooseFlow && (
+            <div data-case-step="flow">
+              <FlowChoice
+                variant="card"
+                domain={domainName(avDomain)}
+                flows={domainFlows}
+                value={flow}
+                onChange={setFlow}
+                showRequired={!!shown?.flow}
+                flowHint={`${domainName(avDomain)} works on it first, then the flow’s other domains, one after another. The Admin sees your choice when accepting it, and can change it.`}
+              />
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-4">
-          <div data-flow-step="details">
+          <div data-case-step="details">
             <DetailCard
               type="editing"
               value={details}
@@ -719,7 +768,7 @@ function Form({ editing }: { editing?: AddedValue }) {
               attached.some((f) => f.id === id) ? setAttached((list) => list.filter((f) => f.id !== id)) : picked.remove(id)
             }
           />
-          <div data-flow-step="actions" className="flex justify-end gap-3">
+          <div data-case-step="actions" className="flex justify-end gap-3">
             {/* AV · 02: Discard, in red text (DS critical-tertiary), while the AV is a Draft or Pending. */}
             {canDiscard && (
               <Button variant="critical-tertiary" onClick={() => setAskDiscard(true)}>

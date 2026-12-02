@@ -5,7 +5,7 @@ import { NOTIFICATIONS, type AppNotification } from "@/data/notifications";
 import { TODAY } from "@/data/gantt";
 
 /* Activity · 02: Eve's notifications as the prototype has them right now. In the root layout, so the
-   bell, the popover and the inbox agree; a scenario starting puts the samples back. */
+   bell, the popover and the inbox agree; a case starting puts the samples back. */
 interface NotificationStore {
   notifications: readonly AppNotification[];
   unread: number;
@@ -21,7 +21,7 @@ interface NotificationStore {
   dismiss: (id: string, key: string) => void;
   undoDismiss: (id: string) => void;
   reset: () => void;
-  /** The guided walk's Back (scenario.tsx): what the store holds now, and putting it back. */
+  /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
 }

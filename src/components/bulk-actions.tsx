@@ -209,7 +209,7 @@ export function BulkActions({
           with nothing selected (it draws nothing at 0): that is how it sees the
           selection empty and hands focus to `returnFocusRef`. */}
       <div
-        data-flow-step={selected.length > 0 ? "bulk-bar" : undefined}
+        data-case-step={selected.length > 0 ? "bulk-bar" : undefined}
         className={selected.length > 0 ? "sticky bottom-20 z-10 flex justify-center" : "hidden"}
       >
         <BulkActionBar

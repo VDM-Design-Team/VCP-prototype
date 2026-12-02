@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { AppShell, NotificationPopover, Sidebar, TopBar } from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
 import { CreateAVButton } from "./create-av-button";
-import { useScenario } from "./scenario";
+import { useCase } from "./case";
 import { railFor } from "./roles";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
@@ -45,7 +45,7 @@ function Bell() {
     push(a.getAttribute("href")!);
   };
   return (
-    <span onClick={inApp} data-flow-step="bell">
+    <span onClick={inApp} data-case-step="bell">
       <NotificationPopover
         count={unread}
         open={open}
@@ -93,7 +93,7 @@ export function Screen({
   /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning. */
   const userType = role === "admin" ? (domain === "Development" ? "admin-dev" : "admin") : railFor(role);
   const mounted = useMounted();
-  const { active: scenario, view } = useScenario();
+  const { active: openCase, view } = useCase();
 
   return (
     <AppShell
@@ -141,8 +141,8 @@ export function Screen({
     >
       {children}
       {/* Room under the content for the prototype's floating controls (the role
-          switch, and a scenario's card), so the last field can scroll clear of them. */}
-      <div aria-hidden="true" className={scenario && view === "reviewer" ? "h-64 shrink-0" : "h-20 shrink-0"} />
+          switch, and a case's card), so the last field can scroll clear of them. */}
+      <div aria-hidden="true" className={openCase && view === "reviewer" ? "h-64 shrink-0" : "h-20 shrink-0"} />
     </AppShell>
   );
 }

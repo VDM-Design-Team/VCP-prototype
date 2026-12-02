@@ -247,8 +247,8 @@ export function AVListScreen({
   return (
     <Screen active={active} header={<PageTitle title={title} />}>
       <div className="flex flex-col gap-6 py-6">
-        {/* Where a guided scenario's step points: see src/flows/types.ts. */}
-        <div ref={listRef} data-flow-step="av-list">
+        {/* Where a guided case's step points: see src/scenarios/types.ts. */}
+        <div ref={listRef} data-case-step="av-list">
           <AVTable
             rows={rows}
             sort={sort}

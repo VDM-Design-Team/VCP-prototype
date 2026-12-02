@@ -236,7 +236,7 @@ export default function DashboardScreen() {
          shell takes the title band, as the Accounts page does. Scenario steps point at its cards by name (`group:`). */
       header={
         <DashboardPage
-          data-flow-step="dashboard"
+          data-case-step="dashboard"
           cycle={cycle}
           quarter={quarter}
           filters={admin ? filters : undefined}

@@ -4,12 +4,12 @@ import * as React from "react";
 import { BUDGETS, type Budgets, type QuarterKey, type DomainBudget } from "@/data/budgets";
 
 /* Admin · 01: the saved budgets. The super admin's page edits a draft and saves it here; the admin's
-   Dashboard card reads it. In the root layout; a scenario starting puts the samples back. */
+   Dashboard card reads it. In the root layout; a case starting puts the samples back. */
 interface BudgetStore {
   budgets: Budgets;
   save: (key: QuarterKey, rows: Record<string, DomainBudget>) => void;
   reset: () => void;
-  /** The guided walk's Back (scenario.tsx): what the store holds now, and putting it back. */
+  /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
 }

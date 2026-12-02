@@ -8,7 +8,7 @@ import { HolidayStoreProvider } from "@/components/holiday-store";
 import { NotificationStoreProvider } from "@/components/notification-store";
 import { BudgetStoreProvider } from "@/components/budget-store";
 import { SettingsStoreProvider } from "@/components/settings-store";
-import { ScenarioBar, ScenarioProvider, ScenarioScreen } from "@/components/scenario";
+import { CaseBar, CaseProvider, CaseScreen } from "@/components/case";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,11 +30,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <BudgetStoreProvider>
                   <SettingsStoreProvider>
                     <ToastProvider>
-                      <ScenarioProvider>
-                        <ScenarioScreen>{children}</ScenarioScreen>
+                      <CaseProvider>
+                        <CaseScreen>{children}</CaseScreen>
                         <RoleSwitch />
-                        <ScenarioBar />
-                      </ScenarioProvider>
+                        <CaseBar />
+                      </CaseProvider>
                     </ToastProvider>
                   </SettingsStoreProvider>
                   </BudgetStoreProvider>
