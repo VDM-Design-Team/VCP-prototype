@@ -80,7 +80,7 @@ export default function SettingsScreen() {
          a name and one or more files (DS AddManualModal). */
       primaryAction={
         role === "admin" && shown === "manuals" ? (
-          <Button onClick={() => setAddManual(true)} data-flow-step="add-manual">
+          <Button onClick={() => setAddManual(true)} data-case-step="add-manual">
             Add Manual
           </Button>
         ) : undefined
@@ -88,7 +88,7 @@ export default function SettingsScreen() {
     >
       <div className="flex flex-col gap-6 py-6">
         <Tabs aria-label="Settings" tabs={tabs} value={shown} onChange={setTab} idPrefix="settings" />
-        <div role="tabpanel" id={tabPanelId("settings", shown)} aria-labelledby={tabId("settings", shown)} data-flow-step="settings">
+        <div role="tabpanel" id={tabPanelId("settings", shown)} aria-labelledby={tabId("settings", shown)} data-case-step="settings">
           {shown === "personal-info" && (
             <PersonalInfoForm
               initial={{ name: VIEWER.name, email: "eve.kestrel@example.com" }}

@@ -88,8 +88,8 @@ export default function DomainBudgetScreen() {
          shell takes the title band, not in the body (inset 32 already). */
       header={
         <DomainBudgetEditPage
-          /* Where a guided scenario's step points (Admin · 01): see src/flows/types.ts. */
-          data-flow-step="budgets"
+          /* Where a guided case's step points (Admin · 01): see src/scenarios/types.ts. */
+          data-case-step="budgets"
           quarter={`Q${quarter}`}
           onQuarterChange={(q) => switchTo({ quarter: Number(q.slice(1)) as Quarter })}
           year={String(year)}

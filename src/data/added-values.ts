@@ -138,7 +138,7 @@ export interface AddedValue {
   handoff?: Handoff;
 }
 
-/** The steps as shipped, so a scenario can put them back. */
+/** The steps as shipped, so a case can put them back. */
 export const CHAINS_AS_SHIPPED: Record<AVDomain, readonly AVChainStep[]> = { development: [...CHAINS.development], design: [...CHAINS.design] };
 
 /** A domain's steps, renamed or reordered in Settings. Every screen reads `CHAINS` when it draws. */

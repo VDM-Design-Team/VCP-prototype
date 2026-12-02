@@ -4,7 +4,7 @@ import { PEOPLE, PROJECTS } from "./gantt";
 
 /* Admin · 04: the Settings data (Figma's Settings Pages (Admin) 806:102049, Accounts 921:123385, Domains
    808:104305). Sample people only; no real names or addresses. What a change here reaches elsewhere in the
-   prototype is in flows/admin-04-settings.md. */
+   prototype is in scenarios/admin-04-settings.md. */
 
 export type AccountStatus = "approved" | "pending" | "inactive";
 

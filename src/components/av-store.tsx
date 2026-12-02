@@ -33,11 +33,11 @@ interface AVStore {
   /** Several at once (a multipart AV's parts), each under its own free reference, in order. All or none, as `create`. */
   createMany: (avs: Omit<AddedValue, "id" | "ref">[]) => AddedValue[] | undefined;
   /**
-   * Back to the sample data: what starting a scenario does, so nothing carries
-   * over. A scenario's own AVs replace the sample ones with the same id, or are added.
+   * Back to the sample data: what starting a case does, so nothing carries
+   * over. A case's own AVs replace the sample ones with the same id, or are added.
    */
   reset: (overrides?: readonly AddedValue[]) => void;
-  /** The guided walk's Back (scenario.tsx): what the store holds now, and putting it back. */
+  /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
 }
@@ -166,7 +166,7 @@ export function AVStoreProvider({ children }: { children: React.ReactNode }) {
       },
       snapshot: () => avs,
       restore: (s) => setAvs(s as AddedValue[]),
-      /* A scenario's AVs replace the sample ones with the same id; the rest are
+      /* A case's AVs replace the sample ones with the same id; the rest are
          added (they use references kept free for new AVs, which have pages). */
       reset: (overrides = []) =>
         setAvs([

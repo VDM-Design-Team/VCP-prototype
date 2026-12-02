@@ -35,9 +35,9 @@ export default function GanttChartScreen() {
 
   return (
     <Screen active="planning/gantt-chart">
-      {/* Where a guided scenario's step points (Planning · 01): see src/flows/types.ts. */}
+      {/* Where a guided case's step points (Planning · 01): see src/scenarios/types.ts. */}
       {/* DS 2.0.0's "On a page": 40 above and below, and the chart's title is the page's one h1. */}
-      <div className="py-10" data-flow-step="gantt" onClick={openInApp}>
+      <div className="py-10" data-case-step="gantt" onClick={openInApp}>
         <GanttChart
           headingLevel={1}
           title="Gantt Chart"

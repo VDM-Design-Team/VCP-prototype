@@ -7,7 +7,7 @@ import { capacityOf, inCycle, pointsOf } from "./planning";
 
 /* Admin · 02: the numbers on the Development admin's dashboard (Figma's Dashboard Page, 947:304368). Figma
    draws the screens, not the sums, so every rule here is the prototype's until the product says otherwise
-   (see flows/admin-02-dashboard.md). Everything is worked out from the sample AVs, the cycles and the
+   (see scenarios/admin-02-dashboard.md). Everything is worked out from the sample AVs, the cycles and the
    Holiday Registry, so the dashboard agrees with the Planning List and the Gantt Chart. */
 
 /**

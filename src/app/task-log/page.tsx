@@ -8,7 +8,7 @@ import { TASK_LOG } from "@/data/task-log";
 
 /* The Task Log Trail (DS 2.0 `TaskLogPage`, Figma `Task_Log_Trail`): every change made to an Added Value, newest
    first, with the DS's filters inside the table's card (search, the period, which field changed, and one Reset).
-   Sample data; it doesn't follow the moves made in a scenario. */
+   Sample data; it doesn't follow the moves made in a case. */
 const PAGE_SIZE = 10;
 const PERIODS = CYCLES.filter((c) => c.start.startsWith("2026")).map((c) => ({ label: c.label, value: c.start, rangeEnd: c.end }));
 const FIELDS = [{ value: "", label: "All Changes" }, "Status", "Workflow", "Assignee", "Start Date", "Due Date"];
@@ -44,7 +44,7 @@ export default function TaskLogScreen() {
          takes the title band, not in the body (inset 32 already), as the Domain Budget page does. */
       header={
         <TaskLogPage
-          data-flow-step="task-log"
+          data-case-step="task-log"
           table={{
             rows: all.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
             page: current,

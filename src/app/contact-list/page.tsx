@@ -47,7 +47,7 @@ export default function ContactListScreen() {
       /* DS 2.0's ContactsPage is the whole page, title first, with its own 32 at the sides: it goes where the shell
          takes the title band, not in the body (inset 32 already), as the Domain Budget page does. */
       header={
-        <div ref={area} data-flow-step="contacts">
+        <div ref={area} data-case-step="contacts">
           <ContactsPage
             table={{
               rows,

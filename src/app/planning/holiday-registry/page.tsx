@@ -106,7 +106,7 @@ export default function HolidayRegistryScreen() {
     window.setTimeout(() => {
       const el = document.activeElement;
       if (el && el !== document.body && el.isConnected) return;
-      [...document.querySelectorAll<HTMLElement>('[data-flow-step="holidays"] button')]
+      [...document.querySelectorAll<HTMLElement>('[data-case-step="holidays"] button')]
         .find((b) => b.textContent?.trim() === "Add Holiday")
         ?.focus();
     }, 150);
@@ -117,8 +117,8 @@ export default function HolidayRegistryScreen() {
       /* DS 2.0's HolidayRegistryPage is the whole page, title first, with its own 32 at the sides: it goes where the
          shell takes the title band, not in the body (inset 32 already), as the Domain Budget page does. */
       header={
-        /* Where a guided scenario's step points (Planning · 03): see src/flows/types.ts. */
-        <div data-flow-step="holidays">
+        /* Where a guided case's step points (Planning · 03): see src/scenarios/types.ts. */
+        <div data-case-step="holidays">
           <HolidayRegistryPage
             table={{
               rows,

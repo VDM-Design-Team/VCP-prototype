@@ -144,7 +144,7 @@ export function AVScreen({ id }: { id: string }) {
     const fromMenu = dialog === "backlog" || dialog === "delete";
     setDialog(null);
     if (fromMenu)
-      window.setTimeout(() => headerRef.current?.querySelector<HTMLElement>('[data-flow-step="av-menu"] button')?.focus());
+      window.setTimeout(() => headerRef.current?.querySelector<HTMLElement>('[data-case-step="av-menu"] button')?.focus());
   };
   const archiveToast = (title: string, archive: string, description?: string) =>
     toast({
@@ -198,8 +198,8 @@ export function AVScreen({ id }: { id: string }) {
                   onTransition={onTransition}
                 />
               )}
-              {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided scenario's step points: see src/flows/types.ts. */}
-              <div data-flow-step="av-menu" className="flex">
+              {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts. */}
+              <div data-case-step="av-menu" className="flex">
                 <DetailCardMenu
                   role={admin ? "admin" : "user"}
                   status={av.status}
@@ -243,7 +243,7 @@ export function AVScreen({ id }: { id: string }) {
           )}
           {/* Figma (1090:27191): a backlogged AV shows why. Feedback is required since 13 Nov 2026, so there always is one. */}
           {av.status === "Backlog" && av.remarks && (
-            <div data-flow-step="remarks">
+            <div data-case-step="remarks">
               <Banner {...backloggedBanner({ message: av.remarks })} />
             </div>
           )}
@@ -258,7 +258,7 @@ export function AVScreen({ id }: { id: string }) {
           )}
           {/* AV · 10: a part links back to its parent (DS #275's chip). */}
           {av.parent && get(av.parent) && (
-            <div data-flow-step="parent">
+            <div data-case-step="parent">
               <MultipartParentChip parentRef={get(av.parent)!.ref} onOpen={() => router.push(`/added-values/${av.parent}`)} />
             </div>
           )}
@@ -266,7 +266,7 @@ export function AVScreen({ id }: { id: string }) {
           {/* AV · 10: a multipart AV's parts (DS #272), each its own AV, at the top, under the title (the AV 10 review). Add Part
               and renaming are for editors (decided 6 Nov 2026): an admin or the initiator. */}
           {av.parts && av.parts.length > 0 && (
-            <div data-flow-step="multipart">
+            <div data-case-step="multipart">
               <MultipartSection
                 hint={MULTIPART_HINT}
                 parts={av.parts
@@ -294,7 +294,7 @@ export function AVScreen({ id }: { id: string }) {
             </div>
           )}
           {av.problems.length > 0 && (
-            <DescriptionSection type="problem" data-flow-step="multipart-source">
+            <DescriptionSection type="problem" data-case-step="multipart-source">
               {av.problems.map((p) => (
                 <DescriptionCard key={p}>{p}</DescriptionCard>
               ))}
@@ -321,8 +321,8 @@ export function AVScreen({ id }: { id: string }) {
             </DescriptionSection>
           )}
           <StatusHistory headingLevel={2} entries={av.history} />
-          {/* Where a guided scenario's step points (Activity · 01): see src/flows/types.ts. */}
-          <div data-flow-step="comments">
+          {/* Where a guided case's step points (Activity · 01): see src/scenarios/types.ts. */}
+          <div data-case-step="comments">
             <CommentSection
               currentUser={VIEWER}
               members={MEMBERS}
@@ -346,7 +346,7 @@ export function AVScreen({ id }: { id: string }) {
         <div className="col-span-1 flex min-w-0 flex-col gap-4">
           {/* Initiated to other domains (AV · 08): Figma's "Viewing Initiated AV"
               uses the initiated card ("Initiated to"), with each copy's domain and status. */}
-          <div data-flow-step="details">
+          <div data-case-step="details">
             <DetailCard
               type={av.duplicates?.length ? "initiated" : "viewing"}
               domain={av.domain}
@@ -556,7 +556,7 @@ export function AVScreen({ id }: { id: string }) {
           close();
           toast({
             tone: "success",
-            /* v2's copy: v3 says "rejected", once Ali confirms the flow rejects outright (toast checklist). */
+            /* v2's copy: v3 says "rejected", once Ali confirms that rejecting a handoff rejects the AV outright (toast checklist). */
             title: "Sent back",
             description: `${quoted(av.ref)} moved back to ${last.label}. ${reasonLine(HANDOFF_REJECTION_REASONS.find((r) => r.value === reason)?.label) ?? ""}`.trim(),
           });
