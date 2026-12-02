@@ -6,7 +6,9 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * AV · 11 Send an AV through a flow — the scenario doc is `scenarios/av-11-flows.md`. V2 Flows (AV VCP-14289): the
  * initiator can choose one of the domain's flows in the AV form (DS `FlowChoice`, the card); the Admin's accept dialog
  * opens on that choice and decides (`AcceptPendingAVModal`'s `flow`); an AV on a flow shows its journey under its
- * details (`FlowJourney`). Admin · 05 manages the flows themselves. No FigJam page yet.
+ * details (`FlowJourney`). Admin · 05 manages the flows themselves. From the VCP-UX board's AV lifecycle: a step's
+ * handoff moves the flow on (`move-on`, `accept-next`), the last step's review completes it (`complete`), and a step
+ * rejected by its domain stops it (`stopped`). No FigJam page yet.
  */
 
 const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
@@ -77,6 +79,86 @@ const DEV_NOW: AddedValue = {
     at: 1,
   },
 };
+
+/* "Build in Development" (Design (BESA) → Development), for moving on, completing and stopping: both domains are ones
+   the prototype runs AVs in. Design's step and Development's are the same work, from the VCP-UX board's AV lifecycle. */
+const MOVE_DESIGN_ID = "vcp-1405";
+const MOVE_DEV_ID = "vcp-1406";
+const BUILD_IN_DEV = { flowId: "flow-design-dev", flowName: "Build in Development" } as const;
+const onboarding = {
+  ...shared,
+  title: "Onboarding checklist for new suppliers",
+  initiators: ["Alice Carter"],
+  tags: ["Design", "Development"],
+  dateInitiated: "2026-10-20",
+  problems: ["New suppliers miss steps in onboarding: half send their first invoice before their bank details are checked."],
+  solutions: ["A checklist on the supplier's page, designed in Design (BESA), built in Development."],
+  deliverables: ["The checklist on the supplier page, with each step ticked as it is done."],
+  desiredOutcome: "No invoice arrives before the supplier's bank details are checked.",
+} satisfies AddedValue;
+/** Design's step, at its last step and on time; the flow at it. */
+const DESIGN_AT_REVIEW: AddedValue = {
+  ...onboarding,
+  id: MOVE_DESIGN_ID,
+  ref: MOVE_DESIGN_ID.toUpperCase(),
+  domain: "design",
+  status: "In Progress",
+  step: "design-review",
+  assignees: [{ name: "Lena Novak", points: 3 }],
+  startDate: "2026-10-26",
+  dueDate: "2026-11-13",
+  capacityPoints: 3,
+  dateAccepted: "2026-10-23",
+  history: [{ actor: "Lena Novak", from: "In design", to: "Design review", when: "Yesterday" }],
+  updatedAt: "2026-11-04T10:00:00Z",
+  journey: { ...BUILD_IN_DEV, visits: [{ domain: "Design (BESA)" }, { domain: "Development" }], viewed: 0, at: 0 },
+};
+/** Design's step once handed off: completed, the flow in Development. */
+const DESIGN_HANDED_OFF: AddedValue = {
+  ...DESIGN_AT_REVIEW,
+  status: "Completed",
+  step: undefined,
+  history: [{ actor: "Lena Novak", from: "Design review", to: "Completed", when: "Yesterday" }, ...DESIGN_AT_REVIEW.history],
+  journey: {
+    ...BUILD_IN_DEV,
+    visits: [{ domain: "Design (BESA)", av: MOVE_DESIGN_ID }, { domain: "Development", av: MOVE_DEV_ID }],
+    viewed: 0,
+    at: 1,
+  },
+};
+/** The System's copy in Development, waiting for Development's Admin. */
+const DEV_PENDING: AddedValue = {
+  ...onboarding,
+  id: MOVE_DEV_ID,
+  ref: MOVE_DEV_ID.toUpperCase(),
+  domain: "development",
+  status: "Pending",
+  step: undefined,
+  /* Nothing of its own yet: its Admin assigns it and sets its dates when accepting it. */
+  assignees: [],
+  startDate: undefined,
+  dueDate: undefined,
+  capacityPoints: undefined,
+  cycle: undefined,
+  dateAccepted: undefined,
+  history: [{ actor: "System", from: "Initial Creation", to: "Pending", when: "Yesterday" }],
+  updatedAt: "2026-11-04T16:00:00Z",
+  journey: { ...DESIGN_HANDED_OFF.journey!, viewed: 1 },
+};
+/** Development's step at its own last step, the flow's last: what is left is the review. */
+const DEV_AT_LAST: AddedValue = {
+  ...DEV_PENDING,
+  status: "In Progress",
+  step: "confirmed-prod",
+  assignees: [{ name: "Jack Morgan", points: 5 }],
+  startDate: "2026-11-02",
+  dueDate: "2026-11-12",
+  capacityPoints: 5,
+  dateAccepted: "2026-11-02",
+  history: [{ actor: "Jack Morgan", from: "Ready for deploy", to: "Confirmed prod", when: "Today" }, ...DEV_PENDING.history],
+};
+/* The demo link a case types into the handoff dialog: a handoff needs a link or a file (AV · 07). */
+const DEMO_LINK = { "Demo link 1": "https://www.figma.com/file/supplier-onboarding" };
 
 const EDIT = "/added-values/*/edit";
 const at = (id: string, text: string, target: string): CaseStep => ({ text, target, path: `/added-values/${id}` });
@@ -231,6 +313,128 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     simulated: "Sample data only.",
     expected: "On VCP-1408: its part completed, the flow in Development. On VCP-1409: viewing and now here on the same step.",
     task: "Find out where the Drafts illustrations are now, and who is working on them.",
+  },
+  {
+    ...base,
+    role: "admin",
+    domain: "Design (BESA)",
+    id: "av-11-flows.move-on",
+    start: `/added-values/${MOVE_DESIGN_ID}`,
+    avs: [DESIGN_AT_REVIEW],
+    steps: [
+      at(
+        MOVE_DESIGN_ID,
+        "Admin view, Design (BESA). VCP-1405 is at Design review, Design's last step, and on Build in Development: Design (BESA) is step 1 of 2, Now here.",
+        "step:journey",
+      ),
+      press(MOVE_DESIGN_ID, "Press Move to Handoff, or Next.", "button:Move to Handoff"),
+      {
+        ...press(MOVE_DESIGN_ID, "The usual handoff (AV · 07). Add a demo link and press Handoff, or press Next.", "button:Handoff"),
+        enter: DEMO_LINK,
+      },
+      at(
+        MOVE_DESIGN_ID,
+        "“Design (BESA)’s part is completed. The flow carries on in Development, as “VCP-1211”.” Not the flow's last step, so no review of its own: VCP-1405 is Completed, and Development is Now here.",
+        "step:journey",
+      ),
+      press(MOVE_DESIGN_ID, "Open Development's step from its name, or press Next.", "link:/added-values/vcp-1211"),
+      {
+        text: "VCP-1211, the System's copy in Development: Pending, nobody assigned yet, until Development's Admin accepts it (the next case). Step 1's name goes back to Design's AV.",
+        target: "step:journey",
+        path: "/added-values/vcp-1211",
+      },
+    ],
+    name: "Hand off a step: the flow moves on",
+    demonstrates: "A step that isn't the flow's last: its handoff completes the domain's part and copies the AV to the next domain, Pending.",
+    conditions: "Eve as Admin of Design (BESA), on VCP-1405 at Design review, step 1 of Build in Development (Design (BESA) → Development).",
+    simulated: "The copy gets the next free reference. A step in a domain the prototype doesn't run (Quality Assurance, Content…) is kept on the journey as Pending, with no AV page.",
+    expected: "VCP-1405 Completed; a Pending copy in Development; every AV on the flow shows it at Development.",
+    task: "As Design's admin, hand off the supplier onboarding designs. Development builds them next.",
+  },
+  {
+    ...base,
+    role: "admin",
+    id: "av-11-flows.accept-next",
+    start: `/added-values/${MOVE_DEV_ID}`,
+    avs: [DESIGN_HANDED_OFF, DEV_PENDING],
+    steps: [
+      at(MOVE_DEV_ID, "Admin view, Development. VCP-1406 came from Design (BESA) along Build in Development: Pending, step 2 of 2, Now here.", "step:journey"),
+      press(MOVE_DEV_ID, "Press Accept, or Next.", "button:Accept"),
+      press(
+        MOVE_DEV_ID,
+        "No flow question: the AV is on its flow already. No Multipart either: its parts would leave the route. Press Confirm, or Next.",
+        "button:Confirm",
+      ),
+      at(MOVE_DEV_ID, "Accepted: on the Flow card, Development's step is Accepted. Assign it and set its dates in the details, as for any AV.", "step:journey"),
+    ],
+    name: "Accept the step a flow brings",
+    demonstrates: "The next domain's Admin accepts the work the flow brought, with no flow or Multipart question.",
+    conditions: "Eve as Admin of Development, on VCP-1406, the copy Design's handoff made.",
+    simulated: "Accepting always succeeds.",
+    expected: "VCP-1406 Accepted; the journey unchanged but for its status.",
+    task: "As Development's admin, take on the supplier onboarding work Design handed over.",
+  },
+  {
+    ...base,
+    role: "admin",
+    id: "av-11-flows.complete",
+    start: `/added-values/${MOVE_DEV_ID}`,
+    avs: [DESIGN_HANDED_OFF, DEV_AT_LAST],
+    steps: [
+      at(MOVE_DEV_ID, "Admin view, Development. VCP-1406 is at Confirmed prod, Development's last step, and the last step of Build in Development.", "step:journey"),
+      press(MOVE_DEV_ID, "Press Move to Handoff, or Next.", "button:Move to Handoff"),
+      {
+        ...press(MOVE_DEV_ID, "The flow's last step hands off for review, as any AV does (AV · 07). Add a demo link and press Handoff, or press Next.", "button:Handoff"),
+        enter: DEMO_LINK,
+      },
+      at(MOVE_DEV_ID, "“VCP-1406” is ready for review. The flow is still in progress, at Development, until the review.", "step:journey"),
+      press(MOVE_DEV_ID, "Alice Carter, the initiator, or an Admin reviews it. Press Accept, or Next.", "button:Accept"),
+      press(MOVE_DEV_ID, "The review shows what was handed off. Press Accept in it, or Next.", "button:Accept"),
+      at(
+        MOVE_DEV_ID,
+        "“It was the last step of Build in Development, so the flow is completed.” The Flow card: Flow completed. Every domain’s part is done.",
+        "step:journey",
+      ),
+      press(MOVE_DEV_ID, "Open Design's step from its name, or press Next.", `link:/added-values/${MOVE_DESIGN_ID}`),
+      at(MOVE_DESIGN_ID, "Design's AV says the same: the flow is completed, on every AV on it.", "step:journey"),
+    ],
+    name: "Complete the flow's last step",
+    demonstrates: "The last step hands off for review; accepting the review completes the AV and the whole flow.",
+    conditions: "Eve as Admin of Development, on VCP-1406 at Confirmed prod, the last step of Build in Development. Design's part is done.",
+    simulated: "The review always succeeds.",
+    expected: "VCP-1406 in Review, then Completed; Flow completed on VCP-1406 and VCP-1405.",
+    task: "As Development's admin, hand off the supplier onboarding checklist and sign it off.",
+  },
+  {
+    ...base,
+    role: "admin",
+    id: "av-11-flows.stopped",
+    start: `/added-values/${MOVE_DEV_ID}`,
+    avs: [DESIGN_HANDED_OFF, DEV_PENDING],
+    steps: [
+      press(
+        MOVE_DEV_ID,
+        "Admin view, Development. VCP-1406 came from Design (BESA) along Build in Development and waits, Pending. Development won't take it on: press Reject, or Next.",
+        "button:Reject",
+      ),
+      {
+        ...press(MOVE_DEV_ID, "The usual rejection (AV · 06). Pick a reason (Duplicate, say) and press Reject, or press Next.", "button:Reject"),
+        enter: { "Rejection Reason": "Duplicate" },
+      },
+      at(
+        MOVE_DEV_ID,
+        "“…so Build in Development stops at Development.” The Flow card: Flow stopped at Development, step 2 of 2, and Stopped here instead of Now here.",
+        "step:journey",
+      ),
+      press(MOVE_DEV_ID, "Open Design's step from its name, or press Next.", `link:/added-values/${MOVE_DESIGN_ID}`),
+      at(MOVE_DESIGN_ID, "On Design's AV: “Design (BESA)’s part is completed. The flow stopped at Development.” Whoever did a step sees where it stopped.", "step:journey"),
+    ],
+    name: "Reject a step: the flow stops",
+    demonstrates: "The next domain's Admin rejects the work the flow brought: the flow goes no further, on every AV on it.",
+    conditions: "Eve as Admin of Development, on VCP-1406, the copy Design's handoff made.",
+    simulated: "Moving VCP-1406 out of Rejected (⋮ → Move to Pending or Backlog) reopens it, and the flow goes on from there.",
+    expected: "VCP-1406 Rejected; Flow stopped at Development on VCP-1406 and VCP-1405.",
+    task: "As Development's admin, turn down the supplier onboarding work Design handed over: it duplicates another AV.",
   },
 ];
 
