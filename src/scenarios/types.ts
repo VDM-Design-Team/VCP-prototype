@@ -16,7 +16,7 @@ export type TestingStatus = "Not tested" | "Tested";
  * One step of a guided case: what the reviewer does or looks at now, and
  * which part of the screen it's about. `target` finds that part:
  * - `step:<name>`: an element marked `data-case-step="<name>"` on the screen;
- * - `group:<Label>`: a field group named by its label (DetailCard's "Tags", "Assignee");
+ * - `group:<Label>`: a field group or a toolbar named by its label (DetailCard's "Tags", "Assignee"; the bulk bar's "Bulk actions");
  * - `button:<Text>`: a button by its words ("Submit"), or an icon-only one by its name; a trailing `*`
  *   matches the start ("Part 2:*"), a trailing `[n]` picks the nth of that name ("Add reaction[2]");
  *   in an open dialog, the dialog's own buttons come first;
