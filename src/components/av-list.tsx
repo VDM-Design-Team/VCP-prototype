@@ -10,12 +10,14 @@ import {
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
+  type MyValuesStatsSegment,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "./screen";
 import { useBulkActions } from "./bulk-actions";
+import { useAVRowMenu } from "./av-row-menu";
 import { useAddedValues } from "./av-store";
 import { PEOPLE, TODAY } from "@/data/gantt";
-import { isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
+import { VIEWER, daysOverdue, isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
 
 const DAY = 86_400_000;
 const dayOf = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
@@ -113,6 +115,27 @@ const UNASSIGNED = "__unassigned";
 /* "All priorities": its own value, since `""` is the field's placeholder. */
 const ALL = "__all";
 
+/**
+ * My Values' stats (DS MyValuesStats, Figma's My_AVs_Stats), each one a filter on the list (DS AVListPage's
+ * MyValuesFilteredByStat). Active is every status between Accepted and Completed (In Progress and the domain's own
+ * steps, then Review); Overdue is by due date, of what isn't finished. Rejected and Backlog are in the total only.
+ */
+const STAT_MATCHES: Record<string, (av: AddedValue) => boolean> = {
+  completed: (av) => av.status === "Completed",
+  draft: (av) => av.status === "Draft",
+  pending: (av) => av.status === "Pending",
+  accepted: (av) => av.status === "Accepted" && !av.step,
+  active: (av) => av.status === "In Progress" || av.status === "Review" || (!!av.step && av.status !== "Completed"),
+  overdue: (av) => daysOverdue(av) > 0 && !["Completed", "Rejected", "Backlog"].includes(av.status),
+};
+const SEGMENTS: readonly Omit<MyValuesStatsSegment, "count">[] = [
+  { id: "draft", label: "Draft", tone: "neutral" },
+  { id: "pending", label: "Pending", tone: "yellow" },
+  { id: "accepted", label: "Accepted", tone: "blue" },
+  { id: "active", label: "Active", tone: "brand" },
+  { id: "overdue", label: "Overdue", tone: "critical" },
+];
+
 const compare: Record<string, (a: AddedValue, b: AddedValue) => number> = {
   title: (a, b) => a.title.localeCompare(b.title),
   due: (a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
@@ -132,6 +155,8 @@ export function AVListScreen({
   emptyAction,
   bulk,
   omit = [],
+  stats = false,
+  rowMenu = false,
 }: {
   active: string;
   title: string;
@@ -148,6 +173,10 @@ export function AVListScreen({
    * Drafts.
    */
   omit?: readonly ("status" | "assignee" | "initiator")[];
+  /** My Values: the totals strip over the list, each stat a filter. */
+  stats?: boolean;
+  /** My Values: each row's ⋯ menu, the AV page's own (`useAVRowMenu`). */
+  rowMenu?: boolean;
 }) {
   const router = useRouter();
   const { avs } = useAddedValues();
@@ -161,6 +190,7 @@ export function AVListScreen({
   const [assignee, setAssignee] = React.useState("");
   const [initiator, setInitiator] = React.useState("");
   const [page, setPage] = React.useState(1);
+  const [stat, setStat] = React.useState<string | null>(null);
   /* Real data starts at 50 a page (Figma, decided 10 Nov 2026); the prototype starts at 10 so its few AVs still show the pages. */
   const [pageSize, setPageSize] = React.useState(10);
 
@@ -186,11 +216,12 @@ export function AVListScreen({
     .filter((av) => !period.start || liveDuring(av, period.start, period.end ?? period.start))
     .filter((av) => !assignee || (assignee === UNASSIGNED ? !av.assignees.length : av.assignees.some((a) => a.name === assignee)))
     .filter((av) => !initiator || isInitiator(av, initiator))
+    .filter((av) => !stat || STAT_MATCHES[stat](av))
     .sort((a, b) => compare[sort.key](a, b) * (sort.direction === "asc" ? 1 : -1));
   const pageCount = Math.max(Math.ceil(all.length / pageSize), 1);
   const shownPage = Math.min(page, pageCount);
   const rows = all.slice((shownPage - 1) * pageSize, shownPage * pageSize).map((av) => toRow(av, avs));
-  const filtered = !!q || statuses.length > 0 || (!!priority && priority !== ALL) || tags.length > 0 || !!period.start || !!assignee || !!initiator;
+  const filtered = !!stat || !!q || statuses.length > 0 || (!!priority && priority !== ALL) || tags.length > 0 || !!period.start || !!assignee || !!initiator;
   /* Every filter change starts again from page 1. */
   const filter = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
@@ -235,10 +266,12 @@ export function AVListScreen({
         setPeriod({});
         setAssignee("");
         setInitiator("");
+        setStat(null);
         setPage(1);
     },
     resetLabel: "Reset Filters",
   };
+  const menu = useAVRowMenu(listRef);
   const { bar, dialogs } = useBulkActions({
     selected: avs.filter((av) => selected.includes(av.id)),
     onClear: () => setSelected([]),
@@ -254,6 +287,19 @@ export function AVListScreen({
         <div ref={listRef} data-case-step="av-list">
           <AVListPage
             title={title}
+            {...(stats && {
+              stats: {
+                user: { name: VIEWER.name },
+                total: mine.length,
+                completed: mine.filter(STAT_MATCHES.completed).length,
+                segments: SEGMENTS.map((seg) => ({ ...seg, count: mine.filter(STAT_MATCHES[String(seg.id)]).length })),
+                selected: stat,
+                onSelectedChange: (next: string | number | null) => {
+                  setStat(next === null ? null : String(next));
+                  setPage(1);
+                },
+              },
+            })}
             filters={filters}
             table={{
               rows,
@@ -265,6 +311,7 @@ export function AVListScreen({
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
               caption: title,
+              ...(rowMenu && { actions: menu.actions }),
               ...(bulk ? { selectable: true, selected, onSelectedChange: setSelected } : {}),
               page: shownPage,
               pageCount,
@@ -293,6 +340,7 @@ export function AVListScreen({
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
       {bulk && dialogs}
+      {rowMenu && menu.dialogs}
     </Screen>
   );
 }

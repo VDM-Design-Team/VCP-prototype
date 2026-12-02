@@ -36,7 +36,7 @@ Find the Added Values that need an admin's attention in their domain, by who, wh
 - **Tags**: an Added Value is in if it has any of the tags picked.
 - **Members' domains**: the planning team (the Gantt's people) is Development's; anyone else is Design's (Figma writes "Design"). Order: the initiator, then the assignees.
 - **Page size**: real data starts at **50** (Figma; decided 10 Nov 2026). The prototype starts at **10** so its few Added Values still show pages; Items offers 10, 25, 50 and 100.
-- **Every list** (decided 10 Nov 2026) has Manage's filter row in the table's card and pages, less what makes no sense: Assigned has no Assignee, Drafts no Status or Initiator, the archive pages (Completed, Rejected, Backlogs) no Status. The members' tooltip is the same everywhere. (My Values isn't built in the prototype.)
+- **Every list** (decided 10 Nov 2026) has Manage's filter row in the table's card and pages, less what makes no sense: Assigned has no Assignee, Drafts no Status or Initiator, the archive pages (Completed, Rejected, Backlogs) no Status, My Values no Initiator (they're all yours). The members' tooltip is the same everywhere.
 - **Filters** starts open (Figma draws the fields shown).
 
 ## What Figma shows, and what the prototype uses
