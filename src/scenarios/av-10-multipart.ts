@@ -13,8 +13,8 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
 
-/** Marvin's Pending supplier scorecard, with three problem sets. */
-const THREE_SETS: AddedValue = {
+/** Marvin's Pending supplier scorecard, with three problem sets (AV · 11 splits it too, onto a flow). */
+export const THREE_SETS: AddedValue = {
   ...sample("vcp-1201"),
   problems: [
     "Planners can't see which suppliers are behind until a delivery is already late.",

@@ -33,7 +33,7 @@ export const DECIDE_CASES: readonly CaseDef[] = [
     steps: [
       onManage("vcp-1201"),
       press("vcp-1201", "VCP-1201, Pending: Reject and Accept in the header are an admin's. Press Accept, or Next.", "button:Accept"),
-      press("vcp-1201", "The dialog asks to confirm; Multipart (AV · 10) stays off. Press Confirm, or Next.", "button:Confirm"),
+      press("vcp-1201", "The dialog asks to confirm; Multipart (AV · 10) stays off and Flow stays Keep it in Development (AV · 11). Press Confirm, or Next.", "button:Confirm"),
       onAV("vcp-1201", "Accepted: Date Accepted is set, Status History logs it, and the header's next move is Move to In Progress. A toast confirms it."),
     ],
     name: "Accept a Pending AV",
