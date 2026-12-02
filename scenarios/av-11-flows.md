@@ -44,10 +44,12 @@ Send an Added Value through several domains in turn, along one of its domain's f
 ## Completion or exit
 An AV accepted onto a flow, its journey on its page; or kept in its domain, as before.
 
+## Decided (2 Dec 2026, reviewing moving on)
+- **Only the last step goes to Review.** The board sets "AV set to Review" on both the initiating domain's AV and the working one's; in a flow every step's domain does a part, so each earlier step is Completed at its own handoff, and the last step's review completes the flow.
+- **A rejected review at the end is handled as any AV's** (AV · 07): back to the last step's domain, and back to Pending once the 1 Dec 2026 rule is built. The flow stays at its last step; it doesn't go back to the first domain as the board draws it.
+
 ## Not built yet (open)
 - **Cancelled journeys.** Neither the board nor the audit has them: an initiator or Admin calling the whole flow off.
-- **Review at the end.** The board sets "AV set to Review" on both the initiating domain's AV and the working domain's; the prototype reviews only the last step's AV, and the earlier steps are already Completed (FlowJourney's "part done", approved 2 Dec 2026).
-- **A rejected review at the end.** The board copies the AV back to the initiating domain, Pending; the prototype sends it back to the last step, as AV · 07 does today (1 Dec 2026 decided "back to Pending", not built yet).
 - **Who sees a domain's flows** (part 6 of VCP-14289) waits on the Domains AV (VCP-14294).
 
 ## Cases
