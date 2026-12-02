@@ -11,7 +11,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 
 ## Actor, entry points and starting conditions
 - **An admin**, from **Settings** in the menu under their name (top right). Users and Admin Panel are the domain picked in the rail's switcher (Admin · 01).
-- **Anyone else** gets Settings with Personal Info, **Manuals** (read-only), **Changelog** (the System Changelog) and Password (decided 10 Nov 2026).
+- **Anyone else** gets Settings with Personal Info, Password and **Changelog** (the System Changelog), the DS's tabs (*Eve, 2 Dec 2026*; until then also Manuals, read-only).
 - **The super admin**, from **Accounts** and **Domains** in their rail.
 
 ## Main steps and decision points
@@ -33,6 +33,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 6. **Domains** (super admin; DS `DomainsPage`, its `TagManagement` owning the dialogs, Figma `808:104308`): **Domains** and **Projects**.
    - **Add New** on Domains: "Add a new Domain" (`984:376997`); on Projects: "Add a new Tag" (`984:376450`).
    - **Delete** a domain: "Are you sure you want to delete this domain?" with its name (`984:377443`). A project's bin asks "Are you sure you want to delete this project?" the same way, and can't be undone (design system 2.0, decided 20 Nov 2026).
+7. **Announcements** (admin; DS `AnnouncementsPanel`, Figma's Announcement Tab): the overview (Total Announcements, the latest version, the last update) and the list. **New Announcement** opens "Create Announcement" (Title, Version, Description, Changelog Document URL, Announcement Type, Features); a row's ⋮ edits (the version is read-only) or deletes it, after a question. **View Changelog** opens the System Changelog (DS `SystemChangelog`), the list a user reads on their Changelog tab.
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
@@ -48,7 +49,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 
 ## Completion or exit
 - **Done:** the domain's people, lists and teams are right; the super admin's accounts and domains too.
-- **Not in this scenario:** Announcements (Eve's #269 and #270, open), the changelog, a user's own Personal Info and Password beyond the forms.
+- **Not in this scenario:** the announcement dialog a user sees after a release (DS `ChangeLogModal`), a user's own Personal Info and Password beyond the forms.
 
 ## The prototype's own rules (Figma doesn't say)
 - **Who's on Users**: everyone with access to the domain, and pending accounts no domain has taken yet.
@@ -59,7 +60,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 - **A delete by bin** has Undo; **a delete after a confirm** has none, because the confirm says it can't be undone.
 - **Focus after a delete** moves on purpose: the next row's Delete, else the previous one's, else Add New or the search (the DS rule, `docs/accounts-table.md`). On Domains it goes to the card's Add New (DS `TagManagement`).
 - **Domains and projects** live on the Domains page only: the rail's domain switcher and the AV forms keep their own lists.
-- **Personal Info, Manuals, Changelog, Password** are the DS forms, table and changelog with sample data; saving shows a toast. **Announcements** shows "Not in the prototype yet". **Add Manual** is in the admin's top bar on Manuals (Figma `1046:242262`); nothing is uploaded, and the manual is kept in the prototype only.
+- **Personal Info, Manuals, Changelog, Password** are the DS forms, table and changelog with sample data; saving shows a toast. **Announcements** is DS `AnnouncementsPanel`: the overview (total, latest version, last update), the list, and its own create, edit and delete dialogs; a new one goes on top, and nothing is sent. **View Changelog** opens `/settings/changelog`, DS `SystemChangelog` over the same list, which is also a user's Changelog tab. **Add Manual** is in the admin's top bar on Manuals (Figma `1046:242262`); nothing is uploaded, and the manual is kept in the prototype only.
 
 ## What Figma shows, and what the prototype uses
 | Where | Figma | Prototype |
