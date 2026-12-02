@@ -263,8 +263,8 @@ function Form({ editing }: { editing?: AddedValue }) {
     /* DS 2.0.0's recipe: "Draft discarded", naming the reference when there is one (a new AV has none yet). */
     /* The DS recipe says "Added Value VCP-1234 was discarded."; the quotes wait for its PR (toast checklist v3). */
     toast(discarded(editing?.ref, editing ? { description: `${quoted(editing.ref)} was discarded.` } : undefined));
-    /* Figma goes to My Values, which isn't built yet: the Dashboard until it is. */
-    router.push("/");
+    /* Figma goes to My Values (built 2 Dec 2026; the Dashboard until then). */
+    router.push("/my-values");
   };
   /* Errors show from the first Submit (or Save as draft) on, and each clears as
      its field is fixed. Which one was pressed last decides which checks show. */
