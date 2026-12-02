@@ -183,6 +183,9 @@ export function AVScreen({ id }: { id: string }) {
   /* AV · 11: a flow starts at its owner, so only the AV's own domain's are offered. */
   const ownDomain = domainName(av.domain);
   const domainFlows = flowsOf(flows, ownDomain);
+  /* The flow the initiator chose, while the AV waits to be accepted. One deleted since isn't shown: the accept dialog
+     says it has gone. */
+  const proposedFlow = !av.journey && av.flowChoice ? domainFlows.find((f) => f.id === av.flowChoice!.flowId) : undefined;
   /** `n` more AVs on `flow`: what its row on the Flows page and its dialogs count. */
   const countOn = (flowId: string, n: number) =>
     setFlows(flows.map((f) => (f.id === flowId ? { ...f, usedBy: (f.usedBy ?? 0) + n } : f)));
@@ -405,6 +408,18 @@ export function AVScreen({ id }: { id: string }) {
                 viewedId={String(av.journey.viewed + 1)}
                 activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
                 flowStatus={av.journey.completed ? "completed" : "in-progress"}
+              />
+            </div>
+          )}
+          {/* AV · 11 (DS 3.6.0, decided 2 Dec 2026): before it is accepted, the flow its initiator chose, so the page says
+              so and the Admin sees it before pressing Accept. */}
+          {proposedFlow && av.flowChoice && (
+            <div data-case-step="proposed-flow">
+              <FlowJourney
+                flowName={proposedFlow.name}
+                visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
+                flowStatus="proposed"
+                proposedBy={av.flowChoice.by}
               />
             </div>
           )}
