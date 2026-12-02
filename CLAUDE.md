@@ -111,9 +111,9 @@ a catalogue entry.)
   resets the sample data, the role and the rail, then opens its screen.
   `?view=participant` hides the reviewer controls for a usability session.
   Links from before the rename still work: `src/app/flows/[scenario]/[case]`
-  forwards `/flows/<scenario-id>/<case>` here, query included, and
-  `src/app/flows/page.tsx` forwards the bare `/flows` to `/scenarios` until
-  the product's Flows page replaces it.
+  forwards `/flows/<scenario-id>/<case>` here, query included. `/flows`
+  itself is the product's Flows page (Admin · 05); an old link to one of the
+  catalogue's cards (`/flows#<case-id>`) goes on to `/scenarios`.
 - A scenario change updates the doc, its cases, the catalogue and the screens
   in the same PR. If its FigJam page also needs changing, say so.
 
