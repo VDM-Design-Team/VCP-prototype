@@ -82,7 +82,8 @@ a catalogue entry.)
   picker's days), skipping a button that's already open. Next's own click
   closes a popover (the bell's, a palette), so a step inside one presses its
   trigger `first`. With a dialog or menu open, targets and fields are looked for
-  in it first; `button:<Text>[n]` picks the nth of a name ("Add reaction[2]").
+  in it first, and the card stays usable above it (DS `aboveModal`);
+  `button:<Text>[n]` picks the nth of a name ("Add reaction[2]").
   `enter` also types into a comment box, and gives a file field a stand-in file
   of the name it's given. Write such a step as "Type a title, or press Next".
   A step's `path` is exact, or
