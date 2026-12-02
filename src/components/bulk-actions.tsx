@@ -8,12 +8,14 @@ import {
   type BulkActionBarProps,
   BulkActionConfirmModal,
   BulkActionFailedModal,
+  BulkActionHandoffModal,
   type BulkActionFailure,
   type BulkDomain,
   type BulkRejectionReason,
   bulkUpdated,
   ConfirmDeleteAVModal,
   formatDate,
+  HandoffAVModal,
   HANDOFF_REJECTION_REASONS,
   type MenuItem,
   PENDING_REJECTION_REASONS,
@@ -21,15 +23,16 @@ import {
 } from "@vdm-design-team/vcp-design-system";
 import { useAddedValues } from "./av-store";
 import { TODAY } from "@/data/gantt";
-import { CHAINS, CYCLE_OPTIONS, stageLabel, type AddedValue } from "@/data/added-values";
+import { CHAINS, CYCLE_OPTIONS, daysOverdue, stageLabel, type AddedValue } from "@/data/added-values";
+import { quoted } from "./toast-copy";
 
 /**
  * AV · 09 Bulk actions: what the bar over a list's selected rows offers (DS #279's
  * `BulkActionBar`, drawn by `AVListPage`), the confirmation each choice opens
  * (`BulkActionConfirmModal`, `ConfirmDeleteAVModal`), and, when some of the
  * selection can't take the change, `BulkActionFailedModal` naming them and why.
- * Every choice only asks; Confirm makes the change. Handoff isn't offered: it
- * waits for the shared handoff form (decided 9 Nov 2026).
+ * Every choice only asks; Confirm makes the change. Handoff opens DS
+ * `BulkActionHandoffModal` (one page per Added Value; `HandoffAVModal` when only one can go).
  */
 
 const URGENCIES: AVUrgency[] = ["Low", "Normal", "High", "Urgent"];
@@ -41,8 +44,8 @@ const stepLabel = (id: string) => STEPS.find((s) => s.id === id)?.label ?? id;
 /**
  * Figma's "Move to Status" list (Bulk_Actions_Dropdowns, 1707:169333), with
  * only the domain steps every selected AV's domain has (decided 9 Nov 2026).
- * Save as Draft and Submit are left out (decided), and Handoff waits for the
- * shared handoff form (decided).
+ * Save as Draft and Submit are left out (decided). Handoff is for the AVs on their
+ * domain's last step, as the AV page's own Handoff button is.
  */
 const statusItems = (domains: ReadonlySet<AddedValue["domain"]>): MenuItem[] => {
   const common = domains.size === 1 ? CHAINS[[...domains][0]] : [];
@@ -50,6 +53,7 @@ const statusItems = (domains: ReadonlySet<AddedValue["domain"]>): MenuItem[] => 
     { key: "pending", label: "Pending Review", items: [{ key: "pending/accept", label: "Accept" }, { key: "pending/reject", label: "Reject" }] },
     { key: "in-progress", label: "In Progress" },
     ...common.map((s) => ({ key: s.id, label: s.label })),
+    { key: "handoff", label: "Handoff" },
     { key: "review", label: "Review", items: [{ key: "review/accept", label: "Accept" }, { key: "review/reject", label: "Reject" }] },
     { key: "backlog", label: "Backlog" },
   ] as MenuItem[];
@@ -77,6 +81,12 @@ function refusal(av: AddedValue, op: Op): string | undefined {
   if (op.kind !== "status") return undefined;
   if (op.key.startsWith("pending/")) return av.status === "Pending" ? undefined : `It's ${stageLabel(av)}, not Pending.`;
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;
+  if (op.key === "handoff") {
+    const last = CHAINS[av.domain][CHAINS[av.domain].length - 1];
+    if (av.step !== last.id) return `It's ${stageLabel(av)}, not ${last.label}.`;
+    /* A flow's handoff moves the flow on to its next domain (AV · 11): that's the AV page's, one at a time. */
+    if (av.journey) return "It's on a flow: hand it off from its page, which moves the flow on.";
+  }
   return undefined;
 }
 
@@ -87,7 +97,7 @@ const describe = (op: Op): { property: string; value: string } => {
   if (op.kind === "cycle") return { property: "Cycle", value: CYCLE_OPTIONS.find((c) => c.value === op.value)?.code ?? op.value };
   /* The failure summary has one sentence, "failed to update {property} to {value}". */
   if (op.kind === "delete") return { property: "Status", value: "Deleted" };
-  const map: Record<string, string> = { "pending/accept": "Accepted", "pending/reject": "Rejected", "review/accept": "Completed", "review/reject": "sent back", backlog: "Backlog", "in-progress": "In Progress" };
+  const map: Record<string, string> = { handoff: "Review", "pending/accept": "Accepted", "pending/reject": "Rejected", "review/accept": "Completed", "review/reject": "sent back", backlog: "Backlog", "in-progress": "In Progress" };
   return { property: "Status", value: map[op.key] ?? stepLabel(op.key) };
 };
 
@@ -129,7 +139,7 @@ export function useBulkActions({
   const domain: BulkDomain = domains.size === 1 ? ([...domains][0] as BulkDomain) : "other";
 
   /** Apply `change` to every AV that can take it; summarise the rest. */
-  const run = (change: (av: AddedValue) => void) => {
+  const run = (change: (av: AddedValue) => void, done?: (ok: AddedValue[]) => Parameters<typeof toast>[0]) => {
     if (!op) return;
     const ok: AddedValue[] = [];
     const failures: BulkActionFailure[] = [];
@@ -145,7 +155,9 @@ export function useBulkActions({
     if (ok.length) {
       /* DS recipe for a change to several; a deletion gives the count in its message. */
       toast(
-        op.kind === "delete"
+        done
+          ? done(ok)
+          : op.kind === "delete"
           ? { tone: "success", title: ok.length === 1 ? "Added Value deleted" : "Added Values deleted", description: `${ok.length} Added ${ok.length === 1 ? "Value was" : "Values were"} deleted.` }
           : bulkUpdated({ property, value, count: ok.length }),
       );
@@ -154,7 +166,21 @@ export function useBulkActions({
   };
 
   const actions: BulkAction[] = [
-    { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains), onSelect: (key) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) },
+    { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains), onSelect: (key) => {
+        if (!key || ["pending", "review"].includes(key)) return;
+        const next: Op = { kind: "status", key };
+        /* Handoff with nothing that can go: no dialog, just the summary of why. */
+        if (key === "handoff" && selected.every((av) => refusal(av, next))) {
+          onClear();
+          setFailed({
+            failures: selected.map((av) => ({ ref: av.ref, title: av.title, href: `/added-values/${av.id}`, reason: refusal(av, next)! })),
+            total: selected.length,
+            ...describe(next),
+          });
+          return;
+        }
+        setOp(next);
+      } },
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
     { key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key) => key && setOp({ kind: "cycle", value: key }) },
@@ -171,6 +197,65 @@ export function useBulkActions({
       return <BulkActionConfirmModal {...base} action="cycle" value={{ code: c.code, start: c.start, end: c.end }} onConfirm={() => run((av) => update(av.id, { cycle: c.value }))} />;
     }
     const key = op.key;
+    if (key === "handoff") {
+      /* Only the ones that can go get a page; the rest are in the failure summary afterwards. With none, there's no
+         dialog: the summary opens straight away (below). */
+      const going = selected.filter((av) => !refusal(av, op));
+      const handoffOf = (av: AddedValue, draft: { date: string; links: string[]; attachments: File[]; removedAttachments: string[]; overdueReason?: string }) => {
+        const kept = av.files.filter((f) => !draft.removedAttachments.includes(f.id));
+        return {
+          date: draft.date.split("-").reverse().join("-"),
+          links: draft.links.filter(Boolean),
+          attachments: [...kept.map((f) => f.name), ...draft.attachments.map((f) => f.name)],
+          overdueReason: draft.overdueReason,
+        };
+      };
+      /* The AV page's toast (AV · 07), counted: no reviewer's name, since there can be 2 or 3. */
+      const handedOff = (published: boolean) => (ok: AddedValue[]) => ({
+        tone: "success" as const,
+        title: published ? "Handed off and published" : "Handed off",
+        description: ok.length === 1 ? `${quoted(ok[0].ref)} is ready for review.` : `${ok.length} Added Values are ready for review.`,
+      });
+      /* Development's dialog also has Publish; a selection from both domains gets Design's, without it. */
+      const handoffDomain = going.every((av) => av.domain === "development") ? "development" : "design-governance";
+      if (going.length === 1) {
+        const av = going[0];
+        return (
+          <HandoffAVModal
+            open
+            onClose={close}
+            domain={handoffDomain}
+            overdueDays={daysOverdue(av) || undefined}
+            attachments={av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind }))}
+            defaultDate={TODAY}
+            onHandoff={(draft, { publish }) => run((x) => moveTo(x.id, "Review", { handoff: handoffOf(x, draft) }), handedOff(publish))}
+          />
+        );
+      }
+      if (going.length > 1)
+        return (
+          <BulkActionHandoffModal
+            open
+            onClose={close}
+            domain={handoffDomain}
+            items={going.map((av) => ({
+              ref: av.ref,
+              title: av.title,
+              href: `/added-values/${av.id}`,
+              overdueDays: daysOverdue(av) || undefined,
+              attachments: av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind })),
+              defaultDate: TODAY,
+            }))}
+            onHandoff={(drafts) =>
+              run(
+                (x) => moveTo(x.id, "Review", { handoff: handoffOf(x, drafts[x.ref]) }),
+                handedOff(going.every((av) => drafts[av.ref]?.publish)),
+              )
+            }
+          />
+        );
+      return null;
+    }
     if (key === "pending/accept")
       return <BulkActionConfirmModal {...base} action="accept-pending" domain={domain} onConfirm={() => run((av) => moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined }))} />;
     if (key === "pending/reject")

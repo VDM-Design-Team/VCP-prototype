@@ -1,7 +1,7 @@
 # AV · 09 Bulk actions
 
 **ID:** `av-09-bulk-actions` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · **Depends on DS #279** (`BulkActionBar`, `BulkActionConfirmModal`, `BulkActionFailedModal`, `Menu` submenus and search, `ConfirmDeleteAVModal` with several titles), not released · **Bulk Handoff on hold** until Eve's shared handoff form lands (decided 9 Nov 2026)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · **Depends on DS #279** (`BulkActionBar`, `BulkActionConfirmModal`, `BulkActionFailedModal`, `Menu` submenus and search, `ConfirmDeleteAVModal` with several titles), not released · **Bulk Handoff** on DS `BulkActionHandoffModal` (2 Dec 2026)
 **FigJam:** [AV · 09 Bulk actions](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=43-72) (decision diagram, then screen by screen, drawn from the prototype's screens)
 **Figma sources:** VCP Pages - Flows: AV Table (General) → Bulk Action in AV Tables `1699:152189` — Action bar `1707:166018` · Change Status `1722:278944` (confirmation popups `1714:248085` … `1714:261788`) · Changing Urgency `1722:280257` · Type `1722:280258` · Cycle `1722:280259` · Deleting `1722:280260` · Success toast `1728:282486` · Some failed `1737:287581`
 **Cases:** [`src/scenarios/av-09-bulk-actions.ts`](../src/scenarios/av-09-bulk-actions.ts), runnable from the Scenarios catalogue (`/scenarios`)
@@ -35,7 +35,8 @@ Change several Added Values at once, instead of opening each one.
 - **The bar is the same for everyone**: "n Selected ✕", **Status**, **Urgency**, **Type**, **Cycle**, **Delete**. Figma draws it on Assigned, a user's list, with nothing restricted by role, so the prototype has no role rules (decided 9 Nov 2026).
 - **Status** ("Move to Status", `Bulk_Actions_Dropdowns` `1707:169333`): Save as Draft, Submit, Pending Review › Accept / Reject, In Progress, Handoff, For Review, In QA, For QA, Ready for Deploy, Confirmed Prod, Review › Accept / Reject, Backlog.
   - **Only the steps every selected AV can take** (decided 9 Nov 2026): a domain's own steps appear only when every selected AV is in that domain.
-  - **Left out:** Save as Draft and Submit (decided: they're the edit page's), and Handoff (on hold for the shared handoff form).
+  - **Left out:** Save as Draft and Submit (decided: they're the edit page's).
+  - **Handoff** opens DS `BulkActionHandoffModal` ("Handoff 2 Added Values", Figma `Bulk_Action_Handoff_Popup`): one page per Added Value on its domain's last step, each with a Handoff Date (today), Demo Links and Attachments (the AV's own files count), and an Overdue Reason when late; Handoff stays disabled until every page is complete. Development's has Publish. All handed off move to **Review**, as the AV page's Handoff does (AV · 07). With only one that can go, it's the single `HandoffAVModal`; with none, just the summary. The rest are named in "Added Values Failed to Update": not on the last step, or on a flow (a flow's handoff moves it on to its next domain, which the AV page does one at a time).
 - **Urgency**: Low, Normal, High, Urgent. **Type**: Type 1–3. **Cycle**: the cycles, searchable.
 - **Failures** are named with why in "Added Values Failed to Update" (`1737:287581`); Figma doesn't say what fails.
 
@@ -50,7 +51,7 @@ Everything else (In Progress, a step, Backlog, Urgency, Type, Delete) applies to
 
 ## Completion or exit
 - **Done:** the AVs that could take it are changed; the failures are named.
-- **On hold:** **bulk Handoff** (Figma `Bulk_Action_Handoff_Popup`) waits for the shared single-and-bulk handoff form (decided 9 Nov 2026), so the Status menu leaves it out. Save as Draft and Submit, which Figma's Development list starts with, are left out too: they belong to the edit page.
+- **Bulk Handoff** (Figma `Bulk_Action_Handoff_Popup`) is on the shared handoff form now (DS `HandoffForm`, in both `HandoffAVModal` and `BulkActionHandoffModal`), so the Status menu has it (2 Dec 2026). A selection from both domains gets Design's dialog, without Publish. Save as Draft and Submit, which Figma's Development list starts with, are left out: they belong to the edit page.
 
 ## Unresolved questions
 - **Decided 13 Nov 2026:** feedback is required to move to the Backlog (design system 1.2.0); the bulk action follows the single move (AV · 05). The decision was made for one AV; applying it to the bulk action is the design system's choice (#396), still to be confirmed.
