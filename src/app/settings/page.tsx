@@ -39,6 +39,7 @@ import { DOMAINS, VIEWER } from "@/data/added-values";
 import { TODAY } from "@/data/gantt";
 import { IN_PROGRESS, ago, type Account, type PanelItem, type Team } from "@/data/settings";
 import { quoted } from "@/components/toast-copy";
+import { markSeen } from "@/components/release-notes";
 
 /* Admin · 04: Settings (Figma's Settings Pages (Admin), 806:102049), on DS SettingsPage. Its tabs are the DS's, by audience
    (SETTINGS_TABS): an admin's Personal Info, Users, Admin Panel, Announcements, Manuals, Password; a user's Personal Info,
@@ -125,6 +126,7 @@ export default function SettingsScreen() {
  */
 function AnnouncementsTab({ onViewChangelog }: { onViewChangelog: () => void }) {
   const { announcements, setAnnouncements } = useSettings();
+  const { role } = useShellState();
   const { toast } = useToast();
   const latest = announcements[0];
   return (
@@ -132,7 +134,10 @@ function AnnouncementsTab({ onViewChangelog }: { onViewChangelog: () => void }) 
       announcements={announcements}
       overview={{ total: announcements.length, latestVersion: latest?.version ?? "None yet", lastUpdated: latest?.date ?? TODAY }}
       onCreate={(draft) => {
-        setAnnouncements([{ ...draft, id: `a-${Date.now()}`, date: TODAY }, ...announcements]);
+        const id = `a-${Date.now()}`;
+        setAnnouncements([{ ...draft, id, date: TODAY }, ...announcements]);
+        /* Whoever wrote it has seen it; the other roles get the release popup (switch View as to see it). */
+        markSeen(role, [id]);
         toast({ tone: "success", title: "Announcement created", description: `${quoted(draft.title)} was announced.` });
       }}
       onUpdate={(announcement, draft) => {
