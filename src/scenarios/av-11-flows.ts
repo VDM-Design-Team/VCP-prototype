@@ -202,7 +202,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         "vcp-1200",
-        "On VCP-1200, now Pending. Under the details, the Flow card: the route, Development's step selected, Pending. Development's Admin decides when accepting it (the next case). Edit it again and the Flow card is read-only: a flow can't be changed when editing (AV · 12).",
+        "On VCP-1200, now Pending. Under the details, the Flow card: the route, Development's step selected; hover it: Pending. Development's Admin decides when accepting it (the next case). Edit it again and the Flow card is read-only: a flow can't be changed when editing (AV · 12).",
         "step:proposed-flow",
       ),
     ],
@@ -229,7 +229,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       ),
       at(
         "vcp-1201",
-        "Accepted: “After Development’s part it goes to Quality Assurance.” The Flow card under the details: Development, step 1, is selected, Accepted; then Quality Assurance.",
+        "Accepted: “After Development’s part it goes to Quality Assurance.” The Flow card under the details: Development, step 1, is selected (hover it: Accepted); then Quality Assurance.",
         "step:journey",
       ),
     ],
@@ -431,7 +431,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       press(MOVE_DEV_ID, "The review shows what was handed off. Press Accept in it, or Next.", "button:Accept"),
       at(
         MOVE_DEV_ID,
-        "“It was the last step of Build in Development, so the flow is completed.” The Flow card: the last step selected, Completed.",
+        "“It was the last step of Build in Development, so the flow is completed.” The Flow card: the last step selected; hover it: Completed.",
         "step:journey",
       ),
       { text: "Open Design's AV, or press Next.", target: "step:journey", path: `/added-values/${MOVE_DEV_ID}`, open: `/added-values/${MOVE_DESIGN_ID}` },
@@ -462,11 +462,11 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         MOVE_DEV_ID,
-        "“…so Build in Development stops at Development.” The Flow card: Development selected, Rejected. The flow stopped there.",
+        "“…so Build in Development stops at Development.” The Flow card: Development selected; hover it: Rejected. The flow stopped there.",
         "step:journey",
       ),
       { text: "Open Design's AV, or press Next.", target: "step:journey", path: `/added-values/${MOVE_DEV_ID}`, open: `/added-values/${MOVE_DESIGN_ID}` },
-      at(MOVE_DESIGN_ID, "On Design's AV: the same Flow card, Development selected at Rejected. Whoever did a step sees where it stopped.", "step:journey"),
+      at(MOVE_DESIGN_ID, "On Design's AV: the same Flow card, Development selected; hover it: Rejected. Whoever did a step sees where it stopped.", "step:journey"),
     ],
     name: "Reject a step: the flow stops",
     demonstrates: "The next domain's Admin rejects the work the flow brought: the flow goes no further, on every AV on it.",

@@ -32,10 +32,10 @@ Follow an Added Value on a flow off AV · 11's straight road: saved as a draft, 
 The flow completes when its last step's review is accepted (AV · 11's `complete`). **Nobody stops a flow on purpose** (decided 3 Dec 2026): it stops only when a step is rejected.
 
 ## The Flow card (redesigned 3 Dec 2026, DS #506)
-Ali redesigned the card while reviewing DS #506; drawn on FigJam (section `157:458`) and approved on 3 Dec 2026. The route's domains as pills joined by arrows, two to a line; one step selected with a callout above it holding a status; no other text.
+Ali redesigned the card while reviewing DS #506; drawn on FigJam (section `157:458`) and approved on 3 Dec 2026. The route's domains as pills joined by arrows, two to a line; one step selected, its status in a tooltip on hover and focus; no other text. (The status was first drawn in a callout always above the step; Ali moved it into the tooltip the same day, since the callout took the card a line.)
 - **Under way**, every AV of the flow selects the step the flow is at, with that step's AV's status (Q1).
 - **The steps are plain**, not links to each domain's AV (Q2). Cases that opened another step's AV from its name now open it with Next.
-- **The callout is the Status tag**, in the status's own colour (Q3).
+- **The status is the Status tag**, in the status's own colour (Q3), shown on hover and focus.
 - **Before acceptance**, the AV's own domain's step is selected, at the AV's status, even when the route starts elsewhere (Q4).
 - **The edit page** shows the same card plus "A flow can't be changed when editing." (Q5).
 
@@ -49,7 +49,7 @@ Ali redesigned the card while reviewing DS #506; drawn on FigJam (section `157:4
 - Admins and Super Admins see flows as a section (the Flows page, Admin · 05). Users see a flow only when creating an AV and on the AV page, not as a section.
 
 ## Not built yet (open)
-- Whether the Flow card's callout shows a step's stage (For review) as well as its status: it shows the status (In Progress).
+- Whether the Flow card's tooltip shows a step's stage (For review) as well as its status: it shows the status (In Progress).
 - Where the Flow card sits on the AV page.
 - Cancelled journeys, and bulk handoff (AV · 09) moving a flow on.
 

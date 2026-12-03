@@ -456,7 +456,7 @@ export function AVScreen({ id }: { id: string }) {
             />
           </div>
           {/* AV · 11 (DS FlowJourney): an AV on a flow, under its details. The Flow card redesign (DS #506, FigJam AV · 12,
-              approved 3 Dec 2026): the route as steps, the one the flow is at selected, its AV's status above it. The
+              approved 3 Dec 2026): the route as steps, the one the flow is at selected, its AV's status in a tooltip on hover and focus. The
               same card on every AV of the flow, and the steps are plain, not links. */}
           {av.journey &&
             (() => {
