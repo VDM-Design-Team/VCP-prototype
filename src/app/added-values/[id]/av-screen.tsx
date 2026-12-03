@@ -19,6 +19,7 @@ import {
   DetailCardMenu,
   EmptyState,
   FlowJourney,
+  flowStepStages,
   HANDOFF_REJECTION_REASONS,
   HandoffAVModal,
   Icon,
@@ -163,7 +164,14 @@ export function AVScreen({ id }: { id: string }) {
 
   const admin = role !== "user";
   const viewer = headerRole(av, admin);
-  const chain = CHAINS[av.domain];
+  /* AV · 12 (FigJam, approved 3 Dec 2026): a step of a flow goes through only the stages the flow kept for it (the flow
+     editor's Customize, Admin · 05), so the status buttons skip the ones it left out. */
+  const onFlow = av.journey?.viewed !== undefined ? flows.find((f) => f.id === av.journey!.flowId) : undefined;
+  const leftOut = ((av.journey?.viewed !== undefined && onFlow?.skip?.[av.journey.viewed]) || []) as readonly string[];
+  const chain = CHAINS[av.domain].filter((s) => !leftOut.includes(s.label));
+  /* This AV is the step the flow is at: moved to the Backlog, it pauses the flow there. */
+  const fj = av.journey;
+  const flowHere = !!fj && !fj.completed && !fj.stopped && fj.at === fj.viewed && av.status !== "Completed";
   const close = () => {
     /* A dialog opened from the ⋮ menu: its menu item is gone, so focus goes
        back to the ⋮ button rather than falling to the page. */
@@ -468,23 +476,30 @@ export function AVScreen({ id }: { id: string }) {
             >
               <FlowJourney
                 flowName={av.journey.flowName}
-                visits={journeyVisits(av, av.journey, get)}
+                visits={journeyVisits(av, av.journey, get).map((v, i) =>
+                  i === av.journey!.viewed && leftOut.length
+                    ? { ...v, stages: flowStepStages(CHAINS[av.domain].map((c) => c.label), { start: i === 0 }).filter((st) => !leftOut.includes(st)), leftOut }
+                    : v,
+                )}
                 /* None on the AV that started the flow from another domain: it is no step of it. */
                 viewedId={av.journey.viewed === undefined ? undefined : String(av.journey.viewed + 1)}
                 activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
-                flowStatus={flowStatusOf(av.journey)}
+                flowStatus={av.status === "Backlog" && flowHere ? "paused" : flowStatusOf(av.journey)}
               />
             </div>
           )}
           {/* AV · 11 (DS 3.6.0, decided 2 Dec 2026): before it is accepted, the flow its initiator chose, so the page says
               so and the Admin sees it before pressing Accept. `domain` (DS 4.1.0): this AV's Admin decides, even when the
-              route starts at another domain, and the card says where it goes first. */}
+              route starts at another domain, and the card says where it goes first. AV · 12 (DS 4.2.0, decided 3 Dec 2026):
+              a Draft's flow is only chosen; moved to the Backlog or rejected before it was accepted, it stays proposed. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">
               <FlowJourney
                 flowName={proposedFlow.name}
                 visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
-                flowStatus="proposed"
+                flowStatus={
+                  av.status === "Draft" ? "chosen" : av.status === "Backlog" ? "proposed-backlog" : av.status === "Rejected" ? "proposed-rejected" : "proposed"
+                }
                 proposedBy={av.flowChoice.by}
                 domain={ownDomain}
               />

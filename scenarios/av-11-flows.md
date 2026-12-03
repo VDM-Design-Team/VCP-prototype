@@ -10,14 +10,14 @@
 Send an Added Value through several domains in turn, along one of its domain's flows, and see where it is on the way. The flows themselves are kept on the Flows page (Admin · 05).
 
 ## Actor, entry points and starting conditions
-- **The initiator**, in the AV form (new, or editing one that isn't accepted yet: Draft, Pending, Backlog, Rejected): the **Flow** card, under the description and "Initiate to other Domains". Their choice is a proposal.
+- **The initiator**, in the AV form (new, or editing a Draft): the **Flow** card, under the description and "Initiate to other Domains". Their choice is a proposal. Once the AV is submitted, the card is read-only (AV · 12, decided 3 Dec 2026).
 - **The domain's Admin**, accepting a Pending AV: the accept dialog asks the flow question beside Multipart. What the Admin confirms is what happens (decided 2 Dec 2026: the initiator and the Admin both choose).
 - **Anyone** who opens an AV on a flow: the **Flow** card under its details.
 - Only the flows assigned to the AV's own domain are offered: only that domain sends work along them. Their routes can start at that domain or another (DS 4.0.0, decided 2 Dec 2026). A part of a multipart AV has no choice of its own.
 
 ## Main steps and decision points
 1. **The Flow card** (DS `FlowChoice`, `variant="card"`): **Keep it in Development** (chosen to begin with) or **Send it through a flow**, then **Which flow**. A chosen flow shows its route, Start step first, and "After Development's part it goes to Quality Assurance, whose Admin accepts it, assigns it and sets its dates." A route that starts at another domain says "It goes to Design (BESA) first, whose Admin accepts it, assigns it and sets its dates." The hint says the Admin sees the choice and can change it.
-2. **Submit** (or Save as draft) keeps the choice on the AV for the Admin. Until it is accepted, the AV's page shows it under the details (DS `FlowJourney`, `proposed`, 3.6.0): "Proposed by Eve Kestrel. Development's Admin decides when accepting it, and can change it.", then the route. The Admin who decides is the AV's own domain's (DS 4.1.0), even when the route starts elsewhere; then the card adds "It goes to Design (BESA) first." A flow deleted since isn't shown there; the accept dialog says it has gone.
+2. **Submit** (or Save as draft) keeps the choice on the AV for the Admin. The choice is made while the AV is new or a **Draft**: once it is submitted, a flow can't be changed when editing, and the Flow card is read-only (AV · 12, decided 3 Dec 2026). Until it is accepted, the AV's page shows it under the details (DS `FlowJourney`, `proposed`, 3.6.0): "Proposed by Eve Kestrel. Development's Admin decides when accepting it, and can change it.", then the route. The Admin who decides is the AV's own domain's (DS 4.1.0), even when the route starts elsewhere; then the card adds "It goes to Design (BESA) first." A flow deleted since isn't shown there; the accept dialog says it has gone.
 3. **Accept** (DS `AcceptPendingAVModal` with `flow`): Multipart (Development's) and **Flow**. Flow opens on the initiator's choice, "Build and check (chosen by Marvin Ode)", or on Keep it in Development when they made none. The Admin keeps it, changes it or keeps the work local, then **Confirm**.
 4. **Accepted onto a flow**: "Added Value accepted. “VCP-1201” was accepted. After Development’s part it goes to Quality Assurance." The flow counts one more AV on it (the Flows page's "In use on N AVs").
    **Onto a flow that starts at another domain** (DS 4.0.0): "“VCP-1201” was accepted. It goes to Design (BESA) first, as “VCP-1215”." The System copies the AV to the Start domain, **Pending**, nobody assigned and no dates, as moving on does. The accepted AV is no step of the route: it **tracks the flow** (its journey has no "You're viewing this") and is **completed with it** (the board: "Complete the initiated AV"). With Multipart, each part is copied and tracks its own journey.
@@ -59,7 +59,7 @@ An AV accepted onto a flow, its journey on its page; or kept in its domain, as b
 ## Cases
 | Case | Shows |
 |---|---|
-| `propose` | The initiator chooses Build and check in the form and submits |
+| `propose` | The initiator chooses Build and check in her Draft's form and submits |
 | `accept` | The Admin accepts onto the initiator's flow; the journey starts |
 | `elsewhere` | The Admin accepts onto Design first, a Development flow that starts at Design (BESA): a Pending copy in Design, and Development's AV tracks the flow |
 | `flow-gone` | The initiator's flow was deleted: a warning, a blocked Confirm, another flow chosen |

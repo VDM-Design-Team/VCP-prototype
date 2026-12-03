@@ -69,6 +69,23 @@ function toRow(av: AddedValue, all: readonly AddedValue[] = []): AVTableRow {
     members: membersOf(av),
     lastUpdated: updatedLabel(av),
     multipart: multipartOf(av, all),
+    /* AV · 12 (DS 4.2.0): an AV on a flow says which, and which step it is. A flow under way at this AV's step that
+       it moved to the Backlog is paused there. */
+    flow:
+      av.journey && av.journey.viewed !== undefined
+        ? {
+            name: av.journey.flowName,
+            step: av.journey.viewed + 1,
+            of: av.journey.visits.length,
+            state: av.journey.completed
+              ? "completed"
+              : av.journey.stopped
+                ? "stopped"
+                : av.status === "Backlog" && av.journey.at === av.journey.viewed
+                  ? "paused"
+                  : undefined,
+          }
+        : undefined,
     /* DS 2.0.0's row flags (Figma's Rejected_AV_Indicator and Backlogged_AV_Indicator): the reason in the tooltip. Backlogged is
        grey, not Figma's green (decided 17 Nov 2026). The prototype has no BESA data, so no seal. */
     rejected:

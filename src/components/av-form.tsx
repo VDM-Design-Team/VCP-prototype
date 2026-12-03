@@ -302,7 +302,12 @@ function Form({ editing }: { editing?: AddedValue }) {
   /* V2 Flows (AV · 11, decided 2 Dec 2026): the initiator can choose a flow while the AV waits to be accepted; the
      Admin sees it in the accept dialog and decides. Only the AV's own domain's flows are offered. A part has no
      choice of its own: it goes through the flow its parent was accepted with. */
-  const canChooseFlow = !editing?.parent && (!editing || ["Draft", "Pending", "Backlog", "Rejected"].includes(editing.status));
+  /* AV · 12 (decided 3 Dec 2026): a flow can't be changed when editing. It is chosen while creating, a Draft
+     included; after Submit only the Admin's accept dialog changes it, and the card shows it read-only (DS 4.2.0
+     `locked`): proposed, or where the flow is now. */
+  const onFlow = editing?.journey;
+  const canChooseFlow = !onFlow && !editing?.parent && (!editing || editing.status === "Draft");
+  const lockedFlow = !onFlow && editing && editing.status !== "Draft" && editing.flowChoice;
   const { flows } = useSettings();
   const domainFlows = flowsOf(flows, domainName(avDomain));
   const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
@@ -706,6 +711,46 @@ function Form({ editing }: { editing?: AddedValue }) {
           ))}
           {/* AV · 11 (DS FlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
               to each domain at once; a flow sends this AV through domains in turn. */}
+          {lockedFlow && (
+            <div data-case-step="flow">
+              <FlowChoice
+                variant="card"
+                domain={domainName(avDomain)}
+                flows={domainFlows}
+                value={flow}
+                onChange={setFlow}
+                locked={{
+                  name: lockedFlow.name,
+                  steps: flows.find((f) => f.id === lockedFlow.flowId)?.steps ?? [],
+                  state: "proposed",
+                  proposedBy: lockedFlow.by,
+                }}
+              />
+            </div>
+          )}
+          {onFlow && (
+            <div data-case-step="flow">
+              <FlowChoice
+                variant="card"
+                domain={domainName(avDomain)}
+                flows={domainFlows}
+                value={flow}
+                onChange={setFlow}
+                locked={{
+                  name: onFlow.flowName,
+                  steps: onFlow.visits.map((v) => v.domain),
+                  at: onFlow.at,
+                  state: onFlow.completed
+                    ? "completed"
+                    : onFlow.stopped
+                      ? "stopped"
+                      : editing?.status === "Backlog" && onFlow.at === onFlow.viewed
+                        ? "paused"
+                        : "in-progress",
+                }}
+              />
+            </div>
+          )}
           {canChooseFlow && (
             <div data-case-step="flow">
               <FlowChoice

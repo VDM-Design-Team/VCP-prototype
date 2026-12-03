@@ -14,7 +14,7 @@ export const FLOWS: readonly FlowLibraryFlow[] = [
   { id: "flow-dev-qa", name: "Build and check", steps: ["Development", "Quality Assurance"], usedBy: 3 },
   { id: "flow-dev-design", name: "Design review", steps: ["Development", "Design (BESA)", "Development"] },
   { id: "flow-dev-design-first", name: "Design first", owner: "Development", steps: ["Design (BESA)", "Development"] },
-  { id: "flow-design-dev", name: "Build in Development", steps: ["Design (BESA)", "Development"], usedBy: 4 },
+  { id: "flow-design-dev", name: "Build in Development", steps: ["Design (BESA)", "Development"], usedBy: 4, skip: [undefined, ["For QA", "In QA"]] },
   { id: "flow-design-dev-qa", name: "Build and test", steps: ["Design (BESA)", "Development", "Quality Assurance"], usedBy: 1 },
   { id: "flow-content-design", name: "Visuals for an article", steps: ["Content", "Design (BESA)", "Content"] },
   { id: "flow-gov-partners", name: "Partner review", steps: ["Governance", "Partners", "Governance"], usedBy: 2 },

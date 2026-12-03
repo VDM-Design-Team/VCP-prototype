@@ -174,9 +174,11 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     role: "user",
     id: "av-11-flows.propose",
     start: "/added-values/vcp-1200/edit",
+    /* A flow is chosen while the AV is a Draft: once it is submitted, it can't be changed when editing (AV · 12). */
+    avs: [{ ...sample("vcp-1200"), status: "Draft", history: [{ actor: "Eve Kestrel", from: "Initial Creation", to: "Draft", when: "Yesterday" }] }],
     steps: [
       {
-        text: "Eve's Pending VCP-1200, open to edit. Under the description is the Flow card: it starts on Keep it in Development, so nothing is routed unless someone chooses to.",
+        text: "Eve's Draft VCP-1200, open to edit. Under the description is the Flow card: it starts on Keep it in Development, so nothing is routed unless someone chooses to.",
         target: "step:flow",
         path: EDIT,
       },
@@ -200,15 +202,15 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         "vcp-1200",
-        "Back on VCP-1200, still Pending: “Changes saved”. Under the details, the Flow card: “Proposed by Eve Kestrel”, Development's Admin decides when accepting it (the next case), and the route.",
+        "On VCP-1200, now Pending. Under the details, the Flow card: “Proposed by Eve Kestrel”, Development's Admin decides when accepting it (the next case), and the route. Edit it again and the Flow card is read-only: a flow can't be changed when editing (AV · 12).",
         "step:proposed-flow",
       ),
     ],
     name: "Choose a flow for your AV",
     demonstrates: "The initiator proposes one of the domain's flows in the AV form, before the AV is accepted.",
-    conditions: "Eve as a user, editing her Pending VCP-1200 (Development). Development has two flows.",
+    conditions: "Eve as a user, editing her Draft VCP-1200 (Development). Development has its flows.",
     simulated: "Saved in the prototype only.",
-    expected: "The Flow card with Build and check's route; after Submit, the AV still Pending, with the flow shown as proposed.",
+    expected: "The Flow card with Build and check's route; after Submit, the AV Pending, with the flow shown as proposed.",
     task: "When Development is done with your AV, Quality Assurance should check it. Set that up.",
   },
   {

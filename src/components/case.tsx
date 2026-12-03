@@ -254,7 +254,7 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
         /* Isolation: nothing carries over from what ran before, shell state included. */
         reset(found.case.avs);
         resetHolidays();
-        resetNotifications();
+        resetNotifications(found.case.notifications);
         resetBudgets();
         resetSettings();
         dismissAll();

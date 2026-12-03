@@ -1,5 +1,6 @@
 import type { Role } from "@/components/roles";
 import type { AddedValue } from "@/data/added-values";
+import type { AppNotification } from "@/data/notifications";
 
 /**
  * The Scenarios model (see "VCP Flows & Scenarios: how we manage them", written before the
@@ -133,6 +134,8 @@ export interface CaseDef<Setup = unknown> {
   setup: Setup;
   /** Sample AVs this case starts with changed (matched by id), or added (with an id from NEW_AV_IDS). */
   avs?: readonly AddedValue[];
+  /** Notifications this case starts with, above the samples: about its own AVs, which only it has. */
+  notifications?: readonly AppNotification[];
 }
 
 export interface ScenarioDef {
