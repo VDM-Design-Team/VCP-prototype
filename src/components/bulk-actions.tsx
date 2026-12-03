@@ -44,8 +44,8 @@ const stepLabel = (id: string) => STEPS.find((s) => s.id === id)?.label ?? id;
 /**
  * Figma's "Move to Status" list (Bulk_Actions_Dropdowns, 1707:169333), with
  * only the domain steps every selected AV's domain has (decided 9 Nov 2026).
- * Save as Draft and Submit are left out (decided). Handoff is for the AVs on their
- * domain's last step, as the AV page's own Handoff button is.
+ * Save as Draft and Submit are left out (decided). Handoff, like every other move here, can skip steps: an AV
+ * doesn't have to be on its domain's last step (Eve, 3 Dec 2026).
  */
 const statusItems = (domains: ReadonlySet<AddedValue["domain"]>): MenuItem[] => {
   const common = domains.size === 1 ? CHAINS[[...domains][0]] : [];
@@ -81,12 +81,9 @@ function refusal(av: AddedValue, op: Op): string | undefined {
   if (op.kind !== "status") return undefined;
   if (op.key.startsWith("pending/")) return av.status === "Pending" ? undefined : `It's ${stageLabel(av)}, not Pending.`;
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;
-  if (op.key === "handoff") {
-    const last = CHAINS[av.domain][CHAINS[av.domain].length - 1];
-    if (av.step !== last.id) return `It's ${stageLabel(av)}, not ${last.label}.`;
-    /* A flow's handoff moves the flow on to its next domain (AV · 11): that's the AV page's, one at a time. */
-    if (av.journey) return "It's on a flow: hand it off from its page, which moves the flow on.";
-  }
+  /* A flow's handoff moves the flow on to its next domain (AV · 11): that's the AV page's, one at a time. Still a
+     question for Ali (#72). */
+  if (op.key === "handoff" && av.journey) return "It's on a flow: hand it off from its page, which moves the flow on.";
   return undefined;
 }
 

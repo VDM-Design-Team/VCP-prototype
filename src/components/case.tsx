@@ -458,7 +458,11 @@ function findField(name: string, within?: HTMLElement | null): Field | null {
       ...root.querySelectorAll<HTMLElement>(
         'input:not([type="hidden"]), textarea, [role="textbox"][contenteditable], select, button[role="combobox"], button[aria-haspopup="listbox"]',
       ),
-    ].find((el) => !el.closest("[data-case-bar]") && fieldNames(el).some((n) => n.startsWith(name)));
+    ].find(
+      /* Not inside something `hidden`: a dialog that keeps its other pages mounted (DS BulkActionHandoffModal) has
+         a "Demo link 1" on each, and only the one showing is the step's. */
+      (el) => !el.closest("[data-case-bar]") && !el.closest("[hidden]") && fieldNames(el).some((n) => n.startsWith(name)),
+    );
     if (found) return found;
   }
   return null;

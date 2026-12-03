@@ -1,5 +1,4 @@
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
-import { ADDED_VALUES } from "@/data/added-values";
 
 /**
  * AV · 09 Bulk actions — the scenario doc is `scenarios/av-09-bulk-actions.md`, the
@@ -9,7 +8,7 @@ import { ADDED_VALUES } from "@/data/added-values";
  * can't are named, with why, in "Added Values Failed to Update". The dialogs
  * make the page inert, the walk's card included, so those steps are answered in
  * the dialog and Next is pressed after. Status › Handoff opens DS
- * BulkActionHandoffModal, one page per Added Value on its domain's last step.
+ * BulkActionHandoffModal, one page per Added Value, from whatever step it's on.
  */
 
 const list = (path: string, text: string, target = "step:av-list"): CaseStep => ({ text, target, path });
@@ -185,18 +184,17 @@ export const BULK_CASES: readonly CaseDef[] = [
     id: "av-09-bulk-actions.handoff",
     role: "admin",
     start: "/manage",
-    /* Two Development AVs at the last step to hand off: VCP-1205 is there, and VCP-1204 is moved on to it for this case. */
-    avs: [{ ...ADDED_VALUES.find((av) => av.id === "vcp-1204")!, step: "confirmed-prod" }],
     steps: [
-      tick("/manage", "Admin view, on Manage. Tick VCP-1203 (Accepted), VCP-1204 and VCP-1205 (both Confirmed prod, Development's last step), or press Next.", "VCP-1203", "VCP-1204", "VCP-1205"),
+      tick("/manage", "Admin view, on Manage. Tick VCP-1203 (Accepted), VCP-1204 (In QA) and VCP-1205 (Confirmed prod), or press Next. Handoff can skip steps: none of them has to be on the last one.", "VCP-1203", "VCP-1204", "VCP-1205"),
       press("/manage", "Open Status, or press Next.", "Status"),
-      press("/manage", "Choose Handoff, or press Next: it's for Added Values on their domain's last step.", "Handoff"),
+      press("/manage", "Choose Handoff, or press Next.", "Handoff"),
+      press(
+        "/manage",
+        "\"Handoff 3 Added Values\" (Figma's Bulk_Action_Handoff_Popup): one page each. Each needs a date (today) and something to review. VCP-1203's own file counts, so its page is complete. Go to the next one, or press Next.",
+        "Next Added Value",
+      ),
       {
-        ...press(
-          "/manage",
-          "\"Handoff 2 Added Values\" (Figma's Bulk_Action_Handoff_Popup): one page each, VCP-1203 left out. Each needs a date (today) and something to review. VCP-1204 has no files: type a demo link, or press Next.",
-          "Next Added Value",
-        ),
+        ...press("/manage", "VCP-1204 has no files: type a demo link, then go to the next one, or press Next.", "Next Added Value"),
         enter: { "Demo link 1": "https://staging.example.com/holiday-export" },
       },
       {
@@ -208,14 +206,14 @@ export const BULK_CASES: readonly CaseDef[] = [
         action: true,
         enter: { "Overdue Reason": "Dependencies" },
       },
-      list("/manage", "\"Handed off\": 2 Added Values are ready for review, both now in Review. \"Added Values Failed to Update\" names VCP-1203: it's Accepted, not Confirmed prod. Got it closes it."),
+      list("/manage", "\"Handed off\": 3 Added Values are ready for review, all three now in Review."),
     ],
     name: "Hand off several",
-    demonstrates: "Bulk Handoff (Figma Bulk_Action_Handoff_Popup): one page per Added Value, each with its own date, demo links or files, and a reason when late; the ones not on the last step are named after.",
-    conditions: "Eve (Admin of Development) on Manage. VCP-1204 is on Confirmed prod for this case.",
+    demonstrates: "Bulk Handoff (Figma Bulk_Action_Handoff_Popup): one page per Added Value, each with its own date, demo links or files, and a reason when late. Like the other moves, it can skip steps.",
+    conditions: "Eve (Admin of Development) on Manage. Three Development AVs on different steps: Accepted, In QA, Confirmed prod.",
     simulated: "Nothing is uploaded; Publish does nothing more than Handoff.",
-    expected: "VCP-1204 and VCP-1205 in Review with a toast; VCP-1203 named in the failure summary.",
-    task: "Hand off the two Added Values that are done in Development.",
+    expected: "VCP-1203, VCP-1204 and VCP-1205 in Review with a toast.",
+    task: "Hand off three Added Values, whatever step they're on.",
   },
 ];
 
