@@ -117,7 +117,9 @@ a catalogue entry.)
   `/scenarios#<case-id>`, which opens the list at that card (on its tab,
   filters cleared, marked, focus on Start) without starting it.
   `/scenarios#AV-09.handoff` works too. A link to a case that isn't there (a
-  cut one) says so.
+  cut one) says so. The mark is only a pointer: a click anywhere else puts it
+  down and drops the `#`. Scrolled away from the card, a DS toast keeps the
+  case's title and **Start** at hand; its ✕ puts the mark down too.
 - `/scenarios/<scenario-id>/<case>` is a case's shareable link. Opening it
   resets the sample data, the role and the rail, then opens its screen.
   `?view=participant` hides the reviewer controls for a usability session.
