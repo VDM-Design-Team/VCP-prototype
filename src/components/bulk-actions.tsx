@@ -5,7 +5,7 @@ import {
   type AVType,
   type AVUrgency,
   type BulkAction,
-  BulkActionBar,
+  type BulkActionBarProps,
   BulkActionConfirmModal,
   BulkActionFailedModal,
   type BulkActionFailure,
@@ -24,8 +24,8 @@ import { TODAY } from "@/data/gantt";
 import { CHAINS, CYCLE_OPTIONS, stageLabel, type AddedValue } from "@/data/added-values";
 
 /**
- * AV · 09 Bulk actions: the bar under a list's selected rows (DS #279's
- * `BulkActionBar`), the confirmation each choice opens
+ * AV · 09 Bulk actions: what the bar over a list's selected rows offers (DS #279's
+ * `BulkActionBar`, drawn by `AVListPage`), the confirmation each choice opens
  * (`BulkActionConfirmModal`, `ConfirmDeleteAVModal`), and, when some of the
  * selection can't take the change, `BulkActionFailedModal` naming them and why.
  * Every choice only asks; Confirm makes the change. Handoff isn't offered: it
@@ -91,7 +91,11 @@ const describe = (op: Op): { property: string; value: string } => {
   return { property: "Status", value: map[op.key] ?? stepLabel(op.key) };
 };
 
-export function BulkActions({
+/**
+ * The bar's props for DS `AVListPage`'s `bulk` (the pattern draws the bar, stuck to the bottom of the table and
+ * centred over it), and the dialogs each choice opens, for the page to render beside the pattern.
+ */
+export function useBulkActions({
   selected,
   onClear,
   returnFocusRef,
@@ -100,7 +104,7 @@ export function BulkActions({
   onClear: () => void;
   /** Where focus goes when the selection empties and the bar goes with it: the list's select-all checkbox. */
   returnFocusRef?: React.RefObject<HTMLElement | null>;
-}) {
+}): { bar: BulkActionBarProps; dialogs: React.ReactNode } {
   const { moveTo, update, remove } = useAddedValues();
   const { toast } = useToast();
   const [op, setOp] = React.useState<Op | null>(null);
@@ -202,41 +206,36 @@ export function BulkActions({
     return <BulkActionConfirmModal {...base} action="status" value={describe(op).value} onConfirm={() => run((av) => moveTo(av.id, key === "in-progress" ? "In Progress" : key))} />;
   })();
 
-  return (
-    <>
-      {/* Stuck to the bottom of the table, centred over it, as Figma draws it;
-          raised clear of the prototype's own View as switch. The bar stays mounted
-          with nothing selected (it draws nothing at 0): that is how it sees the
-          selection empty and hands focus to `returnFocusRef`. */}
-      <div
-        data-case-step={selected.length > 0 ? "bulk-bar" : undefined}
-        className={selected.length > 0 ? "sticky bottom-20 z-10 flex justify-center" : "hidden"}
-      >
-        <BulkActionBar
-          count={selected.length}
-          onClear={onClear}
-          actions={actions}
-          onDelete={() => setOp({ kind: "delete" })}
-          returnFocusRef={returnFocusRef}
+  return {
+    bar: {
+      count: selected.length,
+      onClear,
+      actions,
+      onDelete: () => setOp({ kind: "delete" }),
+      returnFocusRef,
+      /* The pattern sticks the bar 24 above the window's bottom; lifted 56 more, clear of the prototype's own View as. */
+      className: "mb-14",
+    },
+    dialogs: (
+      <>
+        {confirm}
+        <ConfirmDeleteAVModal
+          open={op?.kind === "delete"}
+          onClose={close}
+          avTitles={selected.map((av) => `${av.ref} ${av.title}`)}
+          onConfirm={() => run((av) => remove(av.id))}
         />
-      </div>
-      {confirm}
-      <ConfirmDeleteAVModal
-        open={op?.kind === "delete"}
-        onClose={close}
-        avTitles={selected.map((av) => `${av.ref} ${av.title}`)}
-        onConfirm={() => run((av) => remove(av.id))}
-      />
-      {failed && (
-        <BulkActionFailedModal
-          open
-          onClose={() => setFailed(null)}
-          total={failed.total}
-          property={failed.property}
-          value={failed.value}
-          failures={failed.failures}
-        />
-      )}
-    </>
-  );
+        {failed && (
+          <BulkActionFailedModal
+            open
+            onClose={() => setFailed(null)}
+            total={failed.total}
+            property={failed.property}
+            value={failed.value}
+            failures={failed.failures}
+          />
+        )}
+      </>
+    ),
+  };
 }

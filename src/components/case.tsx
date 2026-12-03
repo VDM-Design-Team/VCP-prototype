@@ -416,7 +416,8 @@ function findTarget(target: string): HTMLElement | null {
     return null;
   }
   if (kind === "group")
-    return [...document.querySelectorAll<HTMLElement>('[role="group"]')].find((g) => nameOf(g).startsWith(value)) ?? null;
+    /* A toolbar too: DS AVListPage's bulk bar is the toolbar "Bulk actions". */
+    return [...document.querySelectorAll<HTMLElement>('[role="group"], [role="toolbar"]')].find((g) => nameOf(g).startsWith(value)) ?? null;
   if (kind === "field") return findField(value);
   if (kind === "link")
     return [...document.querySelectorAll<HTMLElement>("a")].find((a) => outsideBar(a) && a.getAttribute("href") === value) ?? null;

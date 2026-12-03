@@ -3,17 +3,16 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  AVTable,
+  AVListPage,
   EmptyState,
-  FilterBar,
   Icon,
-  PageTitle,
   PENDING_REJECTION_REASONS,
   type AVTableRow,
   type DataTableSort,
+  type FilterBarProps,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "./screen";
-import { BulkActions } from "./bulk-actions";
+import { useBulkActions } from "./bulk-actions";
 import { useAddedValues } from "./av-store";
 import { PEOPLE, TODAY } from "@/data/gantt";
 import { isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
@@ -200,12 +199,10 @@ export function AVListScreen({
   const people = (pick: (av: AddedValue) => string[]) =>
     [...new Set(mine.flatMap(pick))].sort().map((name) => ({ value: name, label: name }));
 
-  const filterBar = (
-    <FilterBar
-      search={search}
-      onSearchChange={filter(setSearch)}
-      {...(!omit.includes("status") && { status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) } })}
-      {...{
+  const filters: FilterBarProps = {
+    search,
+    onSearchChange: filter(setSearch),
+    ...(!omit.includes("status") && { status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) } }),
         priority: {
           options: [{ value: ALL, label: "All priorities" }, ...["Urgent", "High", "Normal", "Low"].map((u) => ({ value: u, label: u }))],
           value: priority,
@@ -230,8 +227,7 @@ export function AVListScreen({
             ? []
             : [{ label: "Initiator", placeholder: "Select User", options: people((av) => av.initiators), value: initiator, onChange: filter(setInitiator) }]),
         ],
-      }}
-      onReset={() => {
+    onReset: () => {
         setSearch("");
         setStatuses([]);
         setPriority("");
@@ -240,29 +236,36 @@ export function AVListScreen({
         setAssignee("");
         setInitiator("");
         setPage(1);
-      }}
-      resetLabel="Reset Filters"
-    />
-  );
+    },
+    resetLabel: "Reset Filters",
+  };
+  const { bar, dialogs } = useBulkActions({
+    selected: avs.filter((av) => selected.includes(av.id)),
+    onClear: () => setSelected([]),
+    returnFocusRef: afterBulk,
+  });
   return (
-    <Screen active={active} header={<PageTitle title={title} />}>
-      <div className="flex flex-col gap-6 py-6">
-        {/* Where a guided case's step points: see src/scenarios/types.ts. */}
+    <Screen
+      active={active}
+      /* DS AVListPage is the whole page, title first, and brings its own 32 at the sides: it goes where the shell takes
+         the title band, as the Accounts page does. Its filters are in the table's card. */
+      header={
+        /* Where a guided case's step points: see src/scenarios/types.ts. */
         <div ref={listRef} data-case-step="av-list">
-          <AVTable
-            rows={rows}
-            sort={sort}
-            onSortChange={setSort}
-            onOpen={(row) => router.push(`/added-values/${row.id}`)}
-            onOpenParent={(row) => {
-              const parent = avs.find((x) => x.id === avs.find((a) => a.id === row.id)?.parent);
-              if (parent) router.push(`/added-values/${parent.id}`);
-            }}
-            caption={title}
-            {...(bulk ? { selectable: true, selected, onSelectedChange: setSelected } : {})}
-            {...{
-              /* Every list draws its filters in the table's card, as Manage does (Figma 940:167946). */
-              filters: filterBar,
+          <AVListPage
+            title={title}
+            filters={filters}
+            table={{
+              rows,
+              sort,
+              onSortChange: setSort,
+              onOpen: (row) => router.push(`/added-values/${row.id}`),
+              onOpenParent: (row) => {
+                const parent = avs.find((x) => x.id === avs.find((a) => a.id === row.id)?.parent);
+                if (parent) router.push(`/added-values/${parent.id}`);
+              },
+              caption: title,
+              ...(bulk ? { selectable: true, selected, onSelectedChange: setSelected } : {}),
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -273,21 +276,23 @@ export function AVListScreen({
                 setPageSize(size);
                 setPage(1);
               },
+              empty: (
+                <EmptyState
+                  headingLevel={2}
+                  icon={<Icon name={filtered ? "magnifying-glass" : "file"} size="lg" />}
+                  title={filtered ? "No Added Values match these filters" : empty.title}
+                  description={filtered ? "Try another search, or reset the filters." : empty.description}
+                  action={filtered ? undefined : emptyAction}
+                />
+              ),
             }}
-            empty={
-              <EmptyState
-                headingLevel={2}
-                icon={<Icon name={filtered ? "magnifying-glass" : "file"} size="lg" />}
-                title={filtered ? "No Added Values match these filters" : empty.title}
-                description={filtered ? "Try another search, or reset the filters." : empty.description}
-                action={filtered ? undefined : emptyAction}
-              />
-            }
+            {...(bulk ? { bulk: bar } : {})}
           />
         </div>
-        {/* Mounted while the list is, so its failure summary outlives the cleared selection. */}
-        {bulk && <BulkActions selected={avs.filter((av) => selected.includes(av.id))} onClear={() => setSelected([])} returnFocusRef={afterBulk} />}
-      </div>
+      }
+    >
+      {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
+      {bulk && dialogs}
     </Screen>
   );
 }
