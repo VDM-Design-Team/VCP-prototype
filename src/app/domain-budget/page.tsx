@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import {
+  ConfirmModal,
   DomainBudgetEditPage,
-  Modal,
   changesSaved,
+  confirmations,
   useToast,
   type BudgetRow,
   type Quarter,
@@ -20,7 +21,8 @@ import { BUDGET_DOMAINS, CURRENT, YEARS, consumedFor, quarterKey, type DomainBud
    13 Nov 2026, over Figma's own row above the table), the allocation and a note per domain, and one Save
    Changes. The pattern holds no data; this page saves (DS 2.0.0's changesSaved recipe, "Changes saved"). Any quarter, past ones included, can
    be edited; whole points only (decided 10 Nov 2026). With unsaved edits, switching quarter or leaving asks
-   first, with the AV edit page's dialog (decided); closing the tab, the browser's own prompt (the pattern's
+   first, with the system's leave question (DS ConfirmModal with confirmations.leavePage(), the same on every page,
+   decided 25 Nov 2026); closing the tab, the browser's own prompt (the pattern's
    `dirty`). */
 export default function DomainBudgetScreen() {
   const { avs } = useAddedValues();
@@ -35,7 +37,7 @@ export default function DomainBudgetScreen() {
   const saved = budgets[key] ?? {};
   const shown = drafts[key] ?? saved;
   const dirty = !!drafts[key];
-  /* Where to go once "Leave" is pressed: another quarter, or another page. */
+  /* Where to go once Confirm is pressed: another quarter, or another page. */
   const [leaving, setLeaving] = React.useState<(() => void) | null>(null);
   const ask = (go: () => void) => (dirty ? (setLeaving(() => go), true) : false);
   const { setLeaveGuard } = useShellState();
@@ -107,29 +109,17 @@ export default function DomainBudgetScreen() {
         />
       }
     >
-      <Modal
+      <ConfirmModal
         open={!!leaving}
         onClose={() => setLeaving(null)}
-        title="Leave without saving?"
-        tone="critical"
-        size="sm"
-        actions={{
-          cancelLabel: "Keep editing",
-          confirm: {
-            label: "Leave",
-            onClick: () => {
-              const go = leaving;
-              setDrafts({});
-              setLeaving(null);
-              go?.();
-            },
-          },
+        onConfirm={() => {
+          const go = leaving;
+          setDrafts({});
+          setLeaving(null);
+          go?.();
         }}
-      >
-        <p className="text-body-md-regular text-text-secondary">
-          Your changes to Q{quarter} {year}&apos;s budgets aren&apos;t saved. If you leave now, they&apos;re lost.
-        </p>
-      </Modal>
+        {...confirmations.leavePage()}
+      />
     </Screen>
   );
 }
