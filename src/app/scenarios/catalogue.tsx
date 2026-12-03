@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  Banner,
   Button,
   CopyText,
   EmptyState,
@@ -45,9 +46,19 @@ const STAGES: readonly { key: CaseStage; label: string }[] = [
 ];
 const stageOf = (c: CaseDef): CaseStage => c.stage ?? "live";
 const STAGE_OF_CASE = new Map(built.flatMap((s) => s.cases.map((c) => [c.id, stageOf(c)] as const)));
-/* A card's short reference, to say or search for: "AV-09.handoff". Its link (`/scenarios#<case id>`) opens the list
-   at the card. */
-const refOf = (scenario: ScenarioDef, c: CaseDef) => `${scenario.area}-${scenario.number}.${c.id.slice(scenario.id.length + 1)}`;
+/* A card's short reference, to say, search for or link to: "AV-09.handoff". Read off the case's id
+   ("av-09-bulk-actions.handoff"), which never changes and is never reused, so the reference doesn't either, even if
+   the scenario is renumbered or renamed. */
+const refOf = (id: string) => {
+  const parts = /^([a-z]+)-(\d+)-[^.]*\.(.+)$/.exec(id);
+  if (!parts) return id;
+  const [, area, number, key] = parts;
+  return `${area.length <= 2 ? area.toUpperCase() : area[0].toUpperCase() + area.slice(1)}-${number}.${key}`;
+};
+/* A card's address names it by its id (`/scenarios#<case id>`, what its copy gives) or its reference, in any case
+   (`/scenarios#AV-09.handoff`). */
+const ID_OF_REF = new Map(built.flatMap((s) => s.cases.map((c) => [refOf(c.id).toLowerCase(), c.id] as const)));
+const caseNamed = (name: string) => (STAGE_OF_CASE.has(name) ? name : ID_OF_REF.get(name.toLowerCase()));
 /* What the search reads: what the card and its scenario heading show (title, description, scenario, tags, reference),
    and the case's id, so a pasted link's end finds it too. */
 const searchText = (scenario: ScenarioDef, c: CaseDef) =>
@@ -57,7 +68,7 @@ const searchText = (scenario: ScenarioDef, c: CaseDef) =>
     `${scenario.area} ${scenario.number} ${scenario.name}`,
     ...rolesOf(c).map(roleLabel),
     startPageOf(c),
-    refOf(scenario, c),
+    refOf(c.id),
     c.id,
   ]
     .join(" ")
@@ -105,7 +116,8 @@ export function Catalogue() {
   const [followed, setFollowed] = React.useState("");
   if (hash !== followed) {
     setFollowed(hash);
-    const to = STAGE_OF_CASE.get(hash);
+    const named = caseNamed(hash);
+    const to = named && STAGE_OF_CASE.get(named);
     if (to) {
       setStage(to);
       setQuery("");
@@ -113,7 +125,11 @@ export function Catalogue() {
       setPage("");
     }
   }
-  const linked = STAGE_OF_CASE.has(hash) ? hash : undefined;
+  const linked = caseNamed(hash);
+  /* An address naming a case the list doesn't have (case addresses always have a "."): a cut case, or a mistyped
+     link. Said, rather than opening at the top as if it had worked. */
+  const [dismissed, setDismissed] = React.useState("");
+  const missing = !linked && hash.includes(".") && dismissed !== hash ? hash : undefined;
   /* Once the card is on the page. */
   React.useEffect(() => {
     const card = linked && document.getElementById(linked);
@@ -296,6 +312,17 @@ export function Catalogue() {
             <strong className="font-semibold text-text-primary">As participant</strong>: the task only, for usability tests.
           </p>
         </header>
+        {missing && (
+          <Banner
+            tone="warning"
+            title="That case isn't in the list"
+            onDismiss={() => setDismissed(missing)}
+            dismissLabel="Dismiss"
+          >
+            No case here is called “{missing}”. It may have been cut (its id is never reused), or the link is
+            mistyped. Search for it, or pick another.
+          </Banner>
+        )}
         <Tabs idPrefix="stage" aria-label="Stage" value={stage} onChange={(key) => setStage(key as CaseStage)} tabs={[...STAGES]} />
         {STAGES.map(({ key }) => (
           <div
@@ -403,7 +430,7 @@ function CaseCard({
       <div className="flex flex-col gap-1">
         {/* Its reference; a click copies the card's link, which opens this list at this card. */}
         <CopyText text={`${origin}/scenarios#${caseDef.id}`} copiedLabel="Link copied" className="self-start">
-          {refOf(scenario, caseDef)}
+          {refOf(caseDef.id)}
         </CopyText>
         <h3 id={headingId} className="text-body-md-semibold text-text-primary">
           {caseDef.name}

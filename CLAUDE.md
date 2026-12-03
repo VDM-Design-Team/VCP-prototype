@@ -112,9 +112,12 @@ a catalogue entry.)
   **Proposed**: a new design and its cases, shared to be approved. A case
   says `stage: "proposed"` until its design is in the live product, then
   the line goes and it's Live (the default).
-- Each card shows its reference (`AV-09.handoff`, searchable); a click copies
-  the card's link, `/scenarios#<case-id>`, which opens the list at that card
-  (on its tab, filters cleared, marked, focus on Start) without starting it.
+- Each card shows its reference (`AV-09.handoff`, read off the case id, so it
+  never changes; searchable); a click copies the card's link,
+  `/scenarios#<case-id>`, which opens the list at that card (on its tab,
+  filters cleared, marked, focus on Start) without starting it.
+  `/scenarios#AV-09.handoff` works too. A link to a case that isn't there (a
+  cut one) says so.
 - `/scenarios/<scenario-id>/<case>` is a case's shareable link. Opening it
   resets the sample data, the role and the rail, then opens its screen.
   `?view=participant` hides the reviewer controls for a usability session.
