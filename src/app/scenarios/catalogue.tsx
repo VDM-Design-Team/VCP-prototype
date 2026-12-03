@@ -17,6 +17,7 @@ import {
   tabId,
   tabPanelId,
   type TagProps,
+  useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { useCase } from "@/components/case";
 import { ROLES, type Role } from "@/components/roles";
@@ -81,6 +82,16 @@ const onHashChange = (then: () => void) => {
   return () => window.removeEventListener("hashchange", then);
 };
 const noChange = () => () => {};
+/* Drops the card's # from the address (without a new history entry), and tells the list, which listens for it. */
+const unlink = () => {
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+};
+/* A case's start: `/scenarios/<scenario-id>/<case>`. */
+const startOf = (id: string) => {
+  const scenario = built.find((s) => s.cases.some((c) => c.id === id))!;
+  return { scenario, caseDef: scenario.cases.find((c) => c.id === id)!, href: `/scenarios/${scenario.id}/${id.slice(scenario.id.length + 1)}` };
+};
 
 export function Catalogue() {
   const router = useRouter();
@@ -137,6 +148,56 @@ export function Catalogue() {
     card.scrollIntoView({ block: "center" });
     card.querySelector<HTMLElement>("[data-start]")?.focus({ preventScroll: true });
   }, [linked]);
+  /* The mark is only a pointer: a click anywhere but the card (or the toast below) puts it down, and the # goes with
+     it, so the address is the list's again. */
+  React.useEffect(() => {
+    if (!linked) return;
+    const onDown = (e: PointerEvent) => {
+      const at = e.target as Element;
+      if (at.closest(`[id="${CSS.escape(linked)}"]`) || at.closest("[data-tone]")) return;
+      unlink();
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [linked]);
+  /* Scrolled away from the linked card, the case is still a press away: a DS toast with its title and Start (an action
+     keeps it up). Its ✕ puts the mark down too; once the link is gone (a click elsewhere, another link), so is it. */
+  const { toast, dismiss, toasts } = useToast();
+  const reminder = React.useRef<{ id: string; for: string; starting?: boolean }>(undefined);
+  React.useEffect(() => {
+    const card = linked && document.getElementById(linked);
+    if (!linked || !card) return;
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting || reminder.current?.for === linked) return;
+      const { caseDef, href } = startOf(linked);
+      const id = toast({
+        title: caseDef.name,
+        description: refOf(linked),
+        actionLabel: "Start",
+        onAction: () => {
+          if (reminder.current) reminder.current.starting = true;
+          router.push(href);
+        },
+        dismissLabel: `Dismiss: ${caseDef.name}`,
+      });
+      reminder.current = { id, for: linked };
+    });
+    seen.observe(card);
+    return () => seen.disconnect();
+  }, [linked, toast, router]);
+  React.useEffect(() => {
+    const up = reminder.current;
+    if (!up) return;
+    if (up.for !== linked) {
+      /* The link changed or went: its reminder goes too. */
+      dismiss(up.id);
+      reminder.current = undefined;
+    } else if (!toasts.some((t) => t.id === up.id)) {
+      /* Its ✕: done with the link. (Start leaves the page; nothing to put down.) */
+      reminder.current = undefined;
+      if (!up.starting) unlink();
+    }
+  }, [linked, toasts, dismiss]);
   /* A card's link is this site's address, read once the page is in the browser (there's none while building). */
   const origin = React.useSyncExternalStore(noChange, () => window.location.origin, () => "");
   const clearFilters = () => {
