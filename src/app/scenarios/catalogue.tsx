@@ -87,6 +87,9 @@ const unlink = () => {
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 };
+/* The linked-case toast that's up, and for which card. Outside the component, so it outlives a remount (the
+   development build mounts twice) and the toast is never raised twice for one link. */
+const reminder: { current?: { id: string; for: string; shown?: boolean; starting?: boolean } } = {};
 /* A case's start: `/scenarios/<scenario-id>/<case>`. */
 const startOf = (id: string) => {
   const scenario = built.find((s) => s.cases.some((c) => c.id === id))!;
@@ -164,7 +167,6 @@ export function Catalogue() {
      press away wherever the list is scrolled (an action keeps it up). Its ✕ puts the mark down too; once the link is
      gone (a click elsewhere, another link), so is it. */
   const { toast, dismiss, toasts } = useToast();
-  const reminder = React.useRef<{ id: string; for: string; shown?: boolean; starting?: boolean }>(undefined);
   React.useEffect(() => {
     if (!linked || reminder.current?.for === linked) return;
     if (backFromCase.id === linked) {
