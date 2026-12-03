@@ -7,8 +7,8 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * confirmation, and Confirm changes every AV that can take it. The ones that
  * can't are named, with why, in "Added Values Failed to Update". The dialogs
  * make the page inert, the walk's card included, so those steps are answered in
- * the dialog and Next is pressed after. Bulk Handoff waits for the shared
- * handoff form (decided 9 Nov 2026).
+ * the dialog and Next is pressed after. Status › Handoff opens DS
+ * BulkActionHandoffModal, one page per Added Value, from whatever step it's on.
  */
 
 const list = (path: string, text: string, target = "step:av-list"): CaseStep => ({ text, target, path });
@@ -178,6 +178,42 @@ export const BULK_CASES: readonly CaseDef[] = [
     simulated: "Deleting always succeeds (Figma draws no rule for who may).",
     expected: "The delete confirmation with both titles, then both gone and a toast.",
     task: "Clear two of your assigned Added Values off the list.",
+  },
+  {
+    ...base,
+    id: "av-09-bulk-actions.handoff",
+    role: "admin",
+    start: "/manage",
+    steps: [
+      tick("/manage", "Admin view, on Manage. Tick VCP-1203 (Accepted), VCP-1204 (In QA) and VCP-1205 (Confirmed prod), or press Next. Handoff can skip steps: none of them has to be on the last one.", "VCP-1203", "VCP-1204", "VCP-1205"),
+      press("/manage", "Open Status, or press Next.", "Status"),
+      press("/manage", "Choose Handoff, or press Next.", "Handoff"),
+      press(
+        "/manage",
+        "\"Handoff 3 Added Values\" (Figma's Bulk_Action_Handoff_Popup): one page each. Each needs a date (today) and something to review. VCP-1203's own file counts, so its page is complete. Go to the next one, or press Next.",
+        "Next Added Value",
+      ),
+      {
+        ...press("/manage", "VCP-1204 has no files: type a demo link, then go to the next one, or press Next.", "Next Added Value"),
+        enter: { "Demo link 1": "https://staging.example.com/holiday-export" },
+      },
+      {
+        ...list(
+          "/manage",
+          "VCP-1205 is late: the banner, and an Overdue Reason to pick. Its own file is what there is to review. Pick a reason, then Handoff (Development also has Publish), or press Next.",
+          "button:Handoff",
+        ),
+        action: true,
+        enter: { "Overdue Reason": "Dependencies" },
+      },
+      list("/manage", "\"Added Values updated\": Status changed to Review for 3 Added Values, all three now in Review."),
+    ],
+    name: "Hand off several",
+    demonstrates: "Bulk Handoff (Figma Bulk_Action_Handoff_Popup): one page per Added Value, each with its own date, demo links or files, and a reason when late. Like the other moves, it can skip steps.",
+    conditions: "Eve (Admin of Development) on Manage. Three Development AVs on different steps: Accepted, In QA, Confirmed prod.",
+    simulated: "Nothing is uploaded; Publish does nothing more than Handoff.",
+    expected: "VCP-1203, VCP-1204 and VCP-1205 in Review with a toast.",
+    task: "Hand off three Added Values, whatever step they're on.",
   },
 ];
 
