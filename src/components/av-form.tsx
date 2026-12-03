@@ -723,7 +723,8 @@ function Form({ editing }: { editing?: AddedValue }) {
                   name: lockedFlow.name,
                   steps: flows.find((f) => f.id === lockedFlow.flowId)?.steps ?? [],
                   state: "proposed",
-                  proposedBy: lockedFlow.by,
+                  /* The AV's own step is selected, at its status: Pending, or Backlog/Rejected before acceptance. */
+                  status: editing?.status,
                 }}
               />
             </div>
@@ -740,6 +741,8 @@ function Form({ editing }: { editing?: AddedValue }) {
                   name: onFlow.flowName,
                   steps: onFlow.visits.map((v) => v.domain),
                   at: onFlow.at,
+                  /* The selected step's status: this AV's own when the flow is at it, else that step's AV's. */
+                  status: onFlow.completed ? "Completed" : onFlow.at === undefined ? undefined : onFlow.at === onFlow.viewed ? editing?.status : onFlow.visits[onFlow.at]?.status,
                   state: onFlow.completed
                     ? "completed"
                     : onFlow.stopped
