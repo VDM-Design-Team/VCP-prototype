@@ -9,8 +9,6 @@ import {
   confirmations,
   ConfirmModal,
   type DeliverableFile,
-  type DeliverableLinkItem,
-  DeliverablesCard,
   DescriptionCard,
   DescriptionCardTitle,
   DescriptionSection,
@@ -33,7 +31,6 @@ import {
   type ToastOptions,
   unavailableAssignee,
   undoDeletion,
-  useAttachmentFiles,
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
@@ -203,11 +200,6 @@ const initiatorsOf = (d: SubmitDraft) => {
   return names.length ? names : [VIEWER.name];
 };
 
-type Link = { id: string; title: string; url: string; domain: "design" | "development" };
-type LinkSection = "links" | "video";
-const asLinks = (list: readonly DeliverableLinkItem[] = []): Link[] =>
-  list.map((l) => ({ ...l, domain: (l.domain ?? "development") as Link["domain"] }));
-
 /** A free id for each of `count` new items, after the ones `taken`: one counted from a list's length can repeat one after a
     removal, and removing either would then remove both. */
 function freeIds(taken: readonly { id: string }[], prefix: string, count: number) {
@@ -283,12 +275,6 @@ function Form({ editing }: { editing?: AddedValue }) {
      its field is fixed. Which one was pressed last decides which checks show. */
   const [attempted, setAttempted] = React.useState<"submit" | "draft">();
   /* Deliverables: Links, and Development's Video Links, each kept in its own list. */
-  const [links, setLinks] = React.useState<Link[]>(() => asLinks(editing?.links));
-  const [videoLinks, setVideoLinks] = React.useState<Link[]>(() => asLinks(editing?.videoLinks));
-  const setSection = (section: LinkSection) => (section === "video" ? setVideoLinks : setLinks);
-  /* Attachments: the AV's own files (a ✕ takes one off when the form is saved), and the ones picked here. */
-  const [attached, setAttached] = React.useState<DeliverableFile[]>(() => [...(editing?.files ?? [])]);
-  const picked = useAttachmentFiles();
   /* Each part's attached files (Figma's "Attached", "Editing Existing AV" 1026:166675): its paperclip opens the DS
      AttachmentsModal, whose Upload (or Save) changes them here, and saving the form keeps them. */
   const [describedFiles, setDescribedFiles] = React.useState<DescriptionFiles>(() => ({ ...editing?.descriptionFiles }));
@@ -439,18 +425,7 @@ function Form({ editing }: { editing?: AddedValue }) {
     return false;
   };
 
-  /* The prototype's upload: each picked file is kept for the session under an address of its own (the
-     picker's goes when the form closes), so the AV's page can still show and open it. */
-  const uploaded = (): DeliverableFile[] => {
-    const ids = freeIds(attached, "f", picked.files.length);
-    return picked.files.map((file, i) => {
-      const kind = fileKind(file);
-      const src = URL.createObjectURL(file);
-      return { id: ids[i], name: file.name, kind, src, thumb: kind === "image" ? src : undefined };
-    });
-  };
-
-  /** What the form holds, as the AV's fields. Call it once per save: it uploads the picked files. */
+  /** What the form holds, as the AV's fields. */
   const content = () => ({
     /* Submit needs a title; a draft saved without one gets "Draft - <date and time>". */
     title: draft.title.trim() || untitledDraft(),
@@ -470,9 +445,11 @@ function Form({ editing }: { editing?: AddedValue }) {
     solutions: draft.solutions.filter((s) => !blank(s)),
     deliverables: draft.deliverables.filter((s) => !blank(s)),
     desiredOutcome: draft.desiredOutcome.trim(),
-    links: links.map((l) => ({ ...l })),
-    videoLinks: videoLinks.map((l) => ({ ...l })),
-    files: [...attached, ...uploaded()],
+    /* No Deliverables card on an edit page (Figma's edit frames, AVPage's edit mode): its links and files are the work
+       handed over, added from the AV's page, so the form keeps what the AV has. */
+    links: (editing?.links ?? []).map((l) => ({ ...l })),
+    videoLinks: editing?.videoLinks?.map((l) => ({ ...l })),
+    files: [...(editing?.files ?? [])],
     descriptionFiles: describedFiles,
     /* AV · 11: the flow chosen here, kept as a proposal for the Admin. Whoever chose it first stays its chooser. A
        draft saved on "Send it through a flow" with none picked keeps none. */
@@ -589,11 +566,7 @@ function Form({ editing }: { editing?: AddedValue }) {
   /** Edits not saved yet: what the back arrow asks about. */
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(initial) ||
-    JSON.stringify(links) !== JSON.stringify(asLinks(editing?.links)) ||
-    JSON.stringify(videoLinks) !== JSON.stringify(asLinks(editing?.videoLinks)) ||
-    attached.length !== (editing?.files.length ?? 0) ||
     JSON.stringify(describedFiles) !== JSON.stringify({ ...editing?.descriptionFiles }) ||
-    picked.files.length > 0 ||
     initiate.length > 0 ||
     JSON.stringify(flow) !== JSON.stringify(initialFlow);
   /* AV · 04, decided 9 Nov 2026: leaving with unsaved changes asks first, now however you leave (the back
@@ -782,29 +755,6 @@ function Form({ editing }: { editing?: AddedValue }) {
               readOnly={editing?.parent ? ["projects", "category", "type", "urgency"] : undefined}
             />
           </div>
-          <DeliverablesCard
-            domain={avDomain}
-            mode="edit"
-            /* DS 2.0.0: removing a link or a file asks first. */
-            confirmRemove
-            links={links}
-            videoLinks={videoLinks}
-            onAddLinks={(section, added) =>
-              setSection(section)((list) => {
-                const ids = freeIds(list, section === "video" ? "video" : "link", added.length);
-                return [...list, ...added.map((l, i) => ({ ...l, id: ids[i], domain: avDomain }))];
-              })
-            }
-            onEditLink={(section, id, edited) =>
-              setSection(section)((list) => list.map((l) => (l.id === id ? { ...l, title: edited.title, url: edited.url } : l)))
-            }
-            onRemoveLink={(section, id) => setSection(section)((list) => list.filter((l) => l.id !== id))}
-            files={[...attached, ...picked.items]}
-            onFiles={picked.add}
-            onRemoveFile={(id) =>
-              attached.some((f) => f.id === id) ? setAttached((list) => list.filter((f) => f.id !== id)) : picked.remove(id)
-            }
-          />
           <div data-case-step="actions" className="flex justify-end gap-3">
             {/* AV · 02: Discard, in red text (DS critical-tertiary), while the AV is a Draft or Pending. */}
             {canDiscard && (
