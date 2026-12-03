@@ -164,7 +164,7 @@ export function Catalogue() {
      press away wherever the list is scrolled (an action keeps it up). Its ✕ puts the mark down too; once the link is
      gone (a click elsewhere, another link), so is it. */
   const { toast, dismiss, toasts } = useToast();
-  const reminder = React.useRef<{ id: string; for: string; starting?: boolean }>(undefined);
+  const reminder = React.useRef<{ id: string; for: string; shown?: boolean; starting?: boolean }>(undefined);
   React.useEffect(() => {
     if (!linked || reminder.current?.for === linked) return;
     if (backFromCase.id === linked) {
@@ -193,7 +193,9 @@ export function Catalogue() {
       /* The link changed or went: its reminder goes too. */
       if (up.id) dismiss(up.id);
       reminder.current = undefined;
-    } else if (up.id && !toasts.some((t) => t.id === up.id)) {
+    } else if (up.id && toasts.some((t) => t.id === up.id)) {
+      up.shown = true;
+    } else if (up.id && up.shown) {
       /* Its ✕: done with the link. (Start leaves the page; nothing to put down.) */
       reminder.current = undefined;
       if (!up.starting) unlink();
