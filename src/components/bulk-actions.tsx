@@ -24,7 +24,6 @@ import {
 import { useAddedValues } from "./av-store";
 import { TODAY } from "@/data/gantt";
 import { CHAINS, CYCLE_OPTIONS, daysOverdue, stageLabel, type AddedValue } from "@/data/added-values";
-import { quoted } from "./toast-copy";
 
 /**
  * AV · 09 Bulk actions: what the bar over a list's selected rows offers (DS #279's
@@ -81,9 +80,6 @@ function refusal(av: AddedValue, op: Op): string | undefined {
   if (op.kind !== "status") return undefined;
   if (op.key.startsWith("pending/")) return av.status === "Pending" ? undefined : `It's ${stageLabel(av)}, not Pending.`;
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;
-  /* A flow's handoff moves the flow on to its next domain (AV · 11): that's the AV page's, one at a time. Still a
-     question for Ali (#72). */
-  if (op.key === "handoff" && av.journey) return "It's on a flow: hand it off from its page, which moves the flow on.";
   return undefined;
 }
 
@@ -165,18 +161,7 @@ export function useBulkActions({
   const actions: BulkAction[] = [
     { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains), onSelect: (key) => {
         if (!key || ["pending", "review"].includes(key)) return;
-        const next: Op = { kind: "status", key };
-        /* Handoff with nothing that can go: no dialog, just the summary of why. */
-        if (key === "handoff" && selected.every((av) => refusal(av, next))) {
-          onClear();
-          setFailed({
-            failures: selected.map((av) => ({ ref: av.ref, title: av.title, href: `/added-values/${av.id}`, reason: refusal(av, next)! })),
-            total: selected.length,
-            ...describe(next),
-          });
-          return;
-        }
-        setOp(next);
+        setOp({ kind: "status", key });
       } },
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
@@ -195,9 +180,8 @@ export function useBulkActions({
     }
     const key = op.key;
     if (key === "handoff") {
-      /* Only the ones that can go get a page; the rest are in the failure summary afterwards. With none, there's no
-         dialog: the summary opens straight away (below). */
-      const going = selected.filter((av) => !refusal(av, op));
+      /* Figma draws no rule on which can go (its failure reasons are placeholders), so every selected AV gets a page. */
+      const going = selected;
       const handoffOf = (av: AddedValue, draft: { date: string; links: string[]; attachments: File[]; removedAttachments: string[]; overdueReason?: string }) => {
         const kept = av.files.filter((f) => !draft.removedAttachments.includes(f.id));
         return {
@@ -207,13 +191,7 @@ export function useBulkActions({
           overdueReason: draft.overdueReason,
         };
       };
-      /* The AV page's toast (AV · 07), counted: no reviewer's name, since there can be 2 or 3. */
-      const handedOff = (published: boolean) => (ok: AddedValue[]) => ({
-        tone: "success" as const,
-        title: published ? "Handed off and published" : "Handed off",
-        description: ok.length === 1 ? `${quoted(ok[0].ref)} is ready for review.` : `${ok.length} Added Values are ready for review.`,
-      });
-      /* Development's dialog also has Publish; a selection from both domains gets Design's, without it. */
+      /* Figma draws two: Development's, with Publish, and the other domains'. A mix isn't drawn (a question in #72). */
       const handoffDomain = going.every((av) => av.domain === "development") ? "development" : "design-governance";
       if (going.length === 1) {
         const av = going[0];
@@ -225,33 +203,28 @@ export function useBulkActions({
             overdueDays={daysOverdue(av) || undefined}
             attachments={av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind }))}
             defaultDate={TODAY}
-            onHandoff={(draft, { publish }) => run((x) => moveTo(x.id, "Review", { handoff: handoffOf(x, draft) }), handedOff(publish))}
+            onHandoff={(draft) => run((x) => moveTo(x.id, "Review", { handoff: handoffOf(x, draft) }))}
           />
         );
       }
-      if (going.length > 1)
-        return (
-          <BulkActionHandoffModal
-            open
-            onClose={close}
-            domain={handoffDomain}
-            items={going.map((av) => ({
-              ref: av.ref,
-              title: av.title,
-              href: `/added-values/${av.id}`,
-              overdueDays: daysOverdue(av) || undefined,
-              attachments: av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind })),
-              defaultDate: TODAY,
-            }))}
-            onHandoff={(drafts) =>
-              run(
-                (x) => moveTo(x.id, "Review", { handoff: handoffOf(x, drafts[x.ref]) }),
-                handedOff(going.every((av) => drafts[av.ref]?.publish)),
-              )
-            }
-          />
-        );
-      return null;
+      return (
+        <BulkActionHandoffModal
+          open
+          onClose={close}
+          domain={handoffDomain}
+          items={going.map((av) => ({
+            ref: av.ref,
+            title: av.title,
+            href: `/added-values/${av.id}`,
+            overdueDays: daysOverdue(av) || undefined,
+            attachments: av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind })),
+            defaultDate: TODAY,
+          }))}
+          onHandoff={(drafts) =>
+            run((x) => moveTo(x.id, "Review", { handoff: handoffOf(x, drafts[x.ref]) }))
+          }
+        />
+      );
     }
     if (key === "pending/accept")
       return <BulkActionConfirmModal {...base} action="accept-pending" domain={domain} onConfirm={() => run((av) => moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined }))} />;

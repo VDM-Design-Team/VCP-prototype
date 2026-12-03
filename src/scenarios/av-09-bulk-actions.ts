@@ -206,7 +206,7 @@ export const BULK_CASES: readonly CaseDef[] = [
         action: true,
         enter: { "Overdue Reason": "Dependencies" },
       },
-      list("/manage", "\"Handed off\": 3 Added Values are ready for review, all three now in Review."),
+      list("/manage", "\"Added Values updated\": Status changed to Review for 3 Added Values, all three now in Review."),
     ],
     name: "Hand off several",
     demonstrates: "Bulk Handoff (Figma Bulk_Action_Handoff_Popup): one page per Added Value, each with its own date, demo links or files, and a reason when late. Like the other moves, it can skip steps.",
