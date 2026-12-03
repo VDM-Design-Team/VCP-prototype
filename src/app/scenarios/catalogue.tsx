@@ -19,7 +19,7 @@ import {
   type TagProps,
   useToast,
 } from "@vdm-design-team/vcp-design-system";
-import { useCase } from "@/components/case";
+import { backFromCase, useCase } from "@/components/case";
 import { ROLES, type Role } from "@/components/roles";
 import { rolesOf, startPageOf } from "@/scenarios/case-tags";
 import { SCENARIOS } from "@/scenarios/catalogue";
@@ -160,39 +160,40 @@ export function Catalogue() {
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [linked]);
-  /* Scrolled away from the linked card, the case is still a press away: a DS toast with its title and Start (an action
-     keeps it up). Its ✕ puts the mark down too; once the link is gone (a click elsewhere, another link), so is it. */
+  /* A link someone opened (not the way back from a case): a DS toast says what it is, with the case's Start, so it's a
+     press away wherever the list is scrolled (an action keeps it up). Its ✕ puts the mark down too; once the link is
+     gone (a click elsewhere, another link), so is it. */
   const { toast, dismiss, toasts } = useToast();
   const reminder = React.useRef<{ id: string; for: string; starting?: boolean }>(undefined);
   React.useEffect(() => {
-    const card = linked && document.getElementById(linked);
-    if (!linked || !card) return;
-    const seen = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting || reminder.current?.for === linked) return;
-      const { caseDef, href } = startOf(linked);
-      const id = toast({
-        title: caseDef.name,
-        description: refOf(linked),
-        actionLabel: "Start",
-        onAction: () => {
-          if (reminder.current) reminder.current.starting = true;
-          router.push(href);
-        },
-        dismissLabel: `Dismiss: ${caseDef.name}`,
-      });
-      reminder.current = { id, for: linked };
+    if (!linked || reminder.current?.for === linked) return;
+    if (backFromCase.id === linked) {
+      /* Back from this case: no toast (noted as handled, so running the effect twice doesn't raise one either). */
+      backFromCase.id = "";
+      reminder.current = { id: "", for: linked };
+      return;
+    }
+    const { caseDef, href } = startOf(linked);
+    const id = toast({
+      title: `Linked case: ${caseDef.name}`,
+      description: `You opened a link to ${refOf(linked)}. Start it here, or find its outlined card in the list.`,
+      actionLabel: "Start",
+      onAction: () => {
+        if (reminder.current) reminder.current.starting = true;
+        router.push(href);
+      },
+      dismissLabel: `Dismiss: linked case ${caseDef.name}`,
     });
-    seen.observe(card);
-    return () => seen.disconnect();
+    reminder.current = { id, for: linked };
   }, [linked, toast, router]);
   React.useEffect(() => {
     const up = reminder.current;
     if (!up) return;
     if (up.for !== linked) {
       /* The link changed or went: its reminder goes too. */
-      dismiss(up.id);
+      if (up.id) dismiss(up.id);
       reminder.current = undefined;
-    } else if (!toasts.some((t) => t.id === up.id)) {
+    } else if (up.id && !toasts.some((t) => t.id === up.id)) {
       /* Its ✕: done with the link. (Start leaves the page; nothing to put down.) */
       reminder.current = undefined;
       if (!up.starting) unlink();

@@ -13,6 +13,9 @@ import { ADMIN_DOMAINS, useShellState } from "./shell-state";
 import { findCase } from "@/scenarios/catalogue";
 import type { ScenarioDef, CaseDef, CaseStep, StepFill } from "@/scenarios/types";
 
+/** The case just left (Finish, Leave case), so the list can tell its card's address from a link someone opened. */
+export const backFromCase = { id: "" };
+
 export type CaseView = "reviewer" | "participant";
 
 /**
@@ -818,6 +821,7 @@ export function CaseBar() {
   /* Back to the list, at this case's card. */
   const leave = () => {
     clear();
+    backFromCase.id = caseDef.id;
     router.push(`/scenarios#${encodeURIComponent(caseDef.id)}`);
   };
 
