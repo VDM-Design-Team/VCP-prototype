@@ -18,6 +18,7 @@ import {
   DetailCard,
   DetailCardMenu,
   EmptyState,
+  fileKind,
   FlowJourney,
   HANDOFF_REJECTION_REASONS,
   HandoffAVModal,
@@ -81,6 +82,16 @@ const BEFORE_ACCEPTANCE = { remarks: undefined, rejection: undefined, dateAccept
 /** "05-11-2026" — the handoff dialog's date format. */
 const ddmmyyyy = (iso: string) => iso.split("-").reverse().join("-");
 /** A toast's detail for a reason picked in a dialog ("Reason: Duplicate."), or none. */
+/* Ids for new deliverables, after the ones there (a count alone can repeat one after a removal). */
+const newIds = (taken: readonly { id: string }[], prefix: string, count: number) => {
+  const used = new Set(taken.map((t) => t.id));
+  const ids: string[] = [];
+  for (let n = taken.length + 1; ids.length < count; n += 1) if (!used.has(`${prefix}-${n}`)) ids.push(`${prefix}-${n}`);
+  return ids;
+};
+/* The statuses an AV reaches once it has been accepted. */
+const ACCEPTED: readonly string[] = ["Accepted", "In Progress", "Review", "Completed", "Reopened"];
+
 const reasonLine = (label?: string) => (label ? `Reason: ${label}.` : undefined);
 
 /** Who the viewer is to this AV, as the status buttons need it. */
@@ -491,9 +502,50 @@ export function AVScreen({ id }: { id: string }) {
               />
             </div>
           )}
-          {!["Draft", "Pending", "Rejected"].includes(av.status) && (
-            <DeliverablesCard domain={av.domain} mode="view" links={av.links} videoLinks={av.videoLinks} files={av.files} />
-          )}
+          {/* The Deliverables card: the work handed over. Only once the AV has been accepted (a Backlog AV, only if it was),
+              and only here, never on the edit page. Its assignees add and change it; everyone else reads it. */}
+          {(ACCEPTED.includes(av.status) || (av.status === "Backlog" && (!!av.dateAccepted || av.history.some((h) => h.to === "Accepted")))) &&
+            (av.assignees.some((a) => a.name === VIEWER.name) ? (
+              <DeliverablesCard
+                data-case-step="deliverables"
+                domain={av.domain}
+                mode="edit"
+                /* DS: removing a link or a file asks first. */
+                confirmRemove
+                links={av.links}
+                videoLinks={av.videoLinks}
+                files={av.files}
+                onAddLinks={(section, added) => {
+                  const list = (section === "video" ? av.videoLinks : av.links) ?? [];
+                  const ids = newIds(list, section === "video" ? "video" : "link", added.length);
+                  const next = [...list, ...added.map((l, i) => ({ ...l, id: ids[i], domain: av.domain }))];
+                  update(av.id, section === "video" ? { videoLinks: next } : { links: next });
+                }}
+                onEditLink={(section, linkId, edited) => {
+                  const list = (section === "video" ? av.videoLinks : av.links) ?? [];
+                  const next = list.map((l) => (l.id === linkId ? { ...l, title: edited.title, url: edited.url } : l));
+                  update(av.id, section === "video" ? { videoLinks: next } : { links: next });
+                }}
+                onRemoveLink={(section, linkId) => {
+                  const list = (section === "video" ? av.videoLinks : av.links) ?? [];
+                  const next = list.filter((l) => l.id !== linkId);
+                  update(av.id, section === "video" ? { videoLinks: next } : { links: next });
+                }}
+                /* The prototype's upload: each file is kept for the session under an address of its own. */
+                onFiles={(picked) => {
+                  const ids = newIds(av.files, "f", picked.length);
+                  const added = picked.map((file, i) => {
+                    const kind = fileKind(file);
+                    const src = URL.createObjectURL(file);
+                    return { id: ids[i], name: file.name, kind, src, thumb: kind === "image" ? src : undefined, domain: av.domain };
+                  });
+                  update(av.id, { files: [...av.files, ...added] });
+                }}
+                onRemoveFile={(fileId) => update(av.id, { files: av.files.filter((f) => f.id !== fileId) })}
+              />
+            ) : (
+              <DeliverablesCard domain={av.domain} mode="view" links={av.links} videoLinks={av.videoLinks} files={av.files} />
+            ))}
         </div>
       </div>
 
