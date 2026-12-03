@@ -36,6 +36,7 @@ import {
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
+import { AttachedFiles } from "@/components/attached-files";
 import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
@@ -372,21 +373,21 @@ export function AVScreen({ id }: { id: string }) {
             </div>
           )}
           {av.problems.length > 0 && (
-            <DescriptionSection type="problem" data-case-step="multipart-source">
+            <DescriptionSection type="problem" data-case-step="multipart-source" attachments={av.descriptionFiles?.problems?.length ? <AttachedFiles files={av.descriptionFiles.problems} /> : undefined}>
               {av.problems.map((p) => (
                 <DescriptionCard key={p}>{p}</DescriptionCard>
               ))}
             </DescriptionSection>
           )}
           {av.solutions.length > 0 && (
-            <DescriptionSection type="solution">
+            <DescriptionSection type="solution" attachments={av.descriptionFiles?.solutions?.length ? <AttachedFiles files={av.descriptionFiles.solutions} /> : undefined}>
               {av.solutions.map((s) => (
                 <DescriptionCard key={s}>{s}</DescriptionCard>
               ))}
             </DescriptionSection>
           )}
           {av.deliverables.length > 0 && (
-            <DescriptionSection type="deliverable">
+            <DescriptionSection type="deliverable" attachments={av.descriptionFiles?.deliverables?.length ? <AttachedFiles files={av.descriptionFiles.deliverables} /> : undefined}>
               {av.deliverables.map((d) => (
                 <DescriptionCard key={d}>{d}</DescriptionCard>
               ))}

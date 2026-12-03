@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  AttachmentsModal,
+  type AttachmentsModalProps,
   Button,
   confirmations,
   ConfirmModal,
@@ -35,6 +37,7 @@ import {
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
+import { AttachedFiles } from "@/components/attached-files";
 import { cameFromAV, forgetEditOrigin } from "@/components/edit-return";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
 import { quoted, unavailableLine } from "@/components/toast-copy";
@@ -45,7 +48,17 @@ import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
 import { useSettings } from "@/components/settings-store";
 import { domainName, flowsOf } from "@/data/flows";
-import { CYCLE_OPTIONS, DOMAINS, VIEWER, isInitiator, type AddedValue, type AVDomain, type Duplicate } from "@/data/added-values";
+import {
+  CYCLE_OPTIONS,
+  DOMAINS,
+  VIEWER,
+  isInitiator,
+  type AddedValue,
+  type AVDomain,
+  type DescribedPart,
+  type DescriptionFiles,
+  type Duplicate,
+} from "@/data/added-values";
 import {
   availabilityClash,
   EMPTY_DRAFT,
@@ -276,6 +289,24 @@ function Form({ editing }: { editing?: AddedValue }) {
   /* Attachments: the AV's own files (a ✕ takes one off when the form is saved), and the ones picked here. */
   const [attached, setAttached] = React.useState<DeliverableFile[]>(() => [...(editing?.files ?? [])]);
   const picked = useAttachmentFiles();
+  /* Each part's attached files (Figma's "Attached", "Editing Existing AV" 1026:166675): its paperclip opens the DS
+     AttachmentsModal, whose Upload (or Save) changes them here, and saving the form keeps them. */
+  const [describedFiles, setDescribedFiles] = React.useState<DescriptionFiles>(() => ({ ...editing?.descriptionFiles }));
+  const [attachingTo, setAttachingTo] = React.useState<DescribedPart>();
+  const attach = (part: DescribedPart, { files, removed }: Parameters<AttachmentsModalProps["onUpload"]>[0]) => {
+    setDescribedFiles((all) => {
+      const kept = (all[part] ?? []).filter((f) => !removed.some((r) => r.id === f.id));
+      const ids = freeIds(kept, `${part}-file`, files.length);
+      /* The prototype's upload, as the Deliverables card's: kept for the session under an address of its own. */
+      const added = files.map((file, i): DeliverableFile => {
+        const kind = fileKind(file);
+        const src = URL.createObjectURL(file);
+        return { id: ids[i], name: file.name, kind, src, thumb: kind === "image" ? src : undefined };
+      });
+      return { ...all, [part]: [...kept, ...added] };
+    });
+    setAttachingTo(undefined);
+  };
   /* A new AV is Development's for now (the prototype's viewer is a developer). */
   const avDomain: AVDomain = editing?.domain ?? "development";
   /* AV · 08: the domains ticked in "Initiate to other Domains", and each one's copy. */
@@ -442,6 +473,7 @@ function Form({ editing }: { editing?: AddedValue }) {
     links: links.map((l) => ({ ...l })),
     videoLinks: videoLinks.map((l) => ({ ...l })),
     files: [...attached, ...uploaded()],
+    descriptionFiles: describedFiles,
     /* AV · 11: the flow chosen here, kept as a proposal for the Admin. Whoever chose it first stays its chooser. A
        draft saved on "Send it through a flow" with none picked keeps none. */
     ...(canChooseFlow && {
@@ -560,6 +592,7 @@ function Form({ editing }: { editing?: AddedValue }) {
     JSON.stringify(links) !== JSON.stringify(asLinks(editing?.links)) ||
     JSON.stringify(videoLinks) !== JSON.stringify(asLinks(editing?.videoLinks)) ||
     attached.length !== (editing?.files.length ?? 0) ||
+    JSON.stringify(describedFiles) !== JSON.stringify({ ...editing?.descriptionFiles }) ||
     picked.files.length > 0 ||
     initiate.length > 0 ||
     JSON.stringify(flow) !== JSON.stringify(initialFlow);
@@ -597,11 +630,15 @@ function Form({ editing }: { editing?: AddedValue }) {
     </DescriptionSection>
   );
 
-  const section = (key: ListKey, type: "problem" | "solution" | "deliverable", noun: string) => (
+  const section = (key: ListKey, type: "problem" | "solution" | "deliverable", noun: string, part: string) => (
     <DescriptionSection
       type={type}
       onAdd={type === "problem" ? () => setDraft((d) => withSetAdded(d)) : undefined}
       addLabel={`Add ${noun}`}
+      /* The paperclip: the DS AttachmentsModal, with the files already attached here. */
+      onAttach={() => setAttachingTo(key)}
+      attachLabel={`Attach files to ${part}`}
+      attachments={<AttachedFiles files={describedFiles[key] ?? []} />}
       /* Where a guided case's step points: see src/scenarios/types.ts. */
       data-case-step={key}
     >
@@ -647,9 +684,9 @@ function Form({ editing }: { editing?: AddedValue }) {
               error={shown?.title}
             />
           </div>
-          {section("problems", "problem", "problem")}
-          {section("solutions", "solution", "solution")}
-          {section("deliverables", "deliverable", "acceptance criterion")}
+          {section("problems", "problem", "problem", "Problems")}
+          {section("solutions", "solution", "solution", "Solution")}
+          {section("deliverables", "deliverable", "acceptance criterion", "Acceptance Criteria / Deliverables")}
           <DescriptionSection type="desired-outcome" data-case-step="desired-outcome">
             <DescriptionCard
               editing
@@ -784,6 +821,12 @@ function Form({ editing }: { editing?: AddedValue }) {
       </div>
       {/* AV · 02: the plain confirm question (DS 2.0.0's ConfirmModal with the discardAV recipe, Figma's copy). */}
       <ConfirmModal open={askDiscard} onClose={() => setAskDiscard(false)} onConfirm={discard} {...confirmations.discardAV()} />
+      <AttachmentsModal
+        open={attachingTo !== undefined}
+        onClose={() => setAttachingTo(undefined)}
+        attachments={attachingTo ? (describedFiles[attachingTo] ?? []) : []}
+        onUpload={(change) => attachingTo && attach(attachingTo, change)}
+      />
       {/* Leaving with unsaved changes: DS ConfirmModal, confirmations.leavePage(). */}
       {leaveDialog}
     </Screen>
