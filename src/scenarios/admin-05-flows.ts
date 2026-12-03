@@ -75,7 +75,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         action: true,
       },
       {
-        text: "Step 2 is new, and the Last step is still Development. Make Development step 2 and Quality Assurance the last, or press Next. A domain can't come twice in a row: try Development at both and it says so.",
+        text: "Step 2 is new, and the Last step is still Development. Make Development step 2 and Quality Assurance the last, or press Next. A domain can't come twice in a row: try Development at both and it says so. Steps after the first can also be moved by the grip on their left.",
         path: FLOWS,
         target: "field:Last step",
         enter: { "Step 2": "Development", "Last step": "Quality Assurance" },

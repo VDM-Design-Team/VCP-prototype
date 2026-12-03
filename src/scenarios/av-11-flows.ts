@@ -247,7 +247,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     steps: [
       at(
         "vcp-1201",
-        "Admin view, Development. Marvin's VCP-1201 is Pending, and he chose Design first: a flow assigned to Development whose route starts at Design (BESA) (decided 2 Dec 2026).",
+        "Admin view, Development. Marvin's VCP-1201 is Pending, and he chose Design first: a flow assigned to Development whose route starts at Design (BESA) (decided 2 Dec 2026). The card says Development's Admin decides, and that it goes to Design (BESA) first.",
         "step:proposed-flow",
       ),
       press("vcp-1201", "Press Accept, or Next.", "button:Accept"),

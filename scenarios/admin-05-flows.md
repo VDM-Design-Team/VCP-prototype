@@ -1,7 +1,7 @@
 # Admin · 05 Manage flows
 
 **ID:** `admin-05-flows` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowsPage`, #480–#481), 3.4.0 (the rail's Flows row, #486) and 4.0.0 (the redesigned editor, #497)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 3.3.0 (`FlowsPage`, #480–#481), 3.4.0 (the rail's Flows row, #486), 4.0.0 (the redesigned editor, #497) and 4.1.0 (moving and removing steps, #501)
 **FigJam:** [Admin · 05 Manage flows](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=116-72) (decision diagram, then screen by screen, drawn from the prototype's screens)
 **Sources:** V2 Flows, AV VCP-14289 (audit briefs ADMIN-D33-01, ADMIN-D34-01, SA-D07-01, SA-D36-01). V2's Handoff Flows page was the functional reference; there is no Figma frame.
 **Cases:** [`src/scenarios/admin-05-flows.ts`](../src/scenarios/admin-05-flows.ts), runnable from the Scenarios catalogue (`/scenarios`)
@@ -18,7 +18,7 @@ Keep the routes that send an Added Value through several domains right: an Admin
 1. **Flows** (DS `FlowsPage`): the title, then a card that says whose flows they are, "Development’s flows" or, for the Super Admin, "All flows" (decided 2 Dec 2026). It stops at a reading width (896 px) on a wide screen. Each flow is its name, its route (`FlowRoute`), "In use on N AVs" when unfinished AVs are on it, and a ⋮ menu: **Edit**, **Duplicate**, **Delete**.
 2. **Add Flow** (DS `FlowEditorModal`, redesigned 2 Dec 2026), in the order it is thought through:
    1. **Name**.
-   2. **Steps** (DS `FlowStepsEditor`): a **First step** and a **Last step**, one domain each, and a dashed **+** between them that adds a step before the Last; a step between has a ✕. A route can **start at any domain**, not only the one the flow is for. A domain can come back later (First and Last can be the same, with a step between), never twice in a row. To change the order, choose another domain at a step.
+   2. **Steps** (DS `FlowStepsEditor`): a **First step** and a **Last step**, one domain each, and a dashed **+** between them that adds a step before the Last. Every step but the first has a ✕ once there are three (the Last step too: the one before it becomes the Last) and a grip on its left to move it: drag it, or Space, ↑ / ↓, Space (DS 4.1.0, decided 2 Dec 2026). The first step never moves. A route can **start at any domain**, not only the one the flow is for. A domain can come back later (First and Last can be the same, with a step between), never twice in a row.
    3. **Customize** beside a step opens its stages, ticked: Draft (the First step only), Pending, In Progress, the domain's own (Development: For review … Confirmed prod; Design: In design, Design review), Handoff, Completed. Untick one to leave it out: an AV goes from the stage before it straight to the next. Completed always stays.
    4. **The domain it is for.** A flow is assigned to one domain, the only one whose initiators and Admins can choose it for an AV. An Admin isn't asked: "This flow will be created only in Development." The Super Admin chooses it: **Assign to**.
 
@@ -60,3 +60,4 @@ Keep the routes that send an Added Value through several domains right: an Admin
 - **AVs keep their route** when the flow they're on changes or is deleted.
 - **The card names the domain** ("Product’s flows", "All flows"), so it doesn't repeat the page's title.
 - **The editor, redesigned** (DS 4.0.0): a flow is assigned to one domain; its route can start at any domain; Name, then the Steps card (First and Last step, + between), then the domain; each step's stages can be customized, Completed always kept; the same domain twice needs a step between; an Admin's Customize on another domain is greyed, not hidden; the Flows list stops at 896 px. The several-starting-domains Add is gone.
+- **Steps move, and the Last step can go** (DS 4.1.0, reversing two 4.0.0 calls): a grip on every step but the first, to drag or move with the keyboard; a ✕ on the Last step once there are three steps. With two steps there's no grip, and the empty column stays so nothing jumps when a third is added.

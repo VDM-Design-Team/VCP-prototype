@@ -477,7 +477,8 @@ export function AVScreen({ id }: { id: string }) {
             </div>
           )}
           {/* AV · 11 (DS 3.6.0, decided 2 Dec 2026): before it is accepted, the flow its initiator chose, so the page says
-              so and the Admin sees it before pressing Accept. */}
+              so and the Admin sees it before pressing Accept. `domain` (DS 4.1.0): this AV's Admin decides, even when the
+              route starts at another domain, and the card says where it goes first. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">
               <FlowJourney
@@ -485,6 +486,7 @@ export function AVScreen({ id }: { id: string }) {
                 visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
                 flowStatus="proposed"
                 proposedBy={av.flowChoice.by}
+                domain={ownDomain}
               />
             </div>
           )}
