@@ -381,7 +381,7 @@ const spokenText = (el: HTMLElement) => {
   return copy.textContent?.trim();
 };
 
-/** See `CaseStep.target`: `step:<name>`, `group:<Label>`, `button:<Text>` or `link:<href>`. */
+/** See `CaseStep.target`: `step:<name>`, `group:<Label>`, `region:<Heading>`, `button:<Text>` or `link:<href>`. */
 /**
  * Where to look: what's in front first (the topmost open dialog, then an open menu, its submenu before it), then
  * the whole page. A dialog over a dialog (the review's reason over the review), a menu over the page, can share a
@@ -417,6 +417,10 @@ function findTarget(target: string): HTMLElement | null {
   }
   if (kind === "group")
     return [...document.querySelectorAll<HTMLElement>('[role="group"]')].find((g) => nameOf(g).startsWith(value)) ?? null;
+  /* A named section (a DS card names its region by its heading: "Cycle Summary", "In Case You Missed it"), for the
+     parts of a DS page pattern the prototype can't wrap in a `data-case-step` of its own. */
+  if (kind === "region")
+    return [...document.querySelectorAll<HTMLElement>('section, [role="region"]')].find((r) => outsideBar(r) && nameOf(r).startsWith(value)) ?? null;
   if (kind === "field") return findField(value);
   if (kind === "link")
     return [...document.querySelectorAll<HTMLElement>("a")].find((a) => outsideBar(a) && a.getAttribute("href") === value) ?? null;

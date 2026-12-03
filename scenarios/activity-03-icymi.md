@@ -10,7 +10,7 @@
 Bring back the Added Values that have been waiting too long, before they slip further.
 
 ## Actor, entry points and starting conditions
-- **Anyone**, on the **Dashboard**, under the Value Cards (where Figma places it on the admin dashboard's Cycle view, `951:370905`).
+- **Anyone**, on the **Dashboard**'s Cycle view, under the Value Cards (where Figma places it, `951:370905`; DS `DashboardPage`). A user's dashboard is their Value Cards and this strip. An admin's domain without cycles (Quarter view only) keeps the strip after its Value Cards *(CDL, 1 Dec 2026; shown once VCP-design-system#470 is released)*.
 - Today is 05/11/2026; the cards come from the AVs as they are now, so a change elsewhere (an AV completed, moved to Review) shows here.
 
 ## Main steps and decision points
