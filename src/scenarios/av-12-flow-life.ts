@@ -215,7 +215,7 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
       { text: "Open Design's AV, or press Next.", target: "step:journey", path: page(DEV_ID), open: page(DESIGN_ID) },
       at(DESIGN_ID, "On Design's AV: the same Flow card, Development selected at Backlog. The flow is paused there.", "step:journey"),
       { text: "Open Archive → Backlogs, or press Next.", path: page(DESIGN_ID), open: "/archive/backlogs" },
-      { text: "VCP-1403's row carries its flow: “Build in Development · 2/2 · Paused”.", target: "step:av-list", path: "/archive/backlogs" },
+      { text: "VCP-1403's row carries its flow: “2/2 · Paused”, where the flow is, the same tag as on every AV of it. The flow's name is for screen readers.", target: "step:av-list", path: "/archive/backlogs" },
     ],
     name: "The Backlog pauses a flow",
     demonstrates: "An AV on a flow moved to the Backlog pauses the flow at its step, on every AV on it; it carries on when the AV is moved out.",
