@@ -127,6 +127,10 @@ export interface Journey {
   initiator?: string;
 }
 
+/** The parts of an Added Value's description that take attached files (not Desired outcome). */
+export type DescribedPart = "problems" | "solutions" | "deliverables";
+export type DescriptionFiles = Partial<Record<DescribedPart, DeliverableFile[]>>;
+
 export interface AddedValue {
   /** The route segment: /added-values/vcp-1203. */
   id: string;
@@ -161,6 +165,12 @@ export interface AddedValue {
   deliverables: string[];
   desiredOutcome: string;
   files: DeliverableFile[];
+  /**
+   * Files attached to the description, by part: Figma's "Attached" under Problems, Solution and Acceptance Criteria /
+   * Deliverables, added with each part's paperclip in edit mode (DS AttachmentsModal). Not the Deliverables card's
+   * `files`, which are the work handed over.
+   */
+  descriptionFiles?: DescriptionFiles;
   links: DeliverableLinkItem[];
   /** Development's Video Links, a section of their own in the deliverables. */
   videoLinks?: DeliverableLinkItem[];
