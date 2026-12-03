@@ -2,12 +2,26 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Button, Field, Icon, IconButton, Input, SearchSelect, Tag, type TagProps } from "@vdm-design-team/vcp-design-system";
+import {
+  Button,
+  CopyText,
+  EmptyState,
+  Field,
+  Icon,
+  IconButton,
+  Input,
+  SearchSelect,
+  Tabs,
+  Tag,
+  tabId,
+  tabPanelId,
+  type TagProps,
+} from "@vdm-design-team/vcp-design-system";
 import { useCase } from "@/components/case";
 import { ROLES, type Role } from "@/components/roles";
 import { rolesOf, startPageOf } from "@/scenarios/case-tags";
 import { SCENARIOS } from "@/scenarios/catalogue";
-import type { ScenarioDef, CaseDef } from "@/scenarios/types";
+import type { ScenarioDef, CaseDef, CaseStage } from "@/scenarios/types";
 
 /**
  * The Scenarios list: the prototype's second way in (the first is
@@ -23,9 +37,39 @@ const START_PAGES = [...new Set(built.flatMap((s) => s.cases.map(startPageOf)))]
    has, so it never reads as one. */
 const ROLE_TONE: Record<Role, TagProps["tone"]> = { user: "neutral", admin: "info", "super-admin": "brand" };
 const roleLabel = (role: Role) => ROLES.find((r) => r.value === role)!.label;
-/* What the search reads: what the card and its scenario heading show (title, description, scenario, tags). */
+/* The two tabs. Live: what the live product does. Proposed: a new design and its cases, shared to be approved; once
+   it's in the live product, its cases move to Live. A case is Live unless it says otherwise. */
+const STAGES: readonly { key: CaseStage; label: string }[] = [
+  { key: "live", label: "Live" },
+  { key: "proposed", label: "Proposed" },
+];
+const stageOf = (c: CaseDef): CaseStage => c.stage ?? "live";
+const STAGE_OF_CASE = new Map(built.flatMap((s) => s.cases.map((c) => [c.id, stageOf(c)] as const)));
+/* A card's short reference, to say or search for: "AV-09.handoff". Its link (`/scenarios#<case id>`) opens the list
+   at the card. */
+const refOf = (scenario: ScenarioDef, c: CaseDef) => `${scenario.area}-${scenario.number}.${c.id.slice(scenario.id.length + 1)}`;
+/* What the search reads: what the card and its scenario heading show (title, description, scenario, tags, reference),
+   and the case's id, so a pasted link's end finds it too. */
 const searchText = (scenario: ScenarioDef, c: CaseDef) =>
-  [c.name, c.demonstrates, `${scenario.area} ${scenario.number} ${scenario.name}`, ...rolesOf(c).map(roleLabel), startPageOf(c)].join(" ").toLowerCase();
+  [
+    c.name,
+    c.demonstrates,
+    `${scenario.area} ${scenario.number} ${scenario.name}`,
+    ...rolesOf(c).map(roleLabel),
+    startPageOf(c),
+    refOf(scenario, c),
+    c.id,
+  ]
+    .join(" ")
+    .toLowerCase();
+
+/* The address's #, as the list follows it. */
+const readHash = () => decodeURIComponent(window.location.hash.slice(1));
+const onHashChange = (then: () => void) => {
+  window.addEventListener("hashchange", then);
+  return () => window.removeEventListener("hashchange", then);
+};
+const noChange = () => () => {};
 
 export function Catalogue() {
   const router = useRouter();
@@ -34,6 +78,7 @@ export function Catalogue() {
   const [roles, setRoles] = React.useState<ReadonlySet<Role>>(new Set());
   const [page, setPage] = React.useState("");
   const [query, setQuery] = React.useState("");
+  const [stage, setStage] = React.useState<CaseStage>("live");
   const filtering = roles.size > 0 || page !== "" || query.trim() !== "";
   const shown = React.useMemo(() => {
     /* Every word typed must appear somewhere on the card, in any order. */
@@ -43,24 +88,46 @@ export function Catalogue() {
           ...s,
           cases: s.cases.filter(
             (c) =>
+              stageOf(c) === stage &&
               (roles.size === 0 || rolesOf(c).some((r) => roles.has(r))) &&
               (!page || startPageOf(c) === page) &&
               words.every((w) => searchText(s, c).includes(w)),
           ),
         }))
         .filter((s) => s.cases.length > 0);
-  }, [roles, page, query]);
+  }, [stage, roles, page, query]);
   const areas = [...new Set(shown.map((s) => s.area))];
   const count = shown.reduce((n, s) => n + s.cases.length, 0);
-  /* Back from a case (Finish, Leave case) the address names its card: show it, and put focus on its Start,
-     so the list doesn't open at the top again. */
+  /* An address naming a card (`/scenarios#<case id>`: back from a case, or a card's copied link) opens the list at
+     it: on its tab, with nothing filtering it out, marked, and with focus on its Start. Also when the address changes
+     while the list is open (a link pasted into this tab). */
+  const hash = React.useSyncExternalStore(onHashChange, readHash, () => "");
+  const [followed, setFollowed] = React.useState("");
+  if (hash !== followed) {
+    setFollowed(hash);
+    const to = STAGE_OF_CASE.get(hash);
+    if (to) {
+      setStage(to);
+      setQuery("");
+      setRoles(new Set());
+      setPage("");
+    }
+  }
+  const linked = STAGE_OF_CASE.has(hash) ? hash : undefined;
+  /* Once the card is on the page. */
   React.useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    const card = id ? document.getElementById(id) : null;
+    const card = linked && document.getElementById(linked);
     if (!card) return;
     card.scrollIntoView({ block: "center" });
-    card.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-  }, []);
+    card.querySelector<HTMLElement>("[data-start]")?.focus({ preventScroll: true });
+  }, [linked]);
+  /* A card's link is this site's address, read once the page is in the browser (there's none while building). */
+  const origin = React.useSyncExternalStore(noChange, () => window.location.origin, () => "");
+  const clearFilters = () => {
+    setQuery("");
+    setRoles(new Set());
+    setPage("");
+  };
   /* The contents mark the scenario being read: the last one whose heading has scrolled past the top third. `visit` counts
      the areas entered, so a stay in an area can be told from a later one in the same area. */
   const [here, setHere] = React.useState<{ scenario?: string; visit: number }>({ scenario: shown[0]?.id, visit: 0 });
@@ -158,15 +225,7 @@ export function Catalogue() {
                 {count} {count === 1 ? "case" : "cases"}
               </p>
               {filtering && (
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  onClick={() => {
-                    setQuery("");
-                    setRoles(new Set());
-                    setPage("");
-                  }}
-                >
+                <Button size="sm" variant="tertiary" onClick={clearFilters}>
                   Clear
                 </Button>
               )}
@@ -237,26 +296,62 @@ export function Catalogue() {
             <strong className="font-semibold text-text-primary">As participant</strong>: the task only, for usability tests.
           </p>
         </header>
-        {shown.map((scenario) => (
-          <ScenarioGroup key={scenario.id} scenario={scenario} />
+        <Tabs idPrefix="stage" aria-label="Stage" value={stage} onChange={(key) => setStage(key as CaseStage)} tabs={[...STAGES]} />
+        {STAGES.map(({ key }) => (
+          <div
+            key={key}
+            role="tabpanel"
+            tabIndex={0}
+            id={tabPanelId("stage", key)}
+            aria-labelledby={tabId("stage", key)}
+            hidden={key !== stage}
+            className="-mt-6 flex flex-col gap-10"
+          >
+            {key === stage && (
+              <>
+                {shown.map((scenario) => (
+                  <ScenarioGroup key={scenario.id} scenario={scenario} origin={origin} linked={linked} />
+                ))}
+                {shown.length === 0 &&
+                  (filtering ? (
+                    <EmptyState
+                      headingLevel={2}
+                      title="No cases match these filters"
+                      description="Clear the search, roles and start page to see every case on this tab."
+                      action={
+                        <Button size="sm" variant="secondary" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState
+                      headingLevel={2}
+                      title="No proposed cases yet"
+                      description="A new design's cases go here while they wait to be approved. Once the design is in the live product, they move to Live."
+                    />
+                  ))}
+                {key === "live" && planned.length > 0 && (
+                  <section aria-labelledby="planned" className="flex flex-col gap-2">
+                    <h2 id="planned" className="text-title-sm-semibold text-text-secondary">
+                      Planned scenarios
+                    </h2>
+                    <p className="text-body-sm-regular text-text-tertiary">
+                      {planned.map((s) => `${s.area} · ${s.number} ${s.name}`).join("  ·  ")}
+                    </p>
+                  </section>
+                )}
+              </>
+            )}
+          </div>
         ))}
-        {planned.length > 0 && (
-          <section aria-labelledby="planned" className="flex flex-col gap-2">
-            <h2 id="planned" className="text-title-sm-semibold text-text-secondary">
-              Planned scenarios
-            </h2>
-            <p className="text-body-sm-regular text-text-tertiary">
-              {planned.map((s) => `${s.area} · ${s.number} ${s.name}`).join("  ·  ")}
-            </p>
-          </section>
-        )}
         </div>
       </div>
     </main>
   );
 }
 
-function ScenarioGroup({ scenario }: { scenario: ScenarioDef }) {
+function ScenarioGroup({ scenario, origin, linked }: { scenario: ScenarioDef; origin: string; linked?: string }) {
   const headingId = `scenario-${scenario.id}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
@@ -274,14 +369,25 @@ function ScenarioGroup({ scenario }: { scenario: ScenarioDef }) {
           participant side by side. */}
       <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {scenario.cases.map((c) => (
-          <CaseCard key={c.id} scenario={scenario} caseDef={c} />
+          <CaseCard key={c.id} scenario={scenario} caseDef={c} origin={origin} linked={linked === c.id} />
         ))}
       </ul>
     </section>
   );
 }
 
-function CaseCard({ scenario, caseDef }: { scenario: ScenarioDef; caseDef: CaseDef }) {
+function CaseCard({
+  scenario,
+  caseDef,
+  origin,
+  linked,
+}: {
+  scenario: ScenarioDef;
+  caseDef: CaseDef;
+  origin: string;
+  /** The address names this card: it's marked, so it's found at a glance. */
+  linked: boolean;
+}) {
   const router = useRouter();
   const headingId = React.useId();
   const href = `/scenarios/${scenario.id}/${caseDef.id.slice(scenario.id.length + 1)}`;
@@ -290,11 +396,19 @@ function CaseCard({ scenario, caseDef }: { scenario: ScenarioDef; caseDef: CaseD
       /* Leaving the case comes back to this card (`/scenarios#<id>`). */
       id={caseDef.id}
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-md border border-stroke-default bg-surface-elevated p-6"
+      className={`flex flex-col gap-3 rounded-md border p-6 ${
+        linked ? "border-stroke-brand-strong bg-surface-brand-faint" : "border-stroke-default bg-surface-elevated"
+      }`}
     >
-      <h3 id={headingId} className="text-body-md-semibold text-text-primary">
-        {caseDef.name}
-      </h3>
+      <div className="flex flex-col gap-1">
+        {/* Its reference; a click copies the card's link, which opens this list at this card. */}
+        <CopyText text={`${origin}/scenarios#${caseDef.id}`} copiedLabel="Link copied" className="self-start">
+          {refOf(scenario, caseDef)}
+        </CopyText>
+        <h3 id={headingId} className="text-body-md-semibold text-text-primary">
+          {caseDef.name}
+        </h3>
+      </div>
       {/* Who it's seen as (each role it switches to too), and where it starts. */}
       <ul aria-label="Roles and start page" className="flex flex-wrap gap-1">
         {rolesOf(caseDef).map((role) => (
@@ -308,7 +422,7 @@ function CaseCard({ scenario, caseDef }: { scenario: ScenarioDef; caseDef: CaseD
       </ul>
       <p className="flex-1 text-body-sm-regular text-text-secondary">{caseDef.demonstrates}</p>
       <div className="mt-3 flex items-center gap-2">
-        <Button size="sm" onClick={() => router.push(href)}>
+        <Button size="sm" data-start onClick={() => router.push(href)}>
           Start<span className="sr-only"> {caseDef.name}</span>
         </Button>
         <Button size="sm" variant="secondary" onClick={() => router.push(`${href}?view=participant`)}>

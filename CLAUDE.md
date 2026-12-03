@@ -108,6 +108,13 @@ a catalogue entry.)
   different person keeps a card only when they *do* something different: what
   a role can't do (no Accept for a user, no Add Part for a non-editor) is a row
   in the scenario doc, not a card. A cut case's id is never reused.
+- The catalogue has two tabs. **Live**: what the live product does.
+  **Proposed**: a new design and its cases, shared to be approved. A case
+  says `stage: "proposed"` until its design is in the live product, then
+  the line goes and it's Live (the default).
+- Each card shows its reference (`AV-09.handoff`, searchable); a click copies
+  the card's link, `/scenarios#<case-id>`, which opens the list at that card
+  (on its tab, filters cleared, marked, focus on Start) without starting it.
 - `/scenarios/<scenario-id>/<case>` is a case's shareable link. Opening it
   resets the sample data, the role and the rail, then opens its screen.
   `?view=participant` hides the reviewer controls for a usability session.
