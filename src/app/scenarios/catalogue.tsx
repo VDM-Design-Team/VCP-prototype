@@ -178,7 +178,7 @@ export function Catalogue() {
     const { caseDef, href } = startOf(linked);
     const id = toast({
       title: `Linked case: ${caseDef.name}`,
-      description: `You opened a link to ${refOf(linked)}. Start it here, or find its outlined card in the list.`,
+      description: refOf(linked),
       actionLabel: "Start",
       onAction: () => {
         if (reminder.current) reminder.current.starting = true;
