@@ -108,6 +108,59 @@ a catalogue entry.)
   different person keeps a card only when they *do* something different: what
   a role can't do (no Accept for a user, no Add Part for a non-editor) is a row
   in the scenario doc, not a card. A cut case's id is never reused.
+- The catalogue has two tabs. **Live**: what the live product does.
+  **Proposed**: an approved design and its cases, waiting to be built. A
+  case says `stage: "proposed"` until its design is in the live product,
+  then the line goes and it's Live (the default). A design still in review
+  is seen on its PR's preview link, never on `main`.
+- Each card shows its reference (`AV-09.handoff`, read off the case id, so it
+  never changes; searchable); a click copies the card's link,
+  `/scenarios#<case-id>`, which opens the list at that card (on its tab,
+  filters cleared, marked, focus on Start) without starting it.
+  `/scenarios#AV-09.handoff` works too. A link to a case that isn't there (a
+  cut one) says so. The mark is only a pointer: a click anywhere else puts it
+  down and drops the `#`. Opened from a link (not on the way back from a
+  case), a DS toast says so ("Linked case: …") with the case's **Start**; its
+  ✕ puts the mark down too.
+- **Does a change need a scenario?** Decide from what it changes, so the
+  list holds only what someone needs to walk through:
+
+  | The change | Scenario |
+  |---|---|
+  | A token, atom, component variant, restyle or accessibility fix | None: what a user does hasn't changed |
+  | A page pattern or modal changed, same task and same result | Update the existing case's `steps`; no new card |
+  | Same task, a new outcome (another person, other starting data, another result) | A new case in the existing scenario |
+  | A new user task that spans screens or has a decision in it | A new scenario |
+  | A cancel path, a validation, what a role can't do | Never a card: a step, or a row in the scenario doc (see "One card per outcome") |
+
+  Two brakes keep the list short. **A new scenario needs its FigJam Index
+  page first**: a flow nobody has drawn isn't a scenario yet. **A new case
+  names the outcome it shows that no case shows yet**; without one, it's a
+  step of an existing case.
+- **A change to a scenario that's already Live** gets a Proposed version of
+  a case only when both hold:
+  1. **It's the scenario's own task.** A new bell belongs to Activity · 02
+     Notifications; AV · 01 Submit only passes the bell, so it gets no copy.
+  2. **The walk changes.** The steps would read differently, point at
+     something else, or end somewhere else. If only the look changes, nothing
+     goes in Proposed: the change ships and the Live cases pick it up.
+
+  Then there are two versions, one per tab. The proposed one is its own case
+  (`stage: "proposed"`, its own id) that names the Live case it `revises`,
+  and the Live card points to it. The changed part of the screen shows the
+  new design only while a proposed case is open, so the Live cases keep
+  today's screen. Live means "the task works as the product does today", not
+  a pixel match: a shared part (the bell, the app bar, the rail) switches only
+  in the scenario that owns it. When it ships, one PR puts the proposed steps
+  into the Live case under its own id (so shared links keep working), cuts
+  the proposed case (its link goes to the Live card) and deletes the old
+  screen code. `revises` and the screen switch get built in the first PR
+  that revises a case.
+- **How a design with a scenario gets approved.** Its design-system PR links
+  this repo's PR, and the reviewer approves both together, the DS PR's
+  pieces and this PR's preview link. Once the DS version is released, this
+  PR merges with its cases `stage: "proposed"`, and when the dev team ships
+  it, a one-line PR makes them Live.
 - `/scenarios/<scenario-id>/<case>` is a case's shareable link. Opening it
   resets the sample data, the role and the rail, then opens its screen.
   `?view=participant` hides the reviewer controls for a usability session.

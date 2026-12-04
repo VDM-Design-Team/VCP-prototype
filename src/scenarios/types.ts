@@ -11,6 +11,7 @@ import type { AddedValue } from "@/data/added-values";
 
 export type ImplementationStatus = "Planned" | "In progress" | "Implemented";
 export type TestingStatus = "Not tested" | "Tested";
+export type CaseStage = "live" | "proposed";
 
 /**
  * One step of a guided case: what the reviewer does or looks at now, and
@@ -121,6 +122,11 @@ export interface CaseDef<Setup = unknown> {
   task: string;
   status: ImplementationStatus;
   testing: TestingStatus;
+  /**
+   * Which tab of the catalogue it's under. `live`: what the live product does. `proposed`: an approved design and
+   * its case, waiting to be built; once it's in the live product, it moves to `live`. Live when omitted.
+   */
+  stage?: CaseStage;
   /** The role the case starts as. */
   role: Role;
   /** An admin's domain, from the rail's switcher (Admin · 01). Development when omitted. */

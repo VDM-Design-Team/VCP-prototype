@@ -2,12 +2,28 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Button, Field, Icon, IconButton, Input, SearchSelect, Tag, type TagProps } from "@vdm-design-team/vcp-design-system";
-import { useCase } from "@/components/case";
+import {
+  Banner,
+  Button,
+  CopyText,
+  EmptyState,
+  Field,
+  Icon,
+  IconButton,
+  Input,
+  SearchSelect,
+  Tabs,
+  Tag,
+  tabId,
+  tabPanelId,
+  type TagProps,
+  useToast,
+} from "@vdm-design-team/vcp-design-system";
+import { backFromCase, useCase } from "@/components/case";
 import { ROLES, type Role } from "@/components/roles";
 import { rolesOf, startPageOf } from "@/scenarios/case-tags";
 import { SCENARIOS } from "@/scenarios/catalogue";
-import type { ScenarioDef, CaseDef } from "@/scenarios/types";
+import type { ScenarioDef, CaseDef, CaseStage } from "@/scenarios/types";
 
 /**
  * The Scenarios list: the prototype's second way in (the first is
@@ -23,9 +39,62 @@ const START_PAGES = [...new Set(built.flatMap((s) => s.cases.map(startPageOf)))]
    has, so it never reads as one. */
 const ROLE_TONE: Record<Role, TagProps["tone"]> = { user: "neutral", admin: "info", "super-admin": "brand" };
 const roleLabel = (role: Role) => ROLES.find((r) => r.value === role)!.label;
-/* What the search reads: what the card and its scenario heading show (title, description, scenario, tags). */
+/* The two tabs. Live: what the live product does. Proposed: an approved design and its cases, waiting to be built;
+   once it's in the live product, its cases move to Live. A case is Live unless it says otherwise. */
+const STAGES: readonly { key: CaseStage; label: string }[] = [
+  { key: "live", label: "Live" },
+  { key: "proposed", label: "Proposed" },
+];
+const stageOf = (c: CaseDef): CaseStage => c.stage ?? "live";
+const STAGE_OF_CASE = new Map(built.flatMap((s) => s.cases.map((c) => [c.id, stageOf(c)] as const)));
+/* A card's short reference, to say, search for or link to: "AV-09.handoff". Read off the case's id
+   ("av-09-bulk-actions.handoff"), which never changes and is never reused, so the reference doesn't either, even if
+   the scenario is renumbered or renamed. */
+const refOf = (id: string) => {
+  const parts = /^([a-z]+)-(\d+)-[^.]*\.(.+)$/.exec(id);
+  if (!parts) return id;
+  const [, area, number, key] = parts;
+  return `${area.length <= 2 ? area.toUpperCase() : area[0].toUpperCase() + area.slice(1)}-${number}.${key}`;
+};
+/* A card's address names it by its id (`/scenarios#<case id>`, what its copy gives) or its reference, in any case
+   (`/scenarios#AV-09.handoff`). */
+const ID_OF_REF = new Map(built.flatMap((s) => s.cases.map((c) => [refOf(c.id).toLowerCase(), c.id] as const)));
+const caseNamed = (name: string) => (STAGE_OF_CASE.has(name) ? name : ID_OF_REF.get(name.toLowerCase()));
+/* What the search reads: what the card and its scenario heading show (title, description, scenario, tags, reference),
+   and the case's id, so a pasted link's end finds it too. */
 const searchText = (scenario: ScenarioDef, c: CaseDef) =>
-  [c.name, c.demonstrates, `${scenario.area} ${scenario.number} ${scenario.name}`, ...rolesOf(c).map(roleLabel), startPageOf(c)].join(" ").toLowerCase();
+  [
+    c.name,
+    c.demonstrates,
+    `${scenario.area} ${scenario.number} ${scenario.name}`,
+    ...rolesOf(c).map(roleLabel),
+    startPageOf(c),
+    refOf(c.id),
+    c.id,
+  ]
+    .join(" ")
+    .toLowerCase();
+
+/* The address's #, as the list follows it. */
+const readHash = () => decodeURIComponent(window.location.hash.slice(1));
+const onHashChange = (then: () => void) => {
+  window.addEventListener("hashchange", then);
+  return () => window.removeEventListener("hashchange", then);
+};
+const noChange = () => () => {};
+/* Drops the card's # from the address (without a new history entry), and tells the list, which listens for it. */
+const unlink = () => {
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+};
+/* The linked-case toast that's up, and for which card. Outside the component, so it outlives a remount (the
+   development build mounts twice) and the toast is never raised twice for one link. */
+const reminder: { current?: { id: string; for: string; shown?: boolean; starting?: boolean } } = {};
+/* A case's start: `/scenarios/<scenario-id>/<case>`. */
+const startOf = (id: string) => {
+  const scenario = built.find((s) => s.cases.some((c) => c.id === id))!;
+  return { scenario, caseDef: scenario.cases.find((c) => c.id === id)!, href: `/scenarios/${scenario.id}/${id.slice(scenario.id.length + 1)}` };
+};
 
 export function Catalogue() {
   const router = useRouter();
@@ -34,6 +103,7 @@ export function Catalogue() {
   const [roles, setRoles] = React.useState<ReadonlySet<Role>>(new Set());
   const [page, setPage] = React.useState("");
   const [query, setQuery] = React.useState("");
+  const [stage, setStage] = React.useState<CaseStage>("live");
   const filtering = roles.size > 0 || page !== "" || query.trim() !== "";
   const shown = React.useMemo(() => {
     /* Every word typed must appear somewhere on the card, in any order. */
@@ -43,24 +113,103 @@ export function Catalogue() {
           ...s,
           cases: s.cases.filter(
             (c) =>
+              stageOf(c) === stage &&
               (roles.size === 0 || rolesOf(c).some((r) => roles.has(r))) &&
               (!page || startPageOf(c) === page) &&
               words.every((w) => searchText(s, c).includes(w)),
           ),
         }))
         .filter((s) => s.cases.length > 0);
-  }, [roles, page, query]);
+  }, [stage, roles, page, query]);
   const areas = [...new Set(shown.map((s) => s.area))];
   const count = shown.reduce((n, s) => n + s.cases.length, 0);
-  /* Back from a case (Finish, Leave case) the address names its card: show it, and put focus on its Start,
-     so the list doesn't open at the top again. */
+  /* An address naming a card (`/scenarios#<case id>`: back from a case, or a card's copied link) opens the list at
+     it: on its tab, with nothing filtering it out, marked, and with focus on its Start. Also when the address changes
+     while the list is open (a link pasted into this tab). */
+  const hash = React.useSyncExternalStore(onHashChange, readHash, () => "");
+  const [followed, setFollowed] = React.useState("");
+  if (hash !== followed) {
+    setFollowed(hash);
+    const named = caseNamed(hash);
+    const to = named && STAGE_OF_CASE.get(named);
+    if (to) {
+      setStage(to);
+      setQuery("");
+      setRoles(new Set());
+      setPage("");
+    }
+  }
+  const linked = caseNamed(hash);
+  /* An address naming a case the list doesn't have (case addresses always have a "."): a cut case, or a mistyped
+     link. Said, rather than opening at the top as if it had worked. */
+  const [dismissed, setDismissed] = React.useState("");
+  const missing = !linked && hash.includes(".") && dismissed !== hash ? hash : undefined;
+  /* Once the card is on the page. */
   React.useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    const card = id ? document.getElementById(id) : null;
+    const card = linked && document.getElementById(linked);
     if (!card) return;
     card.scrollIntoView({ block: "center" });
-    card.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-  }, []);
+    card.querySelector<HTMLElement>("[data-start]")?.focus({ preventScroll: true });
+  }, [linked]);
+  /* The mark is only a pointer: a click anywhere but the card (or the toast below) puts it down, and the # goes with
+     it, so the address is the list's again. */
+  React.useEffect(() => {
+    if (!linked) return;
+    const onDown = (e: PointerEvent) => {
+      const at = e.target as Element;
+      if (at.closest(`[id="${CSS.escape(linked)}"]`) || at.closest("[data-tone]")) return;
+      unlink();
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [linked]);
+  /* A link someone opened (not the way back from a case): a DS toast says what it is, with the case's Start, so it's a
+     press away wherever the list is scrolled (an action keeps it up). Its ✕ puts the mark down too; once the link is
+     gone (a click elsewhere, another link), so is it. */
+  const { toast, dismiss, toasts } = useToast();
+  React.useEffect(() => {
+    if (!linked || reminder.current?.for === linked) return;
+    if (backFromCase.id === linked) {
+      /* Back from this case: no toast (noted as handled, so running the effect twice doesn't raise one either). */
+      backFromCase.id = "";
+      reminder.current = { id: "", for: linked };
+      return;
+    }
+    const { caseDef, href } = startOf(linked);
+    const id = toast({
+      title: `Linked case: ${caseDef.name}`,
+      description: refOf(linked),
+      actionLabel: "Start",
+      onAction: () => {
+        if (reminder.current) reminder.current.starting = true;
+        router.push(href);
+      },
+      dismissLabel: `Dismiss: linked case ${caseDef.name}`,
+    });
+    reminder.current = { id, for: linked };
+  }, [linked, toast, router]);
+  React.useEffect(() => {
+    const up = reminder.current;
+    if (!up) return;
+    if (up.for !== linked) {
+      /* The link changed or went: its reminder goes too. */
+      if (up.id) dismiss(up.id);
+      reminder.current = undefined;
+    } else if (up.id && toasts.some((t) => t.id === up.id)) {
+      up.shown = true;
+    } else if (up.id && up.shown) {
+      /* Its ✕: done with the link. (Start leaves the page; nothing to put down.) */
+      reminder.current = undefined;
+      if (!up.starting) unlink();
+    }
+  }, [linked, toasts, dismiss]);
+  /* A card's link is this site's address, read once the page is in the browser (there's none while building). */
+  const origin = React.useSyncExternalStore(noChange, () => window.location.origin, () => "");
+  const clearFilters = () => {
+    setQuery("");
+    setRoles(new Set());
+    setPage("");
+  };
   /* The contents mark the scenario being read: the last one whose heading has scrolled past the top third. `visit` counts
      the areas entered, so a stay in an area can be told from a later one in the same area. */
   const [here, setHere] = React.useState<{ scenario?: string; visit: number }>({ scenario: shown[0]?.id, visit: 0 });
@@ -158,15 +307,7 @@ export function Catalogue() {
                 {count} {count === 1 ? "case" : "cases"}
               </p>
               {filtering && (
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  onClick={() => {
-                    setQuery("");
-                    setRoles(new Set());
-                    setPage("");
-                  }}
-                >
+                <Button size="sm" variant="tertiary" onClick={clearFilters}>
                   Clear
                 </Button>
               )}
@@ -237,26 +378,73 @@ export function Catalogue() {
             <strong className="font-semibold text-text-primary">As participant</strong>: the task only, for usability tests.
           </p>
         </header>
-        {shown.map((scenario) => (
-          <ScenarioGroup key={scenario.id} scenario={scenario} />
-        ))}
-        {planned.length > 0 && (
-          <section aria-labelledby="planned" className="flex flex-col gap-2">
-            <h2 id="planned" className="text-title-sm-semibold text-text-secondary">
-              Planned scenarios
-            </h2>
-            <p className="text-body-sm-regular text-text-tertiary">
-              {planned.map((s) => `${s.area} · ${s.number} ${s.name}`).join("  ·  ")}
-            </p>
-          </section>
+        {missing && (
+          <Banner
+            tone="warning"
+            title="That case isn't in the list"
+            onDismiss={() => setDismissed(missing)}
+            dismissLabel="Dismiss"
+          >
+            No case here is called “{missing}”. It may have been cut (its id is never reused), or the link is
+            mistyped. Search for it, or pick another.
+          </Banner>
         )}
+        <Tabs idPrefix="stage" aria-label="Stage" value={stage} onChange={(key) => setStage(key as CaseStage)} tabs={[...STAGES]} />
+        {STAGES.map(({ key }) => (
+          <div
+            key={key}
+            role="tabpanel"
+            tabIndex={0}
+            id={tabPanelId("stage", key)}
+            aria-labelledby={tabId("stage", key)}
+            hidden={key !== stage}
+            className="-mt-6 flex flex-col gap-10"
+          >
+            {key === stage && (
+              <>
+                {shown.map((scenario) => (
+                  <ScenarioGroup key={scenario.id} scenario={scenario} origin={origin} linked={linked} />
+                ))}
+                {shown.length === 0 &&
+                  (filtering ? (
+                    <EmptyState
+                      headingLevel={2}
+                      title="No cases match these filters"
+                      description="Clear the search, roles and start page to see every case on this tab."
+                      action={
+                        <Button size="sm" variant="secondary" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState
+                      headingLevel={2}
+                      title="No proposed cases yet"
+                      description="An approved design's cases go here while it waits to be built. Once it's in the live product, they move to Live."
+                    />
+                  ))}
+                {key === "live" && planned.length > 0 && (
+                  <section aria-labelledby="planned" className="flex flex-col gap-2">
+                    <h2 id="planned" className="text-title-sm-semibold text-text-secondary">
+                      Planned scenarios
+                    </h2>
+                    <p className="text-body-sm-regular text-text-tertiary">
+                      {planned.map((s) => `${s.area} · ${s.number} ${s.name}`).join("  ·  ")}
+                    </p>
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+        ))}
         </div>
       </div>
     </main>
   );
 }
 
-function ScenarioGroup({ scenario }: { scenario: ScenarioDef }) {
+function ScenarioGroup({ scenario, origin, linked }: { scenario: ScenarioDef; origin: string; linked?: string }) {
   const headingId = `scenario-${scenario.id}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
@@ -274,14 +462,25 @@ function ScenarioGroup({ scenario }: { scenario: ScenarioDef }) {
           participant side by side. */}
       <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {scenario.cases.map((c) => (
-          <CaseCard key={c.id} scenario={scenario} caseDef={c} />
+          <CaseCard key={c.id} scenario={scenario} caseDef={c} origin={origin} linked={linked === c.id} />
         ))}
       </ul>
     </section>
   );
 }
 
-function CaseCard({ scenario, caseDef }: { scenario: ScenarioDef; caseDef: CaseDef }) {
+function CaseCard({
+  scenario,
+  caseDef,
+  origin,
+  linked,
+}: {
+  scenario: ScenarioDef;
+  caseDef: CaseDef;
+  origin: string;
+  /** The address names this card: it's marked, so it's found at a glance. */
+  linked: boolean;
+}) {
   const router = useRouter();
   const headingId = React.useId();
   const href = `/scenarios/${scenario.id}/${caseDef.id.slice(scenario.id.length + 1)}`;
@@ -290,11 +489,19 @@ function CaseCard({ scenario, caseDef }: { scenario: ScenarioDef; caseDef: CaseD
       /* Leaving the case comes back to this card (`/scenarios#<id>`). */
       id={caseDef.id}
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-md border border-stroke-default bg-surface-elevated p-6"
+      className={`flex flex-col gap-3 rounded-md border p-6 ${
+        linked ? "border-stroke-brand-strong bg-surface-brand-faint" : "border-stroke-default bg-surface-elevated"
+      }`}
     >
-      <h3 id={headingId} className="text-body-md-semibold text-text-primary">
-        {caseDef.name}
-      </h3>
+      <div className="flex flex-col gap-1">
+        {/* Its reference; a click copies the card's link, which opens this list at this card. */}
+        <CopyText text={`${origin}/scenarios#${caseDef.id}`} copiedLabel="Link copied" className="self-start">
+          {refOf(caseDef.id)}
+        </CopyText>
+        <h3 id={headingId} className="text-body-md-semibold text-text-primary">
+          {caseDef.name}
+        </h3>
+      </div>
       {/* Who it's seen as (each role it switches to too), and where it starts. */}
       <ul aria-label="Roles and start page" className="flex flex-wrap gap-1">
         {rolesOf(caseDef).map((role) => (
@@ -308,7 +515,7 @@ function CaseCard({ scenario, caseDef }: { scenario: ScenarioDef; caseDef: CaseD
       </ul>
       <p className="flex-1 text-body-sm-regular text-text-secondary">{caseDef.demonstrates}</p>
       <div className="mt-3 flex items-center gap-2">
-        <Button size="sm" onClick={() => router.push(href)}>
+        <Button size="sm" data-start onClick={() => router.push(href)}>
           Start<span className="sr-only"> {caseDef.name}</span>
         </Button>
         <Button size="sm" variant="secondary" onClick={() => router.push(`${href}?view=participant`)}>
