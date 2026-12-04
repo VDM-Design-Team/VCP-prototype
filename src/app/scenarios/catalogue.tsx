@@ -39,8 +39,8 @@ const START_PAGES = [...new Set(built.flatMap((s) => s.cases.map(startPageOf)))]
    has, so it never reads as one. */
 const ROLE_TONE: Record<Role, TagProps["tone"]> = { user: "neutral", admin: "info", "super-admin": "brand" };
 const roleLabel = (role: Role) => ROLES.find((r) => r.value === role)!.label;
-/* The two tabs. Live: what the live product does. Proposed: a new design and its cases, shared to be approved; once
-   it's in the live product, its cases move to Live. A case is Live unless it says otherwise. */
+/* The two tabs. Live: what the live product does. Proposed: an approved design and its cases, waiting to be built;
+   once it's in the live product, its cases move to Live. A case is Live unless it says otherwise. */
 const STAGES: readonly { key: CaseStage; label: string }[] = [
   { key: "live", label: "Live" },
   { key: "proposed", label: "Proposed" },
@@ -421,7 +421,7 @@ export function Catalogue() {
                     <EmptyState
                       headingLevel={2}
                       title="No proposed cases yet"
-                      description="A new design's cases go here while they wait to be approved. Once the design is in the live product, they move to Live."
+                      description="An approved design's cases go here while it waits to be built. Once it's in the live product, they move to Live."
                     />
                   ))}
                 {key === "live" && planned.length > 0 && (

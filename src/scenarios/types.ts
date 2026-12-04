@@ -123,8 +123,8 @@ export interface CaseDef<Setup = unknown> {
   status: ImplementationStatus;
   testing: TestingStatus;
   /**
-   * Which tab of the catalogue it's under. `live`: what the live product does. `proposed`: a new design and its
-   * case, shared to be approved; once it's in the live product, it moves to `live`. Live when omitted.
+   * Which tab of the catalogue it's under. `live`: what the live product does. `proposed`: an approved design and
+   * its case, waiting to be built; once it's in the live product, it moves to `live`. Live when omitted.
    */
   stage?: CaseStage;
   /** The role the case starts as. */
