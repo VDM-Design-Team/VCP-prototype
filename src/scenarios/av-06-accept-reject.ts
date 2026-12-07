@@ -46,7 +46,7 @@ export const DECIDE_CASES: readonly CaseDef[] = [
   {
     ...base,
     id: "av-06-accept-reject.reject",
-    domain: "Design (BESA)",
+    domain: "Product",
     start: "/manage",
     steps: [
       onManage("vcp-1202"),

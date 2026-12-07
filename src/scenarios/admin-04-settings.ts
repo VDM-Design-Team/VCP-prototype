@@ -168,11 +168,11 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
       on("Super Admin view: Accounts (Figma 921:152559): everyone, the domains they're in, when they were added; edit and delete on each row. Add Account is top left.", "step:accounts", "/accounts"),
       press("Press Edit on Alice Carter, or Next.", "Edit Alice Carter", "/accounts"),
       {
-        text: "Her account, with Domain Access & Admin Rights (Figma 921:153865). Tick Admin on Design (BESA): her role there turns Admin. Untick Access on Development: No Access. Submit, or press Next.",
+        text: "Her account, with Domain Access & Admin Rights (Figma 921:153865). Tick Admin on Product: her role there turns Admin. Untick Access on Development: No Access. Submit, or press Next.",
         path: "/accounts",
         target: "button:Submit",
         action: true,
-        enter: { "Design (BESA) admin": true, "Development access": false },
+        enter: { "Product admin": true, "Development access": false },
       },
       on("\"Changes saved\": her Domains column follows.", "step:accounts", "/accounts"),
     ],
@@ -180,7 +180,7 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
     demonstrates: "Accounts and the user dialog's domain access (Figma 921:153865).",
     conditions: "Eve as Super Admin on Accounts.",
     simulated: "Access is kept in the prototype only; the rail's domain switcher keeps its own list.",
-    expected: "Alice: Design (BESA) as Admin; no Development.",
+    expected: "Alice: Product as Admin; no Development.",
     task: "Make Alice the Design admin and take her off Development.",
   },
   {

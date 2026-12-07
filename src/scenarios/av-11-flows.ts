@@ -20,7 +20,7 @@ const PROPOSED = (flowId: string, name: string, av: AddedValue = sample("vcp-120
   flowChoice: { flowId, name, by: "Marvin Ode" },
 });
 
-/* A piece of work that went through Design (BESA) and is now in Development, on "Build and test" (references kept
+/* A piece of work that went through Product and is now in Development, on "Build and test" (references kept
    free for new AVs). */
 const DESIGN_ID = "vcp-1408";
 const DEV_ID = "vcp-1409";
@@ -54,7 +54,7 @@ const DESIGN_DONE: AddedValue = {
   updatedAt: "2026-10-30T15:00:00Z",
   journey: {
     ...BUILD_AND_TEST,
-    visits: [{ domain: "Design (BESA)" }, { domain: "Development", av: DEV_ID }, { domain: "Quality Assurance" }],
+    visits: [{ domain: "Product" }, { domain: "Development", av: DEV_ID }, { domain: "Quality Assurance" }],
     viewed: 0,
     at: 1,
   },
@@ -75,13 +75,13 @@ const DEV_NOW: AddedValue = {
   updatedAt: "2026-11-04T11:00:00Z",
   journey: {
     ...BUILD_AND_TEST,
-    visits: [{ domain: "Design (BESA)", av: DESIGN_ID }, { domain: "Development" }, { domain: "Quality Assurance" }],
+    visits: [{ domain: "Product", av: DESIGN_ID }, { domain: "Development" }, { domain: "Quality Assurance" }],
     viewed: 1,
     at: 1,
   },
 };
 
-/* "Build in Development" (Design (BESA) → Development), for moving on, completing and stopping: both domains are ones
+/* "Build in Development" (Product → Development), for moving on, completing and stopping: both domains are ones
    the prototype runs AVs in. Design's step and Development's are the same work, from the VCP-UX board's AV lifecycle. */
 const MOVE_DESIGN_ID = "vcp-1405";
 const MOVE_DEV_ID = "vcp-1406";
@@ -93,7 +93,7 @@ const onboarding = {
   tags: ["Design", "Development"],
   dateInitiated: "2026-10-20",
   problems: ["New suppliers miss steps in onboarding: half send their first invoice before their bank details are checked."],
-  solutions: ["A checklist on the supplier's page, designed in Design (BESA), built in Development."],
+  solutions: ["A checklist on the supplier's page, designed in Product, built in Development."],
   deliverables: ["The checklist on the supplier page, with each step ticked as it is done."],
   desiredOutcome: "No invoice arrives before the supplier's bank details are checked.",
 } satisfies AddedValue;
@@ -112,7 +112,7 @@ const DESIGN_AT_REVIEW: AddedValue = {
   dateAccepted: "2026-10-23",
   history: [{ actor: "Lena Novak", from: "In design", to: "Design review", when: "Yesterday" }],
   updatedAt: "2026-11-04T10:00:00Z",
-  journey: { ...BUILD_IN_DEV, visits: [{ domain: "Design (BESA)" }, { domain: "Development" }], viewed: 0, at: 0 },
+  journey: { ...BUILD_IN_DEV, visits: [{ domain: "Product" }, { domain: "Development" }], viewed: 0, at: 0 },
 };
 /** Design's step once handed off: completed, the flow in Development. */
 const DESIGN_HANDED_OFF: AddedValue = {
@@ -122,7 +122,7 @@ const DESIGN_HANDED_OFF: AddedValue = {
   history: [{ actor: "Lena Novak", from: "Design review", to: "Completed", when: "Yesterday" }, ...DESIGN_AT_REVIEW.history],
   journey: {
     ...BUILD_IN_DEV,
-    visits: [{ domain: "Design (BESA)", av: MOVE_DESIGN_ID }, { domain: "Development", av: MOVE_DEV_ID }],
+    visits: [{ domain: "Product", av: MOVE_DESIGN_ID }, { domain: "Development", av: MOVE_DEV_ID }],
     viewed: 0,
     at: 1,
   },
@@ -247,18 +247,18 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     steps: [
       at(
         "vcp-1201",
-        "Admin view, Development. Marvin's VCP-1201 is Pending, and he chose Design first: a flow assigned to Development whose route starts at Design (BESA) (decided 2 Dec 2026). The card says Development's Admin decides, and that it goes to Design (BESA) first.",
+        "Admin view, Development. Marvin's VCP-1201 is Pending, and he chose Design first: a flow assigned to Development whose route starts at Product (decided 2 Dec 2026). The card says Development's Admin decides, and that it goes to Product first.",
         "step:proposed-flow",
       ),
       press("vcp-1201", "Press Accept, or Next.", "button:Accept"),
       press(
         "vcp-1201",
-        "Flow opens on Design first, and says where the work goes: “It goes to Design (BESA) first, whose Admin accepts it, assigns it and sets its dates.” Press Confirm, or Next.",
+        "Flow opens on Design first, and says where the work goes: “It goes to Product first, whose Admin accepts it, assigns it and sets its dates.” Press Confirm, or Next.",
         "button:Confirm",
       ),
       at(
         "vcp-1201",
-        "Accepted: “It goes to Design (BESA) first”, with the new reference. The System copied it to Design (BESA), Pending, as moving on does. VCP-1201 is no step of the route, so nothing reads You're viewing this: it tracks the flow, and is completed with it. Open Design (BESA) from its name to see the copy.",
+        "Accepted: “It goes to Product first”, with the new reference. The System copied it to Product, Pending, as moving on does. VCP-1201 is no step of the route, so nothing reads You're viewing this: it tracks the flow, and is completed with it. Open Product from its name to see the copy.",
         "step:journey",
       ),
     ],
@@ -266,7 +266,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     demonstrates: "A flow assigned to Development whose route starts at Design: the AV is copied to Design, Pending, and Development's AV tracks the flow.",
     conditions: "Eve as Admin of Development, on Marvin's Pending VCP-1201. Marvin chose Design first.",
     simulated: "Accepting always succeeds; the copy takes the next free reference.",
-    expected: "VCP-1201 Accepted, tracking Design first; a Pending copy in Design (BESA) at step 1.",
+    expected: "VCP-1201 Accepted, tracking Design first; a Pending copy in Product at step 1.",
     task: "As an admin, accept Marvin's supplier scorecard onto a flow that has it designed first.",
   },
   {
@@ -286,7 +286,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
         ...at("vcp-1201", "Nothing was accepted: “Choose a flow, or keep it in Development.” at Which flow, where the cursor is. Pick Design review, or press Next.", "field:Which flow"),
         enter: { "Which flow": "Design review" },
       },
-      press("vcp-1201", "Its route reads Development → Design (BESA) → Development. Press Confirm, or Next.", "button:Confirm"),
+      press("vcp-1201", "Its route reads Development → Product → Development. Press Confirm, or Next.", "button:Confirm"),
       at("vcp-1201", "Accepted on Design review: three visits, Development twice, each a step of its own. Development is Now here.", "step:journey"),
     ],
     name: "The chosen flow has gone",
@@ -333,7 +333,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     steps: [
       at(
         DESIGN_ID,
-        "VCP-1408, Design (BESA)'s Added Value, is Completed. Its Flow card: “Design (BESA)’s part is completed. The flow carries on in Development.” A domain's part done is not the flow done.",
+        "VCP-1408, Product's Added Value, is Completed. Its Flow card: “Product’s part is completed. The flow carries on in Development.” A domain's part done is not the flow done.",
         "step:journey",
       ),
       press(DESIGN_ID, "Step 2, Development, is Now here, with its own assignee, dates and points. Open it from its name, or press Next.", `link:/added-values/${DEV_ID}`),
@@ -349,14 +349,14 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
   {
     ...base,
     role: "admin",
-    domain: "Design (BESA)",
+    domain: "Product",
     id: "av-11-flows.move-on",
     start: `/added-values/${MOVE_DESIGN_ID}`,
     avs: [DESIGN_AT_REVIEW],
     steps: [
       at(
         MOVE_DESIGN_ID,
-        "Admin view, Design (BESA). VCP-1405 is at Design review, Design's last step, and on Build in Development: Design (BESA) is step 1 of 2, Now here.",
+        "Admin view, Product. VCP-1405 is at Design review, Design's last step, and on Build in Development: Product is step 1 of 2, Now here.",
         "step:journey",
       ),
       press(MOVE_DESIGN_ID, "Press Move to Handoff, or Next.", "button:Move to Handoff"),
@@ -366,7 +366,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         MOVE_DESIGN_ID,
-        "“Design (BESA)’s part is completed. The flow carries on in Development, as “VCP-1211”.” Not the flow's last step, so no review of its own: VCP-1405 is Completed, and Development is Now here.",
+        "“Product’s part is completed. The flow carries on in Development, as “VCP-1211”.” Not the flow's last step, so no review of its own: VCP-1405 is Completed, and Development is Now here.",
         "step:journey",
       ),
       press(MOVE_DESIGN_ID, "Open Development's step from its name, or press Next.", "link:/added-values/vcp-1211"),
@@ -378,7 +378,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     ],
     name: "Hand off a step: the flow moves on",
     demonstrates: "A step that isn't the flow's last: its handoff completes the domain's part and copies the AV to the next domain, Pending.",
-    conditions: "Eve as Admin of Design (BESA), on VCP-1405 at Design review, step 1 of Build in Development (Design (BESA) → Development).",
+    conditions: "Eve as Admin of Product, on VCP-1405 at Design review, step 1 of Build in Development (Product → Development).",
     simulated: "The copy gets the next free reference. A step in a domain the prototype doesn't run (Quality Assurance, Content…) is kept on the journey as Pending, with no AV page.",
     expected: "VCP-1405 Completed; a Pending copy in Development; every AV on the flow shows it at Development.",
     task: "As Design's admin, hand off the supplier onboarding designs. Development builds them next.",
@@ -390,7 +390,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     start: `/added-values/${MOVE_DEV_ID}`,
     avs: [DESIGN_HANDED_OFF, DEV_PENDING],
     steps: [
-      at(MOVE_DEV_ID, "Admin view, Development. VCP-1406 came from Design (BESA) along Build in Development: Pending, step 2 of 2, Now here.", "step:journey"),
+      at(MOVE_DEV_ID, "Admin view, Development. VCP-1406 came from Product along Build in Development: Pending, step 2 of 2, Now here.", "step:journey"),
       press(MOVE_DEV_ID, "Press Accept, or Next.", "button:Accept"),
       press(
         MOVE_DEV_ID,
@@ -446,7 +446,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     steps: [
       press(
         MOVE_DEV_ID,
-        "Admin view, Development. VCP-1406 came from Design (BESA) along Build in Development and waits, Pending. Development won't take it on: press Reject, or Next.",
+        "Admin view, Development. VCP-1406 came from Product along Build in Development and waits, Pending. Development won't take it on: press Reject, or Next.",
         "button:Reject",
       ),
       {
@@ -459,7 +459,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
         "step:journey",
       ),
       press(MOVE_DEV_ID, "Open Design's step from its name, or press Next.", `link:/added-values/${MOVE_DESIGN_ID}`),
-      at(MOVE_DESIGN_ID, "On Design's AV: “Design (BESA)’s part is completed. The flow stopped at Development.” Whoever did a step sees where it stopped.", "step:journey"),
+      at(MOVE_DESIGN_ID, "On Design's AV: “Product’s part is completed. The flow stopped at Development.” Whoever did a step sees where it stopped.", "step:journey"),
     ],
     name: "Reject a step: the flow stops",
     demonstrates: "The next domain's Admin rejects the work the flow brought: the flow goes no further, on every AV on it.",

@@ -11,7 +11,7 @@ Give each domain a budget of development points per quarter, and let its admin s
 
 ## Actor, entry points and starting conditions
 - **A super admin** sets the budgets: **Domain Budget** in their rail (DS #347), every domain in one table.
-- **An admin** reads their domain's on the **Dashboard**: for Development on its **Quarter** view (Admin · 02, Figma `961:372017`), for a domain without cycles on its only view. An admin can look after **several domains** and picks one with the **domain switcher** at the top of the rail (Figma's admin menu; DS `Sidebar`'s `showDomainSelector`). The prototype's admin has Development, Design (BESA) and Content.
+- **An admin** reads their domain's on the **Dashboard**: for Development on its **Quarter** view (Admin · 02, Figma `961:372017`), for a domain without cycles on its only view. An admin can look after **several domains** and picks one with the **domain switcher** at the top of the rail (Figma's admin menu; DS `Sidebar`'s `showDomainSelector`). The prototype's admin has Development, Product and Content.
 - A budget is **points, per domain, per quarter** (Q1–Q4 of a year). Today is 05/11/2026: Q4 2026 is current.
 
 ## Main steps and decision points
@@ -38,7 +38,7 @@ Give each domain a budget of development points per quarter, and let its admin s
 ## The prototype's own rules (Figma doesn't say)
 - **Consumed** for Development is the points of its AVs that start in the quarter (accepted onwards); the other domains' are sample figures (their AVs aren't in the prototype).
 - **Saving always works** (no server).
-- **Design (BESA)'s and Content's Consumed** are sample figures; Content has no AVs in the prototype, so its Manage list is empty.
+- **Product's and Content's Consumed** are sample figures; Content has no AVs in the prototype, so its Manage list is empty.
 - **The View as bar** isn't guarded: switching role with unsaved edits drops them (it's the prototype's control, not the product's).
 - **A user's and the super admin's domain** changes only the switcher for now: none of their lists follow it yet (see the question below). Switching role keeps the domain if the new role's switcher lists it, and otherwise starts on that role's first.
 
@@ -47,7 +47,7 @@ Give each domain a budget of development points per quarter, and let its admin s
 - **Unsaved edits ask first.** Switching quarter or year, or going to another page, opens the same "ask before leaving" dialog as the AV edit page.
 - **Amounts:** zero is allowed, and so is a number below what's already consumed (the domain shows over budget). **No decimals**: whole points only (the DS number field already refuses them).
 - **An admin can switch between several domains**, with the domain switcher in the rail, as in Figma's admin menu. It picks which domain's budget card and lists show.
-- **Every role has the domain switcher** (decided 2 Dec 2026, answering the question that was below): it sits at the top of the rail, above the nav, for a user and the super admin too. A user and an admin pick from the domains they're in (Eve's three: Development, Design (BESA), Content); the super admin from every domain.
+- **Every role has the domain switcher** (decided 2 Dec 2026, answering the question that was below): it sits at the top of the rail, above the nav, for a user and the super admin too. A user and an admin pick from the domains they're in (Eve's three: Development, Product, Content); the super admin from every domain.
 - **The admin's card shows the super admin's note** for that domain (DS #351).
 - **Colours follow Figma** on each surface (below).
 - **Wording: "quarter" and "cycle" are different things** and never stand in for each other (the user, 10 Nov 2026). A budget is per quarter, so everything about its period says "quarter"; "cycle" is only a planning cycle. Where Figma's budget tooltips say "cycle" but mean the quarter, the prototype and the design system say "quarter" (DS #350): see Figma wording fixes below.

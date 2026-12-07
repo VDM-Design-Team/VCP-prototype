@@ -49,7 +49,7 @@ export const CHAINS: Record<AVDomain, readonly AVChainStep[]> = {
  * names. Only Design and Development run their own work in the prototype.
  */
 export const DOMAINS = [
-  { value: "design", name: "Design (BESA)" },
+  { value: "design", name: "Product" },
   { value: "development", name: "Development" },
   { value: "content", name: "Content" },
   { value: "governance", name: "Governance" },
@@ -59,7 +59,7 @@ export const DOMAINS = [
 
 /** A copy of an AV initiated to another domain (AV · 08), as its original shows it. */
 export interface Duplicate {
-  /** The domain's name: "Design (BESA)". */
+  /** The domain's name: "Product". */
   domain: string;
   /** Its status there; it moves on its own, the original's doesn't. */
   status: string;
@@ -89,7 +89,7 @@ export interface Handoff {
  * doesn't run (Quality Assurance, Content…) carries them here; one the flow hasn't reached carries nothing.
  */
 export interface JourneyVisit {
-  /** The domain's name, as the flow names it: "Design (BESA)". */
+  /** The domain's name, as the flow names it: "Product". */
   domain: string;
   av?: string;
   status?: AVStatus;
@@ -522,7 +522,7 @@ const SAMPLE_AVS: AddedValue[] = [
     journey: {
       flowId: "flow-design-dev",
       flowName: "Build in Development",
-      visits: [{ domain: "Design (BESA)" }, { domain: "Development" }],
+      visits: [{ domain: "Product" }, { domain: "Development" }],
       viewed: 0,
       at: 0,
     },
