@@ -1,7 +1,7 @@
 # AV · 12 An AV's life on a flow
 
 **ID:** `av-12-flow-life` (stable; never reused)
-**Status:** Implemented in the prototype · Designed on FigJam and approved on 3 Dec 2026 · Needs DS 4.2.0 (`FlowJourney`'s `chosen`, `proposed-backlog`, `proposed-rejected`, `paused` and the Flow card redesign; `FlowChoice`'s `locked`; `NotificationItem`'s `flow-arrived` and `flow-stopped`; `AVTable`'s flow tag; DS #506)
+**Status:** Implemented in the prototype · Designed on FigJam and approved on 3 Dec 2026 · Needs DS 4.3.0 (`FlowJourney`'s `chosen`, `proposed-backlog`, `proposed-rejected`, `paused` and the Flow card redesign; `FlowChoice`'s `locked`; `NotificationItem`'s `flow-arrived` and `flow-stopped`; `AVTable`'s flow tag; DS #506)
 **FigJam:** [AV · 12 An AV's life on a flow](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=147-76) (the life of one AV on a flow, then screen by screen, with the decisions on teal stickies)
 **Sources:** V2 Flows, AV VCP-14289; AV · 11 and Admin · 05; the VCP-UX board's Added Value Lifecycle (`84:2710`).
 **Cases:** [`src/scenarios/av-12-flow-life.ts`](../src/scenarios/av-12-flow-life.ts), runnable from the Scenarios catalogue (`/scenarios`)

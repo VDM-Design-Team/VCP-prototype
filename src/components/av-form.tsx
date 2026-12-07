@@ -303,7 +303,7 @@ function Form({ editing }: { editing?: AddedValue }) {
      Admin sees it in the accept dialog and decides. Only the AV's own domain's flows are offered. A part has no
      choice of its own: it goes through the flow its parent was accepted with. */
   /* AV · 12 (decided 3 Dec 2026): a flow can't be changed when editing. It is chosen while creating, a Draft
-     included; after Submit only the Admin's accept dialog changes it, and the card shows it read-only (DS 4.2.0
+     included; after Submit only the Admin's accept dialog changes it, and the card shows it read-only (DS 4.3.0
      `locked`): proposed, or where the flow is now. */
   const onFlow = editing?.journey;
   const canChooseFlow = !onFlow && !editing?.parent && (!editing || editing.status === "Draft");

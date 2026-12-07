@@ -476,7 +476,7 @@ export function AVScreen({ id }: { id: string }) {
             })()}
           {/* AV · 11 (DS 3.6.0, decided 2 Dec 2026): before it is accepted, the flow its initiator chose, so the page says
               so and the Admin sees it before pressing Accept. `domain` (DS 4.1.0): this AV's Admin decides, even when the
-              route starts at another domain, and the card says where it goes first. AV · 12 (DS 4.2.0, decided 3 Dec 2026):
+              route starts at another domain, and the card says where it goes first. AV · 12 (DS 4.3.0, decided 3 Dec 2026):
               a Draft's flow is only chosen; moved to the Backlog or rejected before it was accepted, it stays proposed. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">

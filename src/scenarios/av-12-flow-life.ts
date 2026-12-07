@@ -7,7 +7,7 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * AV's life on a flow" (approved 3 Dec 2026). What an AV on a flow looks like off AV · 11's straight road: a Draft
  * needs no flow but Submit does; a flow can't be changed when editing; the Backlog and a rejection before acceptance
  * keep the proposal; the Backlog mid-flow pauses it; a step goes through only the stages its flow kept; the initiator
- * hears when the flow moves on or stops. Nobody stops a flow on purpose. DS 4.2.0 (`FlowJourney`'s `chosen`,
+ * hears when the flow moves on or stops. Nobody stops a flow on purpose. DS 4.3.0 (`FlowJourney`'s `chosen`,
  * `proposed-backlog`, `proposed-rejected`, `paused` and a step's `stages`; `FlowChoice`'s `locked`; the flow kinds of
  * `NotificationItem`; `AVTable`'s flow tag).
  */

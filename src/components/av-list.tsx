@@ -52,7 +52,7 @@ function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {
 }
 
 /**
- * AV · 12 (DS 4.2.0): an AV on a flow carries the flow's tag, the same on every AV of the flow, as the Flow card is
+ * AV · 12 (DS 4.3.0): an AV on a flow carries the flow's tag, the same on every AV of the flow, as the Flow card is
  * (decided reviewing DS #506, 3 Dec 2026): the step the flow is at, not this AV's own; Paused while the AV at that step
  * is in the Backlog; Stopped where a step was rejected; Completed at the last. None before the flow starts.
  */
