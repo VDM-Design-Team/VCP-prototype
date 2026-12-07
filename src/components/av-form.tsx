@@ -44,7 +44,7 @@ import { useShellState } from "@/components/shell-state";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
 import { useSettings } from "@/components/settings-store";
-import { domainName, flowsOf } from "@/data/flows";
+import { domainName, flowCard, flowsOf } from "@/data/flows";
 import {
   CYCLE_OPTIONS,
   DOMAINS,
@@ -243,7 +243,7 @@ export function AVForm({ editing }: { editing?: AddedValue }) {
 function Form({ editing }: { editing?: AddedValue }) {
   const router = useRouter();
   const { toast, dismissAll } = useToast();
-  const { create, update, moveTo, remove } = useAddedValues();
+  const { create, update, moveTo, remove, get } = useAddedValues();
   const setup = useCaseSetup<SubmitDraft>([SUBMIT_SCENARIO.id, DRAFT_SCENARIO.id]);
   const [initial] = React.useState<SubmitDraft>(() => structuredClone(editing ? fromAV(editing) : (setup ?? EMPTY_DRAFT)));
   const [draft, setDraft] = React.useState<SubmitDraft>(() => structuredClone(initial));
@@ -739,31 +739,31 @@ function Form({ editing }: { editing?: AddedValue }) {
               />
             </div>
           )}
-          {onFlow && (
-            <div data-case-step="flow">
-              <FlowChoice
-                variant="card"
-                domain={domainName(avDomain)}
-                flows={domainFlows}
-                value={flow}
-                onChange={setFlow}
-                locked={{
-                  name: onFlow.flowName,
-                  steps: onFlow.visits.map((v) => v.domain),
-                  at: onFlow.at,
-                  /* The selected step's status: this AV's own when the flow is at it, else that step's AV's. */
-                  status: onFlow.completed ? "Completed" : onFlow.at === undefined ? undefined : onFlow.at === onFlow.viewed ? editing?.status : onFlow.visits[onFlow.at]?.status,
-                  state: onFlow.completed
-                    ? "completed"
-                    : onFlow.stopped
-                      ? "stopped"
-                      : editing?.status === "Backlog" && onFlow.at === onFlow.viewed
-                        ? "paused"
-                        : "in-progress",
-                }}
-              />
-            </div>
-          )}
+          {onFlow &&
+            editing &&
+            (() => {
+              /* The same card as on the AV page (flowCard): the step the flow is at, that step's AV's status, and Paused
+                 on every AV of the flow while that step is in the Backlog. */
+              const card = flowCard(editing, onFlow, get);
+              return (
+                <div data-case-step="flow">
+                  <FlowChoice
+                    variant="card"
+                    domain={domainName(avDomain)}
+                    flows={domainFlows}
+                    value={flow}
+                    onChange={setFlow}
+                    locked={{
+                      name: onFlow.flowName,
+                      steps: onFlow.visits.map((v) => v.domain),
+                      at: onFlow.at,
+                      status: card.status,
+                      state: card.state,
+                    }}
+                  />
+                </div>
+              );
+            })()}
           {canChooseFlow && (
             <div data-case-step="flow">
               <FlowChoice
@@ -773,7 +773,8 @@ function Form({ editing }: { editing?: AddedValue }) {
                 value={flow}
                 onChange={setFlow}
                 showRequired={!!shown?.flow}
-                flowHint={`${domainName(avDomain)} works on it first, then the flow’s other domains, one after another. The Admin sees your choice when accepting it, and can change it.`}
+                /* The DS default, which holds wherever the route starts (decided 7 Dec 2026), and what the Admin can do. */
+                flowHint="The flow’s domains work on it, one after another. The Admin sees your choice when accepting it, and can change it."
               />
             </div>
           )}

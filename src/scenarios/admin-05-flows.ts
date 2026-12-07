@@ -1,10 +1,12 @@
+import { ADDED_VALUES, type AddedValue } from "@/data/added-values";
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 /**
  * Admin · 05 Manage flows — the scenario doc is `scenarios/admin-05-flows.md`. V2 Flows (AV VCP-14289): an admin
  * manages the flows assigned to their domain; the super admin every domain's, and chooses the domain each new flow is
- * assigned to. A route can start at any domain, and each step's stages can be customized (DS 4.0.0, 2 Dec 2026). Built
- * from the design system's FlowsPage (FlowLibrary, FlowEditorModal, FlowStepsEditor, ConfirmDeleteModal).
+ * assigned to. A route can start at any domain, and each step's stages can be customized (DS 4.0.0, 2 Dec 2026). A flow
+ * AVs use keeps its steps and can't be deleted; its name can always change (DS 4.4.0, 7 Dec 2026). Built from the design
+ * system's FlowsPage (FlowLibrary, FlowEditorModal, FlowStepsEditor, FlowAVList, ConfirmDeleteModal).
  */
 
 const FLOWS = "/flows";
@@ -13,12 +15,23 @@ const press = (text: string, button: string): CaseStep => ({ text, target: `butt
 
 const admin = { status: "Implemented", testing: "Not tested", role: "admin", start: FLOWS, setup: undefined } as const;
 
+const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
+const proposing = (id: string): AddedValue => {
+  const av = sample(id);
+  return { ...av, flowChoice: { flowId: "flow-design-dev", name: "Build in Development", by: av.initiators[0] } };
+};
+/**
+ * Build in Development in use on 3 AVs: VCP-1206 on it (the sample data's, at Product), and two of Product's AVs that
+ * proposed it and wait to be accepted, one Pending and one in the Backlog.
+ */
+const IN_USE: readonly AddedValue[] = [proposing("vcp-1202"), proposing("vcp-1210")];
+
 export const FLOWS_CASES: readonly CaseDef[] = [
   {
     ...admin,
     id: "admin-05-flows.add",
     steps: [
-      on("Admin view, Development: Flows sits in the rail after Task Log Trail (decided 2 Dec 2026). The card is the flows assigned to Development, each a name and its route; Build and check is in use on 3 AVs."),
+      on("Admin view, Development: Flows sits in the rail after Task Log Trail (decided 2 Dec 2026). The card is the flows assigned to Development, each a name and its route."),
       press("Press Add Flow, or Next.", "Add Flow"),
       {
         text: "Add Flow: first the name. Type “Release check”, or press Next.",
@@ -59,8 +72,10 @@ export const FLOWS_CASES: readonly CaseDef[] = [
     ...admin,
     domain: "Product",
     id: "admin-05-flows.change",
+    /* No AV on Build in Development, so its steps can change. */
+    avs: [{ ...sample("vcp-1206"), journey: undefined }],
     steps: [
-      on("Admin view, Product's flows. Build in Development is in use on 4 AVs."),
+      on("Admin view, Product's flows. No AV uses Build in Development: its row says nothing about AVs."),
       {
         text: "Open ⋮ on Build in Development and press Edit, or press Next.",
         path: FLOWS,
@@ -69,7 +84,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         first: ["button:Actions for Build in Development"],
       },
       {
-        text: "Before anything changes, it says the AVs on it keep the route they started with; your change applies to AVs that choose it from now on (decided 2 Dec 2026). Press + to add a step before the last one, or press Next.",
+        text: "No AV uses it, so all of it can change: the name, the steps and their stages. Press + to add a step before the last one, or press Next.",
         path: FLOWS,
         target: "button:Add a step before the last step",
         action: true,
@@ -81,21 +96,54 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         enter: { "Step 2": "Development", "Last step": "Quality Assurance" },
       },
       press("Press Save Changes, or Next.", "Save Changes"),
-      on("“Changes saved”: the route is Product → Development → Quality Assurance, and it's still in use on 4 AVs, which carry on along the old route. ⋮ also has Duplicate: the same steps as a new flow, named “… (copy)”."),
+      on("“Changes saved”: the route is Product → Development → Quality Assurance. ⋮ also has Duplicate: the same steps as a new flow, named “… (copy)”."),
     ],
-    name: "Change a flow AVs are on",
-    demonstrates: "Editing a flow in use: the warning, adding a step before the last, and AVs on it keeping their route.",
-    conditions: "Eve as Admin of Product, on Flows. Build in Development has 4 AVs on it.",
-    simulated: "Saved in the prototype only; the 4 AVs are counted, not listed.",
-    expected: "Build in Development goes on to Quality Assurance for new AVs; the 4 on it keep the old route.",
-    task: "Make work built in Development go on to Quality Assurance from now on.",
+    name: "Change a flow's steps",
+    demonstrates: "Editing a flow no AV uses: adding a step before the last, and a domain that can't come twice in a row.",
+    conditions: "Eve as Admin of Product, on Flows. No AV uses Build in Development.",
+    simulated: "Saved in the prototype only.",
+    expected: "Build in Development goes on to Quality Assurance.",
+    task: "Make work built in Development go on to Quality Assurance.",
+  },
+  {
+    ...admin,
+    domain: "Product",
+    id: "admin-05-flows.rename",
+    avs: IN_USE,
+    steps: [
+      on("Admin view, Product's flows. Build in Development is in use on 3 AVs: one on it, two that proposed it and wait to be accepted. Drafts, and flows completed or stopped, don't count."),
+      {
+        text: "Open ⋮ on Build in Development and press Edit, or press Next.",
+        path: FLOWS,
+        target: "button:Edit",
+        action: true,
+        first: ["button:Actions for Build in Development"],
+      },
+      press("The Name can change; the Steps can't (decided 7 Dec 2026): the route is read-only under “It’s in use on 3 AVs, so its steps can’t change.” Press 3 AVs to see which, or Next.", "3 AVs"),
+      on("The list: VCP-1206 under way, at Product, first; then VCP-1202 and VCP-1210, proposed. Each title opens that AV, and the line under it says how to take one off: Open an AV, then ⋮ → Remove from flow (Admin · 07).", "link:/added-values/vcp-1206"),
+      {
+        text: "Rename it “Build it in Development”, or press Next.",
+        path: FLOWS,
+        target: "field:Name",
+        enter: { Name: "Build it in Development" },
+      },
+      press("Press Save Changes, or Next.", "Save Changes"),
+      on("“Changes saved”: Build it in Development, the same route, still in use on 3 AVs. Their Flow cards and flow tags take the new name."),
+    ],
+    name: "Change a flow AVs use",
+    demonstrates: "Editing a flow in use: the steps locked, the AVs that use it listed, and the name changed.",
+    conditions: "Eve as Admin of Product, on Flows. Build in Development is in use on 3 AVs: VCP-1206 on it, VCP-1202 (Pending) and VCP-1210 (Backlog) proposing it.",
+    simulated: "Saved in the prototype only.",
+    expected: "The flow is renamed; its steps stay as they were.",
+    task: "Give the route your domain uses to have work built in Development a clearer name.",
   },
   {
     ...admin,
     domain: "Product",
     id: "admin-05-flows.delete",
+    avs: IN_USE,
     steps: [
-      on("Admin view, Product's flows. Build in Development is in use on 4 AVs."),
+      on("Admin view, Product's flows. Build in Development is in use on 3 AVs; no AV uses Build and test."),
       {
         text: "Open ⋮ on Build in Development and press Delete, or press Next.",
         path: FLOWS,
@@ -104,15 +152,24 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         action: true,
         first: ["button:Actions for Build in Development"],
       },
-      press("“Delete this flow?” names it and what happens to the AVs on it: they keep their route and carry on; it's no longer offered for new AVs. It can't be undone. Press Delete, or Next.", "Delete"),
-      on("“Flow deleted”, and the 4 AVs keep their route. Focus is on ⋮ of the flow now in its place, so the keyboard carries on from there."),
+      press("“You can’t delete this flow” (decided 7 Dec 2026): it's in use on 3 AVs; remove them from the flow, then delete it. Press 3 AVs to see which, or Next.", "3 AVs"),
+      press("The same list as Edit's: each title opens the AV, where ⋮ → Remove from flow takes it off (Admin · 07). Nothing was deleted. Press Close, or Next.", "Close"),
+      {
+        text: "Now one no AV uses: open ⋮ on Build and test and press Delete, or press Next.",
+        path: FLOWS,
+        target: "button:Delete*",
+        action: true,
+        first: ["button:Actions for Build and test"],
+      },
+      press("“Delete this flow?” names it: it is no longer offered for new AVs, and it can't be undone. Press Delete, or Next.", "Delete"),
+      on("“Flow deleted”. Focus is on ⋮ of the flow now in its place, so the keyboard carries on from there. A Draft that had chosen it keeps “Send it through a flow” with none chosen, and picks again on Submit."),
     ],
-    name: "Delete a flow AVs are on",
-    demonstrates: "Deleting a flow in use: what happens to its AVs, said before and after.",
-    conditions: "Eve as Admin of Product, on Flows. Build in Development has 4 AVs on it.",
+    name: "Delete a flow",
+    demonstrates: "Deleting: refused for a flow in use, with the AVs that use it; asked, then done, for one no AV uses.",
+    conditions: "Eve as Admin of Product, on Flows. Build in Development is in use on 3 AVs; Build and test on none.",
     simulated: "Deleted in the prototype only.",
-    expected: "The flow is gone from the list and no longer offered; the AVs on it carry on.",
-    task: "Remove a route your domain no longer uses.",
+    expected: "Build in Development stays, with the AVs that use it listed; Build and test is gone from the list and no longer offered.",
+    task: "Remove the routes your domain no longer uses.",
   },
   {
     ...admin,
@@ -158,7 +215,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         enter: { "Assign to": "Development" },
       },
       press("Press Add Flow, or Next.", "Add Flow"),
-      on("“Flow added”: “Design, then build” was added to Development. Its tag says Development while its route starts at Product: Development's AVs on it go to Design first."),
+      on("“Flow added”: “Design, then build” was added to Development. Its tag says Development while its route starts at Product: Development's AVs on it go to Product first."),
     ],
     name: "Add a flow for another domain",
     demonstrates: "The Super Admin's view: every domain's flows, the assigned-domain filter, a route that starts elsewhere, customizing any step, and assigning the flow.",
