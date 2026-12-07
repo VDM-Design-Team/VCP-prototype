@@ -49,19 +49,18 @@ import {
   flowCard,
   flowsOf,
   followsFlow,
-  isLastStep,
   journeyAVs,
   liveFlow,
   nextStep,
   runsAVs,
   shareJourney,
   startJourney,
-  startJourneyElsewhere,
   startsElsewhere,
   withOwnVisit,
 } from "@/data/flows";
 import { MEMBERS, forViewer } from "@/components/comments";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
+import { useFlowMoves } from "@/components/flow-moves";
 import { quoted } from "@/components/toast-copy";
 import { TODAY } from "@/data/gantt";
 import { CHAINS, CYCLE_OPTIONS, VIEWER, daysOverdue, isInitiator, stageLabel, type AddedValue } from "@/data/added-values";
@@ -125,18 +124,14 @@ export function AVScreen({ id }: { id: string }) {
   /* AV · 11: the flows an AV can be accepted onto. Which AVs use each is worked out on the Flows page, from the AVs.
      Admin · 07: the domains where Flows is off or that are inactive, as a case set them. */
   const { flows, unavailableDomains } = useSettings();
-  const { get, moveTo: storeMoveTo, addComment, react, remove, update, createMany } = useAddedValues();
+  const { get, addComment, react, remove, update, createMany } = useAddedValues();
+  /* AV · 11: what a move does to the AV's flow (a stopped flow goes on again when the AV is reopened; Reject stops it; the
+     last step's review completes it), shared with the bulk actions (decided 7 Dec 2026, card 3). */
+  const flowMoves = useFlowMoves();
   /* AV · 10: the part being renamed. */
   const [renaming, setRenaming] = React.useState<string>();
-  const moveTo: typeof storeMoveTo = (...args) => {
-    storeMoveTo(...args);
-    /* AV · 11: a flow stopped at this AV goes on again when the AV is reopened (moved anywhere but Rejected). */
-    const [movedId, to] = args;
-    const moving = get(movedId);
-    const j = moving?.journey;
-    if (moving && j?.stopped && j.at === j.viewed && to !== "Rejected") {
-      shareJourney({ ...withOwnVisit(moving, j), stopped: false }, update);
-    }
+  const moveTo: typeof flowMoves.moveTo = (...args) => {
+    flowMoves.moveTo(...args);
     setMoved((n) => n + 1);
   };
   const { toast } = useToast();
@@ -233,48 +228,9 @@ export function AVScreen({ id }: { id: string }) {
   /* The flow the initiator chose, while the AV waits to be accepted. One deleted since isn't shown: the accept dialog
      says it has gone. */
   const proposedFlow = !av.journey && av.flowChoice ? domainFlows.find((f) => f.id === av.flowChoice!.flowId) : undefined;
-  /**
-   * AV · 11 (DS 4.0.0, decided 2 Dec 2026): `source`, accepted here onto a flow whose route starts at another domain. The
-   * System copies it to the Start domain, Pending, nobody assigned and no dates, as moving on does; `source` tracks the
-   * flow from outside it. No copy where the prototype doesn't run that domain, or no reference is free: the first
-   * visit then keeps its record, Pending, nobody yet.
-   */
-  function sendToStart(source: AddedValue, flow: (typeof domainFlows)[number]) {
-    const domain = runsAVs(flow.steps[0]);
-    const copy = domain
-      ? createMany([
-          {
-            ...source,
-            domain,
-            status: "Pending",
-            step: undefined,
-            assignees: [],
-            startDate: undefined,
-            dueDate: undefined,
-            startEstimated: undefined,
-            dueEstimated: undefined,
-            cycle: undefined,
-            capacityPoints: undefined,
-            dateAccepted: undefined,
-            comments: [],
-            parts: undefined,
-            parent: undefined,
-            duplicates: undefined,
-            remarks: undefined,
-            rejection: undefined,
-            handoff: undefined,
-            flowChoice: undefined,
-            journey: undefined,
-            history: [{ actor: "System", from: "Initial Creation", to: "Pending", when: "Just now" }],
-            updatedAt: new Date().toISOString(),
-            updatedLabel: "Just now",
-          },
-        ])?.[0]
-      : undefined;
-    const journey = startJourneyElsewhere(flow, source.id, copy?.id);
-    if (copy) update(copy.id, { journey: { ...journey, viewed: 0 } });
-    return { journey, copy };
-  }
+  /* AV · 11 (DS 4.0.0, decided 2 Dec 2026): accepted onto a flow whose route starts at another domain, it is copied to
+     the Start domain and tracks the flow from outside it (`useFlowMoves`). */
+  const { sendToStart } = flowMoves;
 
   return (
     <Screen
@@ -733,9 +689,8 @@ export function AVScreen({ id }: { id: string }) {
           close();
           /* AV · 11 (the VCP-UX board's AV lifecycle): a step a flow brought here, rejected by this domain's Admin. The
              flow goes no further, on every AV on it, until this one is reopened. */
-          const j = av.journey;
-          if (j && !j.completed && !j.stopped && j.at === j.viewed) {
-            shareJourney({ ...withOwnVisit(av, j), stopped: true }, update);
+          const j = flowMoves.stopAt(av);
+          if (j) {
             toast({
               tone: "success",
               title: "Added Value rejected",
@@ -854,12 +809,10 @@ export function AVScreen({ id }: { id: string }) {
           close();
           /* AV · 11: the review of a flow's last step completes the flow, on every AV on it (the VCP-UX board: "Final
              Completed" → "Update AV to Completed"). */
-          const j = av.journey;
-          if (j && isLastStep(j)) {
-            shareJourney({ ...withOwnVisit(av, j), completed: true, at: undefined }, update);
+          const done = flowMoves.completeAt(av);
+          if (done) {
             /* The AV that started it from another domain is completed with it (the VCP-UX board: "Complete the initiated AV"). */
-            const initiator = j.initiator ? get(j.initiator) : undefined;
-            if (initiator) moveTo(initiator.id, "Completed");
+            const { journey: j, initiator } = done;
             toast({
               tone: "success",
               title: "Added Value completed",
