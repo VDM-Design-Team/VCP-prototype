@@ -325,12 +325,13 @@ function Form({ editing }: { editing?: AddedValue }) {
   const onFlow = editing?.journey;
   const canChooseFlow = !onFlow && !editing?.parent && (!editing || editing.status === "Draft");
   const lockedFlow = !onFlow && editing && editing.status !== "Draft" && editing.flowChoice;
-  const { flows } = useSettings();
+  /* Admin · 07 (DS 4.4.0): a flow through a domain where Flows is off, or that is inactive, can't take new AVs. */
+  const { flows, unavailableDomains } = useSettings();
   const domainFlows = flowsOf(flows, domainName(avDomain));
   const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
   const [flow, setFlow] = React.useState<FlowChoiceValue>(initialFlow);
   const chosenFlow = flow.mode === "flow" ? domainFlows.find((f) => f.id === flow.flowId) : undefined;
-  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows);
+  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows, unavailableDomains);
   const problems = React.useMemo(() => {
     const p = withCopies(check(draft), "submitting");
     if (flowMissing) {
@@ -773,6 +774,7 @@ function Form({ editing }: { editing?: AddedValue }) {
                 value={flow}
                 onChange={setFlow}
                 showRequired={!!shown?.flow}
+                unavailableDomains={unavailableDomains}
                 /* The DS default, which holds wherever the route starts (decided 7 Dec 2026), and what the Admin can do. */
                 flowHint="The flow’s domains work on it, one after another. The Admin sees your choice when accepting it, and can change it."
               />

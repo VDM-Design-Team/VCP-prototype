@@ -31,6 +31,8 @@ import {
   PENDING_REJECTION_REASONS,
   rejectedBanner,
   RejectPendingAVModal,
+  RemoveFromFlowModal,
+  removedFromFlow,
   ReviewAVModal,
   StatusHistory,
   StatusProgression,
@@ -43,10 +45,13 @@ import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
 import {
   domainName,
+  domainsWithAVs,
   flowCard,
   flowsOf,
   followsFlow,
   isLastStep,
+  journeyAVs,
+  liveFlow,
   nextStep,
   runsAVs,
   shareJourney,
@@ -61,7 +66,7 @@ import { quoted } from "@/components/toast-copy";
 import { TODAY } from "@/data/gantt";
 import { CHAINS, CYCLE_OPTIONS, VIEWER, daysOverdue, isInitiator, stageLabel, type AddedValue } from "@/data/added-values";
 
-type Dialog = "accept" | "reject" | "handoff" | "review" | "delete" | "backlog" | "add-part" | "rename-part" | null;
+type Dialog = "accept" | "reject" | "handoff" | "review" | "delete" | "backlog" | "remove-from-flow" | "add-part" | "rename-part" | null;
 
 /* Decided 6 Nov 2026 (DS #272): the Multipart info glyph's words. */
 const MULTIPART_HINT =
@@ -117,8 +122,9 @@ function headerRole(av: AddedValue, admin: boolean): AVProgressionRole | undefin
 export function AVScreen({ id }: { id: string }) {
   const router = useRouter();
   const { role } = useShellState();
-  /* AV · 11: the flows an AV can be accepted onto. Which AVs use each is worked out on the Flows page, from the AVs. */
-  const { flows } = useSettings();
+  /* AV · 11: the flows an AV can be accepted onto. Which AVs use each is worked out on the Flows page, from the AVs.
+     Admin · 07: the domains where Flows is off or that are inactive, as a case set them. */
+  const { flows, unavailableDomains } = useSettings();
   const { get, moveTo: storeMoveTo, addComment, react, remove, update, createMany } = useAddedValues();
   /* AV · 10: the part being renamed. */
   const [renaming, setRenaming] = React.useState<string>();
@@ -179,10 +185,15 @@ export function AVScreen({ id }: { id: string }) {
   const onFlow = av.journey?.viewed !== undefined ? flows.find((f) => f.id === av.journey!.flowId) : undefined;
   const leftOut = ((av.journey?.viewed !== undefined && onFlow?.skip?.[av.journey.viewed]) || []) as readonly string[];
   const chain = CHAINS[av.domain].filter((s) => !leftOut.includes(s.label));
+  const nextAt = nextStep(av.journey);
+  const handoffNext =
+    av.journey && nextAt !== undefined
+      ? { domain: av.journey.visits[nextAt].domain, reason: unavailableDomains[av.journey.visits[nextAt].domain] }
+      : undefined;
   const close = () => {
     /* A dialog opened from the ⋮ menu: its menu item is gone, so focus goes
        back to the ⋮ button rather than falling to the page. */
-    const fromMenu = dialog === "backlog" || dialog === "delete";
+    const fromMenu = dialog === "backlog" || dialog === "delete" || dialog === "remove-from-flow";
     setDialog(null);
     if (fromMenu)
       window.setTimeout(() => headerRef.current?.querySelector<HTMLElement>('[data-case-step="av-menu"] button')?.focus());
@@ -314,6 +325,10 @@ export function AVScreen({ id }: { id: string }) {
                     moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
                     toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
                   }}
+                  /* Admin · 07 (DS 4.4.0, decided 7 Dec 2026): Remove from flow, on the flow's own domain's AV of it,
+                     while the flow is proposed or under way. The menu gives it to admins only, never on a Draft. */
+                  flow={liveFlow(av)}
+                  onRemoveFromFlow={() => setDialog("remove-from-flow")}
                 />
               </div>
             </>
@@ -472,7 +487,14 @@ export function AVScreen({ id }: { id: string }) {
               const card = flowCard(av, av.journey, get);
               return (
                 <div data-case-step="journey">
-                  <FlowJourney flowName={av.journey.flowName} visits={card.visits} activeId={card.activeId} flowStatus={card.state} />
+                  <FlowJourney
+                    flowName={av.journey.flowName}
+                    visits={card.visits}
+                    activeId={card.activeId}
+                    flowStatus={card.state}
+                    /* Admin · 07: at an inactive domain, a line says the flow waits there. */
+                    unavailableDomains={unavailableDomains}
+                  />
                 </div>
               );
             })()}
@@ -553,7 +575,7 @@ export function AVScreen({ id }: { id: string }) {
         /* AV · 11 (decided 2 Dec 2026): the Admin decides whether it goes through a flow. The dialog opens on the
            initiator's choice from the form, if they made one, and never picks one for the Admin. */
         /* A step a flow brought here is on its flow already: no flow question. */
-        flow={av.journey ? undefined : { domain: ownDomain, flows: domainFlows, suggested: av.flowChoice }}
+        flow={av.journey ? undefined : { domain: ownDomain, flows: domainFlows, suggested: av.flowChoice, unavailableDomains }}
         onConfirm={({ multipart: split, titles, flowId }) => {
           if (av.journey) {
             /* AV · 11 (the VCP-UX board's AV lifecycle): this domain's Admin takes on its step. The journey stays as it
@@ -732,6 +754,8 @@ export function AVScreen({ id }: { id: string }) {
         domain={av.domain === "design" ? "design-governance" : "development"}
         overdueDays={daysOverdue(av) || undefined}
         attachments={av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind }))}
+        /* Admin · 07 (DS 4.4.0): a step that moves the flow on to an inactive domain says so first; it still goes. */
+        nextStep={handoffNext}
         defaultDate={TODAY}
         onHandoff={(draft, { publish }) => {
           const kept = av.files.filter((f) => !draft.removedAttachments.includes(f.id));
@@ -797,7 +821,10 @@ export function AVScreen({ id }: { id: string }) {
               tone: "success",
               title: publish ? "Handed off and published" : "Handed off",
               /* FlowJourney's own words for a part done while the flow carries on. */
-              description: `${ownDomain}’s part is completed. The flow carries on in ${step.domain}${copy ? `, as ${quoted(copy.ref)}` : ""}.`,
+              description:
+                `${ownDomain}’s part is completed. The flow carries on in ${step.domain}${copy ? `, as ${quoted(copy.ref)}` : ""}.` +
+                /* FlowJourney's words for a flow at an inactive domain. */
+                (unavailableDomains[step.domain] === "inactive" ? ` ${step.domain} is inactive. The flow waits there until it is active again.` : ""),
             });
             return;
           }
@@ -864,6 +891,26 @@ export function AVScreen({ id }: { id: string }) {
           close();
           /* Figma keeps the AV open, now Backlog; the toast is inferred. */
           archiveToast("Moved to Backlog", "backlogs", `${quoted(av.ref)} was moved to Backlog.`);
+        }}
+      />
+      {/* Admin · 07 (DS 4.4.0, Figma 07b/07c): red when the flow is under way (it ends it for every AV of it, each staying
+          where it is as an ordinary AV), blue when only proposed (the proposal is cleared). */}
+      <RemoveFromFlowModal
+        open={dialog === "remove-from-flow"}
+        onClose={close}
+        avTitle={av.title}
+        flowName={av.journey?.flowName ?? av.flowChoice?.name ?? ""}
+        state={av.journey ? "under-way" : "proposed"}
+        domain={ownDomain}
+        status={av.status === "Backlog" || av.status === "Rejected" ? av.status : "Pending"}
+        at={av.journey?.at === undefined ? undefined : av.journey.visits[av.journey.at].domain}
+        domains={av.journey ? domainsWithAVs(av, av.journey) : undefined}
+        onConfirm={() => {
+          const j = av.journey;
+          if (j) for (const id of journeyAVs(av, j)) update(id, { journey: undefined });
+          else update(av.id, { flowChoice: undefined });
+          close();
+          toast(removedFromFlow());
         }}
       />
       <ConfirmDeleteAVModal
