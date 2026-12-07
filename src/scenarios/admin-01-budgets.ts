@@ -65,11 +65,11 @@ export const BUDGET_CASES: readonly CaseDef[] = [
       },
       { ...on("Now pick Q4 before saving, or press Next."), target: "button:Q4", action: true },
       {
-        text: "\"Leave without saving?\" asks first, as on the AV edit page (decided 10 Nov 2026). Keep editing stays, with the edit; Leave drops it and goes. Closing the tab, the browser asks. Press Keep editing, then Save Changes; or press Next.",
+        text: "\"Are you sure you want to leave?\" asks first, the system's leave question (decided 25 Nov 2026). Cancel stays, with the edit; Confirm drops it and goes. Closing the tab, the browser asks. Press Cancel, then Save Changes; or press Next.",
         path: EDIT,
         target: "button:Save Changes",
         action: true,
-        first: ["button:Keep editing"],
+        first: ["button:Cancel"],
       },
       on("Q1 2027 has its budget: Save saves the quarter you're on."),
       { text: "Switch View as to Admin, or press Next: Domain Budget is the super admin's, so the Dashboard opens.", target: "button:Admin", path: EDIT, action: true },
