@@ -28,7 +28,7 @@ Give each domain a budget of development points per quarter, and let its admin s
 |---|---|---|
 | Consumed past the allocation | Remaining negative in red; the bar red (Figma: shown, not blocked) | Raise the allocation |
 | No budget for the quarter | "Set Budget" in every field; the admin's card shows 0 | Set it |
-| Switching quarter or year, or going to another page, with unsaved edits | **"Leave without saving?"**, the AV edit page's dialog: "Your changes to Q4 2026's budgets aren't saved. If you leave now, they're lost." | **Keep editing** (focus back on what was pressed), or **Leave** (the edits are dropped) |
+| Switching quarter or year, or going to another page, with unsaved edits | The system's leave question (DS `ConfirmModal` with `confirmations.leavePage()`, decided 25 Nov 2026): **"Are you sure you want to leave?"**, "You have unsaved changes which will be lost if you leave this page." | **Cancel** (focus back on what was pressed), or the red **Confirm** (the edits are dropped) |
 | Closing the tab with unsaved edits | The browser's own prompt | Stay and save |
 | A decimal typed | Not taken: the field goes back to its last whole number | Type whole points |
 
