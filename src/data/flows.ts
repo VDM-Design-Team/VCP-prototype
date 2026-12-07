@@ -138,31 +138,57 @@ export const followsFlow = (av: AddedValue) => !!av.journey?.initiator && av.jou
 const PROPOSING = new Set(["Pending", "Backlog", "Rejected"]);
 
 /**
- * The AVs that use `flow` (decided 7 Dec 2026), as FlowAVList lists them: proposed (Pending, Backlog or Rejected, not
- * accepted yet) or under way. Drafts, completed and stopped flows don't count. A flow under way is one entry, the
- * flow's own domain's AV of it, where ⋮ → Remove from flow is: the one that follows it from outside the route, or else
- * its first step's.
+ * How `av` uses a flow, when it is the AV that stands for that use (decided 7 Dec 2026): `proposed` while its flow is
+ * chosen and not accepted yet (Pending, Backlog or Rejected; a Draft's choice doesn't count), `under-way` on the flow's
+ * own domain's AV of a flow under way: the one that follows it from outside the route, or else its first step's. That
+ * AV is the one the Flows page lists, and where ⋮ → Remove from flow is (Admin · 07).
+ */
+export function liveFlow(av: AddedValue): "proposed" | "under-way" | undefined {
+  const j = av.journey;
+  if (!j) return av.flowChoice?.flowId && PROPOSING.has(av.status) ? "proposed" : undefined;
+  if (j.completed || j.stopped || j.at === undefined) return undefined;
+  const anchor = j.initiator ?? j.visits[0]?.av ?? (j.viewed === 0 ? av.id : undefined);
+  return anchor === av.id ? "under-way" : undefined;
+}
+
+/** Every AV of the flow `av` is on, by id: its own, the one that follows it from outside the route, and each step's. */
+export const journeyAVs = (av: AddedValue, journey: Journey): string[] => [
+  ...new Set([av.id, ...(journey.initiator ? [journey.initiator] : []), ...journey.visits.flatMap((v) => (v.av ? [v.av] : []))]),
+];
+
+/**
+ * The AVs that use `flow` (decided 7 Dec 2026), as FlowAVList lists them: proposed or under way, one entry for a flow
+ * under way (`liveFlow`). Drafts, completed and stopped flows don't count.
  */
 export function flowUses(flow: FlowLibraryFlow, avs: readonly AddedValue[]): FlowAV[] {
   const get = (id: string) => avs.find((a) => a.id === id);
   const uses: FlowAV[] = [];
   for (const av of avs) {
+    const live = liveFlow(av);
     const j = av.journey;
-    if (!j && av.flowChoice?.flowId === flow.id && PROPOSING.has(av.status))
+    if (live === "proposed" && av.flowChoice?.flowId === flow.id)
       uses.push({ id: av.ref, title: av.title, href: `/added-values/${av.id}`, state: "proposed", domain: domainName(av.domain), status: av.status });
-    if (!j || j.flowId !== flow.id || j.completed || j.stopped || j.at === undefined) continue;
-    const anchor = j.initiator ?? j.visits[0]?.av ?? (j.viewed === 0 ? av.id : undefined);
-    if (anchor !== av.id) continue;
-    const card = flowCard(av, j, get);
+    if (live !== "under-way" || !j || j.flowId !== flow.id || j.at === undefined) continue;
     uses.push({
       id: av.ref,
       title: av.title,
       href: `/added-values/${av.id}`,
       state: "under-way",
       domain: j.visits[j.at].domain,
-      status: card.status ?? "Pending",
+      status: flowCard(av, j, get).status ?? "Pending",
       step: j.at,
     });
   }
   return uses;
+}
+
+/**
+ * The domains with an AV of a flow under way, each once, in route order (RemoveFromFlowModal's `domains`): every step
+ * the flow has reached, and the domain of the AV that follows it from outside the route.
+ */
+export function domainsWithAVs(av: AddedValue, journey: Journey): string[] {
+  const route = journey.visits.map((v) => v.domain);
+  const reached = new Set(route.slice(0, (journey.at ?? route.length - 1) + 1));
+  if (journey.initiator === av.id) reached.add(domainName(av.domain));
+  return [...reached].sort((a, b) => (route.indexOf(a) + 1 || route.length + 1) - (route.indexOf(b) + 1 || route.length + 1));
 }

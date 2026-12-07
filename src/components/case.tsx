@@ -256,7 +256,7 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
         resetHolidays();
         resetNotifications(found.case.notifications);
         resetBudgets();
-        resetSettings();
+        resetSettings(found.case.settings);
         dismissAll();
         setRole(found.case.role);
         setDomain(found.case.domain ?? ADMIN_DOMAINS[0]);

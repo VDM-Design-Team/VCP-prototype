@@ -38,7 +38,7 @@ function useOldCatalogueLinks() {
 export default function FlowsScreen() {
   useOldCatalogueLinks();
   const { role, domain } = useShellState();
-  const { flows, setFlows, domains } = useSettings();
+  const { flows, setFlows, domains, unavailableDomains } = useSettings();
   const { avs, update } = useAddedValues();
   const { toast } = useToast();
   const superAdmin = role === "super-admin";
@@ -62,6 +62,9 @@ export default function FlowsScreen() {
           /* Each domain's own stages after In Progress, for Customize: the ones the prototype runs, as Settings has them now. */
           domainStages={Object.fromEntries(Object.entries(CHAINS).map(([d, steps]) => [domainName(d), steps.map((s) => s.label)]))}
           domain={superAdmin ? undefined : domain}
+          /* Admin · 07 (DS 4.4.0): a flow through a domain where Flows is off, or that is inactive, can't take new AVs:
+             tagged, with the reason under its route; the editor lists those domains but won't let a step take one. */
+          unavailableDomains={unavailableDomains}
           onSave={({ name, owner, route, skip }, { mode, flow }) => {
             /* DS 4.0.0: a flow is assigned to `owner`, and its route can start elsewhere; `skip` is each step's left-out stages. */
             const saved = { name, owner, steps: route, skip };
