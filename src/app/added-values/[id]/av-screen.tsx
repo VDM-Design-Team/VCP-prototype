@@ -175,7 +175,11 @@ export function AVScreen({ id }: { id: string }) {
 
   const admin = role !== "user";
   const viewer = headerRole(av, admin);
-  const chain = CHAINS[av.domain];
+  /* AV · 12 (FigJam, approved 3 Dec 2026): a step of a flow goes through only the stages the flow kept for it (the flow
+     editor's Customize, Admin · 05), so the status buttons skip the ones it left out. */
+  const onFlow = av.journey?.viewed !== undefined ? flows.find((f) => f.id === av.journey!.flowId) : undefined;
+  const leftOut = ((av.journey?.viewed !== undefined && onFlow?.skip?.[av.journey.viewed]) || []) as readonly string[];
+  const chain = CHAINS[av.domain].filter((s) => !leftOut.includes(s.label));
   const close = () => {
     /* A dialog opened from the ⋮ menu: its menu item is gone, so focus goes
        back to the ⋮ button rather than falling to the page. */
@@ -463,41 +467,38 @@ export function AVScreen({ id }: { id: string }) {
               options={{ cycles: CYCLE_OPTIONS }}
             />
           </div>
-          {/* AV · 11 (DS FlowJourney): an AV on a flow, under its details. Every visit of the route, the one this page
-              is, and where the flow is now; each other visit's domain opens that domain's AV when the prototype has it. */}
-          {av.journey && (
-            /* Each step's domain is a real link (it opens in a new tab with a modifier). A plain click stays in the
-               app, so the prototype keeps its state, as the Gantt chart's bars do. */
-            <div
-              data-case-step="journey"
-              onClick={(e) => {
-                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                const href = (e.target as Element).closest("a")?.getAttribute("href");
-                if (!href?.startsWith("/")) return;
-                e.preventDefault();
-                router.push(href);
-              }}
-            >
-              <FlowJourney
-                flowName={av.journey.flowName}
-                visits={journeyVisits(av, av.journey, get)}
-                /* None on the AV that started the flow from another domain: it is no step of it. */
-                viewedId={av.journey.viewed === undefined ? undefined : String(av.journey.viewed + 1)}
-                activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
-                flowStatus={flowStatusOf(av.journey)}
-              />
-            </div>
-          )}
+          {/* AV · 11 (DS FlowJourney): an AV on a flow, under its details. The Flow card redesign (DS #506, FigJam AV · 12,
+              approved 3 Dec 2026): the route as steps, the one the flow is at selected, its AV's status in a tooltip on hover and focus. The
+              same card on every AV of the flow, and the steps are plain, not links. */}
+          {av.journey &&
+            (() => {
+              const visits = journeyVisits(av, av.journey, get);
+              /* Paused on every AV of the flow while the step it is at is in the Backlog, not only on that step's AV. */
+              const paused = !av.journey.completed && !av.journey.stopped && av.journey.at !== undefined && visits[av.journey.at]?.status === "Backlog";
+              return (
+                <div data-case-step="journey">
+                  <FlowJourney
+                    flowName={av.journey.flowName}
+                    visits={visits}
+                    activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
+                    flowStatus={paused ? "paused" : flowStatusOf(av.journey)}
+                  />
+                </div>
+              );
+            })()}
           {/* AV · 11 (DS 3.6.0, decided 2 Dec 2026): before it is accepted, the flow its initiator chose, so the page says
               so and the Admin sees it before pressing Accept. `domain` (DS 4.1.0): this AV's Admin decides, even when the
-              route starts at another domain, and the card says where it goes first. */}
+              route starts at another domain, and the card says where it goes first. AV · 12 (DS 4.3.0, decided 3 Dec 2026):
+              a Draft's flow is only chosen; moved to the Backlog or rejected before it was accepted, it stays proposed. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">
               <FlowJourney
                 flowName={proposedFlow.name}
                 visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
-                flowStatus="proposed"
-                proposedBy={av.flowChoice.by}
+                flowStatus={
+                  av.status === "Draft" ? "chosen" : av.status === "Backlog" ? "proposed-backlog" : av.status === "Rejected" ? "proposed-rejected" : "proposed"
+                }
+                /* Before it starts, the AV's own domain's step is selected, at its own status (decided 3 Dec 2026). */
                 domain={ownDomain}
               />
             </div>
