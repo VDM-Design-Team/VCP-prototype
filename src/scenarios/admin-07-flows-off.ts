@@ -49,7 +49,11 @@ const work = (id: string, title: string, base: AddedValue, change: Partial<Added
   ...change,
 });
 const done = { status: "Completed", step: undefined } as const;
-const proposing = (flow: { id: string; name: string }, by = "Alice Carter") => ({ flowChoice: { flowId: flow.id, name: flow.name, by } });
+/* The initiator proposed the flow, so they are its initiator too. */
+const proposing = (flow: { id: string; name: string }, by = "Alice Carter") => ({
+  initiators: [by],
+  flowChoice: { flowId: flow.id, name: flow.name, by },
+});
 const on = (flow: { id: string; name: string }, journey: Omit<Journey, "flowId" | "flowName">): Journey => ({
   flowId: flow.id,
   flowName: flow.name,
@@ -182,6 +186,7 @@ export const FLOWS_OFF_CASES: readonly CaseDef[] = [
   {
     ...base,
     role: "user",
+    domain: "Product",
     id: "admin-07-flows-off.choose",
     start: `${page(DRAFT_ID)}/edit`,
     avs: [...PRODUCT_AVS, DRAFT],
@@ -211,6 +216,7 @@ export const FLOWS_OFF_CASES: readonly CaseDef[] = [
   {
     ...base,
     role: "user",
+    domain: "Product",
     settings: NONE_CAN,
     id: "admin-07-flows-off.none-can",
     start: `${page(DRAFT_ID)}/edit`,
@@ -374,8 +380,8 @@ export const FLOWS_OFF_CASES: readonly CaseDef[] = [
         "Product's part is completed. On the Flow card, Marketing is selected, and one line under the steps: “Marketing is inactive. The flow waits there until it is active again.” Hover or focus Marketing: Pending, in the callout.",
         "step:journey",
       ),
-      { text: "Open Manage, or press Next.", path: page(MKT_AT_PRODUCT_ID), open: "/manage" },
-      { text: "VCP-1386's row carries its flow: “2/3 · Waiting”.", target: "step:av-list", path: "/manage" },
+      { text: "Open Archive → Completed in the sidebar, or press Next.", path: page(MKT_AT_PRODUCT_ID), open: "/archive/completed" },
+      { text: "VCP-1386's row carries its flow: “2/3 · Waiting”.", target: "step:av-list", path: "/archive/completed" },
     ],
     name: "The flow waits at an inactive domain",
     demonstrates: "A handoff to an inactive next step goes, with a warning first; the flow waits there, and the Flow card and tag say so.",
