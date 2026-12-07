@@ -6,7 +6,7 @@ import { FlowsPage, changesSaved, useToast, type FlowLibraryFlow } from "@vdm-de
 import { Screen } from "@/components/screen";
 import { useAddedValues } from "@/components/av-store";
 import { useSettings } from "@/components/settings-store";
-import { useShellState } from "@/components/shell-state";
+import { useGuardedPush, useShellState } from "@/components/shell-state";
 import { quoted } from "@/components/toast-copy";
 import { CASES } from "@/scenarios/catalogue";
 import { CHAINS } from "@/data/added-values";
@@ -40,6 +40,15 @@ export default function FlowsScreen() {
   const { role, domain } = useShellState();
   const { flows, setFlows, domains } = useSettings();
   const { avs, update } = useAddedValues();
+  /* The AVs a flow is in use on are real links (FlowAVList, in Edit and in "You can't delete this flow"): a plain click
+     stays in the app, so the prototype keeps its state, a case's AVs included. */
+  const push = useGuardedPush();
+  const inApp = (e: React.MouseEvent) => {
+    const a = (e.target as Element).closest("a");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    push(a.getAttribute("href")!);
+  };
   const { toast } = useToast();
   const superAdmin = role === "super-admin";
   const owner = (f: FlowLibraryFlow) => f.owner ?? f.steps[0];
@@ -55,44 +64,47 @@ export default function FlowsScreen() {
       /* FlowsPage is the whole page, title first, with its own 32 at the sides: it goes where the shell takes the
          title band, as the Domains page does. It owns the add, edit, duplicate and delete dialogs. */
       header={
-        <FlowsPage
-          data-case-step="flows"
-          flows={shown}
-          domains={domains.map((d) => d.label)}
-          /* Each domain's own stages after In Progress, for Customize: the ones the prototype runs, as Settings has them now. */
-          domainStages={Object.fromEntries(Object.entries(CHAINS).map(([d, steps]) => [domainName(d), steps.map((s) => s.label)]))}
-          domain={superAdmin ? undefined : domain}
-          onSave={({ name, owner, route, skip }, { mode, flow }) => {
-            /* DS 4.0.0: a flow is assigned to `owner`, and its route can start elsewhere; `skip` is each step's left-out stages. */
-            const saved = { name, owner, steps: route, skip };
-            if (mode === "edit" && flow) {
-              setFlows(flows.map((f) => (f.id === flow.id ? { ...f, ...saved } : f)));
-              /* A flow in use can only be renamed (the dialog locks its steps): its AVs take the new name. */
-              if (name !== flow.name)
-                for (const av of avs) {
-                  if (av.journey?.flowId === flow.id) update(av.id, { journey: { ...av.journey, flowName: name } });
-                  else if (av.flowChoice?.flowId === flow.id) update(av.id, { flowChoice: { ...av.flowChoice, name } });
-                }
-              toast(changesSaved({ description: `Changes to ${quoted(name)} were saved.` }));
-              return;
-            }
-            setFlows([...flows, { id: newId(owner, name), ...saved }]);
-            toast({
-              tone: "success",
-              title: "Flow added",
-              description: superAdmin ? `${quoted(name)} was added to ${owner}.` : `${quoted(name)} was added.`,
-            });
-          }}
-          onDelete={(flow) => {
-            /* Only a flow no AV uses gets here (the page refuses the others). A Draft that chose it keeps "Send it
-               through a flow" with none chosen, and picks again on Submit. */
-            setFlows(flows.filter((f) => f.id !== flow.id));
-            for (const av of avs)
-              if (av.status === "Draft" && av.flowChoice?.flowId === flow.id) update(av.id, { flowChoice: { ...av.flowChoice, flowId: "" } });
-            /* The confirmation said it can't be undone, so there is no Undo. */
-            toast({ tone: "success", title: "Flow deleted", description: `${quoted(flow.name)} was deleted.` });
-          }}
-        />
+        /* React's clicks bubble from the dialogs' portals to here, so this catches the list's links in them too. */
+        <div className="contents" onClick={inApp}>
+          <FlowsPage
+            data-case-step="flows"
+            flows={shown}
+            domains={domains.map((d) => d.label)}
+            /* Each domain's own stages after In Progress, for Customize: the ones the prototype runs, as Settings has them now. */
+            domainStages={Object.fromEntries(Object.entries(CHAINS).map(([d, steps]) => [domainName(d), steps.map((s) => s.label)]))}
+            domain={superAdmin ? undefined : domain}
+            onSave={({ name, owner, route, skip }, { mode, flow }) => {
+              /* DS 4.0.0: a flow is assigned to `owner`, and its route can start elsewhere; `skip` is each step's left-out stages. */
+              const saved = { name, owner, steps: route, skip };
+              if (mode === "edit" && flow) {
+                setFlows(flows.map((f) => (f.id === flow.id ? { ...f, ...saved } : f)));
+                /* A flow in use can only be renamed (the dialog locks its steps): its AVs take the new name. */
+                if (name !== flow.name)
+                  for (const av of avs) {
+                    if (av.journey?.flowId === flow.id) update(av.id, { journey: { ...av.journey, flowName: name } });
+                    else if (av.flowChoice?.flowId === flow.id) update(av.id, { flowChoice: { ...av.flowChoice, name } });
+                  }
+                toast(changesSaved({ description: `Changes to ${quoted(name)} were saved.` }));
+                return;
+              }
+              setFlows([...flows, { id: newId(owner, name), ...saved }]);
+              toast({
+                tone: "success",
+                title: "Flow added",
+                description: superAdmin ? `${quoted(name)} was added to ${owner}.` : `${quoted(name)} was added.`,
+              });
+            }}
+            onDelete={(flow) => {
+              /* Only a flow no AV uses gets here (the page refuses the others). A Draft that chose it keeps "Send it
+                 through a flow" with none chosen, and picks again on Submit. */
+              setFlows(flows.filter((f) => f.id !== flow.id));
+              for (const av of avs)
+                if (av.status === "Draft" && av.flowChoice?.flowId === flow.id) update(av.id, { flowChoice: { ...av.flowChoice, flowId: "" } });
+              /* The confirmation said it can't be undone, so there is no Undo. */
+              toast({ tone: "success", title: "Flow deleted", description: `${quoted(flow.name)} was deleted.` });
+            }}
+          />
+        </div>
       }
     >
       {null}
