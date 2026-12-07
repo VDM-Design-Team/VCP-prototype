@@ -12,6 +12,7 @@ import {
   type BulkDomain,
   type BulkRejectionReason,
   bulkUpdated,
+  type FlowLibraryFlow,
   ConfirmDeleteAVModal,
   formatDate,
   HANDOFF_REJECTION_REASONS,
@@ -20,8 +21,12 @@ import {
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { useAddedValues } from "./av-store";
+import { useFlowMoves } from "./flow-moves";
+import { useSettings, type UnavailableDomains } from "./settings-store";
+import { quoted } from "./toast-copy";
 import { TODAY } from "@/data/gantt";
 import { CHAINS, CYCLE_OPTIONS, stageLabel, type AddedValue } from "@/data/added-values";
+import { domainName, flowsOf, followsFlow } from "@/data/flows";
 
 /**
  * AV · 09 Bulk actions: the bar under a list's selected rows (DS #279's
@@ -30,6 +35,12 @@ import { CHAINS, CYCLE_OPTIONS, stageLabel, type AddedValue } from "@/data/added
  * selection can't take the change, `BulkActionFailedModal` naming them and why.
  * Every choice only asks; Confirm makes the change. Handoff isn't offered: it
  * waits for the shared handoff form (decided 9 Nov 2026).
+ *
+ * Flows (decided 7 Dec 2026, the Flows check, card 3; Figma VCP Pages - Flows, 08): each AV does what its own action
+ * does. Accept puts it onto the flow its initiator chose; Reject of a step a flow brought stops the flow; Review →
+ * Accept of the last step completes it; any other move reopens a stopped flow, and only the stages the flows kept are
+ * offered. The AV that follows a flow from outside its route has no status moves, and a proposed flow that can't take
+ * new AVs isn't accepted onto: both are named in the failure summary.
  */
 
 const URGENCIES: AVUrgency[] = ["Low", "Normal", "High", "Urgent"];
@@ -44,8 +55,9 @@ const stepLabel = (id: string) => STEPS.find((s) => s.id === id)?.label ?? id;
  * Save as Draft and Submit are left out (decided), and Handoff waits for the
  * shared handoff form (decided).
  */
-const statusItems = (domains: ReadonlySet<AddedValue["domain"]>): MenuItem[] => {
-  const common = domains.size === 1 ? CHAINS[[...domains][0]] : [];
+const statusItems = (domains: ReadonlySet<AddedValue["domain"]>, leftOut: ReadonlySet<string>): MenuItem[] => {
+  /* A step of a flow goes through only the stages the flow kept for it (AV · 12): one any selected AV's flow left out isn't offered. */
+  const common = (domains.size === 1 ? CHAINS[[...domains][0]] : []).filter((s) => !leftOut.has(s.label));
   return [
     { key: "pending", label: "Pending Review", items: [{ key: "pending/accept", label: "Accept" }, { key: "pending/reject", label: "Reject" }] },
     { key: "in-progress", label: "In Progress" },
@@ -72,12 +84,39 @@ type Op =
  * choice itself says so: Pending Review's Accept/Reject is for Pending AVs,
  * Review's for AVs in Review, and Product has no Cycle (DetailCard leaves it out).
  */
-function refusal(av: AddedValue, op: Op): string | undefined {
+function refusal(av: AddedValue, op: Op, flows: Flows): string | undefined {
   if (op.kind === "cycle") return av.domain === "design" ? "Product Added Values have no Cycle." : undefined;
   if (op.kind !== "status") return undefined;
-  if (op.key.startsWith("pending/")) return av.status === "Pending" ? undefined : `It's ${stageLabel(av)}, not Pending.`;
+  /* Figma 09 (decided 7 Dec 2026): while its flow is under way, the flow's steps move it, not its own status. */
+  if (followsFlow(av)) return `It follows ${quoted(av.journey!.flowName)} from outside its route: the flow's steps move it.`;
+  if (op.key.startsWith("pending/")) {
+    if (av.status !== "Pending") return `It's ${stageLabel(av)}, not Pending.`;
+    if (op.key === "pending/accept") return flowRefusal(av, flows);
+    return undefined;
+  }
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;
   return undefined;
+}
+
+/** The flows and the domains that are off or inactive, as Settings and a case have them. */
+type Flows = { all: readonly FlowLibraryFlow[]; unavailable: UnavailableDomains };
+
+/** The flow its initiator proposed for a Pending AV, while it is still the AV's domain's. */
+const proposedFlow = (av: AddedValue, flows: Flows) =>
+  !av.journey && av.flowChoice ? flowsOf(flows.all, domainName(av.domain)).find((f) => f.id === av.flowChoice!.flowId) : undefined;
+
+/**
+ * Why a bulk Accept leaves a Pending AV out: its proposed flow is gone, or can't take new AVs (Admin · 07). Accepted
+ * alone, the dialog says so and asks for another; a bulk Accept can't ask (Figma 08 draws no such case).
+ */
+function flowRefusal(av: AddedValue, flows: Flows): string | undefined {
+  if (av.journey || !av.flowChoice) return undefined;
+  const flow = proposedFlow(av, flows);
+  if (!flow) return `The flow its initiator chose, ${quoted(av.flowChoice.name)}, is no longer offered. Accept it on its own to choose another.`;
+  const blocked = flow.steps.find((d) => flows.unavailable[d]);
+  if (!blocked) return undefined;
+  const why = flows.unavailable[blocked] === "inactive" ? `${blocked} is inactive` : `Flows is off in ${blocked}`;
+  return `Its proposed flow, ${quoted(flow.name)}, can't take new AVs: ${why}. Accept it on its own to choose another.`;
 }
 
 /** What the confirmation shows, and what it's called in the toast and the failure summary. */
@@ -101,7 +140,10 @@ export function BulkActions({
   /** Where focus goes when the selection empties and the bar goes with it: the list's select-all checkbox. */
   returnFocusRef?: React.RefObject<HTMLElement | null>;
 }) {
-  const { moveTo, update, remove } = useAddedValues();
+  const { update, remove } = useAddedValues();
+  const { moveTo, acceptOnto, stopAt, completeAt } = useFlowMoves();
+  const { flows: allFlows, unavailableDomains } = useSettings();
+  const flows: Flows = { all: allFlows, unavailable: unavailableDomains };
   const { toast } = useToast();
   const [op, setOp] = React.useState<Op | null>(null);
   const [failed, setFailed] = React.useState<{ failures: BulkActionFailure[]; total: number; property: string; value: string } | null>(null);
@@ -123,34 +165,52 @@ export function BulkActions({
   const items = selected.map((av) => ({ ref: av.ref, title: av.title, href: `/added-values/${av.id}` }));
   const domains = new Set(selected.map((av) => av.domain));
   const domain: BulkDomain = domains.size === 1 ? ([...domains][0] as BulkDomain) : "other";
+  /* The stages the selected AVs' flows left out of their steps (AV · 12). */
+  const leftOut = new Set(
+    selected.flatMap((av) =>
+      av.journey?.viewed !== undefined ? ((allFlows.find((f) => f.id === av.journey!.flowId)?.skip?.[av.journey.viewed] ?? []) as readonly string[]) : [],
+    ),
+  );
+  /** The AV's own chain, without the stages its flow left out of its step. */
+  const keptChain = (av: AddedValue) => {
+    const skip = av.journey?.viewed !== undefined ? ((allFlows.find((f) => f.id === av.journey!.flowId)?.skip?.[av.journey.viewed] ?? []) as readonly string[]) : [];
+    return CHAINS[av.domain].filter((s) => !skip.includes(s.label));
+  };
 
-  /** Apply `change` to every AV that can take it; summarise the rest. */
-  const run = (change: (av: AddedValue) => void) => {
+  /**
+   * Apply `change` to every AV that can take it; summarise the rest. `change` may give a line about the AV's flow; the
+   * toast adds what they say together (`flowNote`).
+   */
+  const run = <T,>(change: (av: AddedValue) => T | undefined, flowNote?: (results: T[]) => string | undefined) => {
     if (!op) return;
     const ok: AddedValue[] = [];
     const failures: BulkActionFailure[] = [];
     for (const av of selected) {
-      const why = refusal(av, op);
+      const why = refusal(av, op, flows);
       if (why) failures.push({ ref: av.ref, title: av.title, href: `/added-values/${av.id}`, reason: why });
       else ok.push(av);
     }
-    ok.forEach(change);
+    const results = ok.map(change).filter((r): r is T => r !== undefined);
     const { property, value } = describe(op);
     setOp(null);
     onClear();
     if (ok.length) {
       /* DS recipe for a change to several; a deletion gives the count in its message. */
+      const updated = bulkUpdated({ property, value, count: ok.length });
+      const note = flowNote?.(results);
       toast(
         op.kind === "delete"
           ? { tone: "success", title: ok.length === 1 ? "Added Value deleted" : "Added Values deleted", description: `${ok.length} Added ${ok.length === 1 ? "Value was" : "Values were"} deleted.` }
-          : bulkUpdated({ property, value, count: ok.length }),
+          : note
+            ? { ...updated, description: `${updated.description} ${note}` }
+            : updated,
       );
     }
     if (failures.length) setFailed({ failures, total: selected.length, property, value });
   };
 
   const actions: BulkAction[] = [
-    { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains), onSelect: (key) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) },
+    { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) },
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
     { key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key) => key && setOp({ kind: "cycle", value: key }) },
@@ -167,8 +227,38 @@ export function BulkActions({
       return <BulkActionConfirmModal {...base} action="cycle" value={{ code: c.code, start: c.start, end: c.end }} onConfirm={() => run((av) => update(av.id, { cycle: c.value }))} />;
     }
     const key = op.key;
-    if (key === "pending/accept")
-      return <BulkActionConfirmModal {...base} action="accept-pending" domain={domain} onConfirm={() => run((av) => moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined }))} />;
+    if (key === "pending/accept") {
+      /* Figma 08: each goes onto the flow its initiator chose, and one line says how many. A step a flow brought here is
+         accepted onto nothing new: its journey stays. */
+      const onFlow = selected.filter((av) => !refusal(av, op, flows) && proposedFlow(av, flows)).length;
+      return (
+        <BulkActionConfirmModal
+          {...base}
+          action="accept-pending"
+          domain={domain}
+          proposedFlows={{ count: onFlow, domain: domains.size === 1 ? domainName([...domains][0]) : "its domain" }}
+          onConfirm={() =>
+            run(
+              (av) => {
+                if (av.journey) {
+                  moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined });
+                  return undefined;
+                }
+                const flow = proposedFlow(av, flows);
+                acceptOnto(av, flow);
+                return flow ? true : undefined;
+              },
+              (onto) =>
+                onto.length === 0
+                  ? undefined
+                  : onto.length === 1
+                    ? "1 went onto the flow its initiator chose."
+                    : `${onto.length} went onto the flow their initiator chose.`,
+            )
+          }
+        />
+      );
+    }
     if (key === "pending/reject")
       return (
         <BulkActionConfirmModal
@@ -176,18 +266,54 @@ export function BulkActions({
           action="reject-pending"
           reasons={asReasons(PENDING_REJECTION_REASONS)}
           onConfirm={(choice) =>
-            run((av) => moveTo(av.id, "Rejected", { rejection: { reason: choice.overrides[av.ref] ?? choice.value, detail: choice.overrideDetails?.[av.ref] ?? choice.detail }, remarks: undefined }))
+            run(
+              (av) => {
+                moveTo(av.id, "Rejected", { rejection: { reason: choice.overrides[av.ref] ?? choice.value, detail: choice.overrideDetails?.[av.ref] ?? choice.detail }, remarks: undefined });
+                /* A step a flow brought here: the flow stops at it, on every AV on it, until it is reopened (AV · 11). */
+                const stopped = stopAt(av);
+                return stopped && { flow: stopped.flowName, at: domainName(av.domain) };
+              },
+              (stops) =>
+                stops.length === 0
+                  ? undefined
+                  : stops.length === 1
+                    ? `${quoted(stops[0].flow)} stops at ${stops[0].at}.`
+                    : `${stops.length} flows stop where their step was rejected.`,
+            )
           }
         />
       );
-    if (key === "review/accept") return <BulkActionConfirmModal {...base} action="accept" domain={domain} onConfirm={() => run((av) => moveTo(av.id, "Completed"))} />;
+    if (key === "review/accept")
+      return (
+        <BulkActionConfirmModal
+          {...base}
+          action="accept"
+          domain={domain}
+          onConfirm={() =>
+            run(
+              (av) => {
+                moveTo(av.id, "Completed");
+                /* The last step of a flow: the flow is completed, and the AV that started it from outside with it (AV · 11). */
+                const done = completeAt(av);
+                return done && { flow: done.journey.flowName, initiator: done.initiator?.ref };
+              },
+              (done) =>
+                done.length === 0
+                  ? undefined
+                  : done.length === 1
+                    ? `It was the last step of ${quoted(done[0].flow)}, so the flow is completed${done[0].initiator ? `, and ${quoted(done[0].initiator)} with it` : ""}.`
+                    : `${done.length} flows are completed: these were their last steps.`,
+            )
+          }
+        />
+      );
     if (key === "review/reject")
       return (
         <BulkActionConfirmModal
           {...base}
           action="reject"
           reasons={asReasons(HANDOFF_REJECTION_REASONS as typeof PENDING_REJECTION_REASONS)}
-          onConfirm={() => run((av) => moveTo(av.id, CHAINS[av.domain][CHAINS[av.domain].length - 1].id))}
+          onConfirm={() => run((av) => moveTo(av.id, keptChain(av)[keptChain(av).length - 1].id))}
         />
       );
     /* Feedback is required (decided 13 Nov 2026): the dialog refuses Confirm until every AV has some, the bulk one or its own. */
