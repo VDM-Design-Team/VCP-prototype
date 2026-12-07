@@ -29,10 +29,10 @@ Follow an Added Value on a flow off AV · 11's straight road: saved as a draft, 
 - **A step rejected**: the flow stops there (AV · 11's `stopped`); an Admin reopening the AV resumes it.
 
 ## Completion or exit
-The flow completes when its last step's review is accepted (AV · 11's `complete`). **Nobody stops a flow on purpose** (decided 3 Dec 2026): it stops only when a step is rejected.
+The flow completes when its last step's review is accepted (AV · 11's `complete`). It stops when a step is rejected. An Admin of the flow's own domain can also **remove the AV from its flow** (⋮ → Remove from flow, Admin · 07), which ends a flow under way: decided 7 Dec 2026, reversing 3 December's "nobody stops a flow on purpose" for this case.
 
 ## The Flow card (redesigned 3 Dec 2026, DS #506)
-Ali redesigned the card while reviewing DS #506; drawn on FigJam (section `157:458`) and approved on 3 Dec 2026. The route's domains as pills joined by arrows, two to a line; one step selected, its status in a tooltip on hover and focus; no other text. (The status was first drawn in a callout always above the step; Ali moved it into the tooltip the same day, since the callout took the card a line.)
+Ali redesigned the card while reviewing DS #506; drawn on FigJam (section `157:458`) and approved on 3 Dec 2026. The route's domains as pills joined by arrows, two to a line; one step selected, its status on hover and focus; no other text. (The status was first drawn in a callout always above the step; Ali moved it to hover and focus the same day, since the callout took the card a line. Since DS 4.4.0 it shows on hover and focus in the callout's shape.)
 - **Under way**, every AV of the flow selects the step the flow is at, with that step's AV's status (Q1).
 - **The steps are plain**, not links to each domain's AV (Q2). Cases that opened another step's AV from its name now open it with Next.
 - **The status is the Status tag**, in the status's own colour (Q3), shown on hover and focus.
@@ -45,13 +45,13 @@ Ali redesigned the card while reviewing DS #506; drawn on FigJam (section `157:4
 - The Backlog and a rejection before acceptance keep the flow selection.
 - Tables (the flow tag) and notifications as drawn are enough.
 - A flow can't be changed when editing.
-- A flow can't be stopped on purpose.
+- ~~A flow can't be stopped on purpose.~~ Reversed on 7 Dec 2026: Remove from flow (Admin · 07).
 - Admins and Super Admins see flows as a section (the Flows page, Admin · 05). Users see a flow only when creating an AV and on the AV page, not as a section.
 
-## Not built yet (open)
-- Whether the Flow card's tooltip shows a step's stage (For review) as well as its status: it shows the status (In Progress).
-- Where the Flow card sits on the AV page.
-- Cancelled journeys, and bulk handoff (AV · 09) moving a flow on.
+## Answered (7 Dec 2026, the Flows check)
+- The Flow card is final as built: its status shows the status (In Progress), not the stage, and the card stays under the details.
+- Cancelled journeys: Remove from flow (Admin · 07).
+- Bulk Handoff moving a flow on: designed (Figma VCP Pages - Flows, section 2317:1438; FigJam AV · 09), not in the prototype yet.
 
 ## Cases
 | Case | What it shows |

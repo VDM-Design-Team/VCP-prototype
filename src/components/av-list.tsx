@@ -17,7 +17,7 @@ import { BulkActions } from "./bulk-actions";
 import { useAddedValues } from "./av-store";
 import { PEOPLE, TODAY } from "@/data/gantt";
 import { isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
-import { journeyVisits } from "@/data/flows";
+import { flowCard } from "@/data/flows";
 
 const DAY = 86_400_000;
 const dayOf = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
@@ -53,17 +53,17 @@ function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {
 /**
  * AV · 12 (DS 4.3.0): an AV on a flow carries the flow's tag, the same on every AV of the flow, as the Flow card is
  * (decided reviewing DS #506, 3 Dec 2026): the step the flow is at, not this AV's own; Paused while the AV at that step
- * is in the Backlog; Stopped where a step was rejected; Completed at the last. None before the flow starts.
+ * is in the Backlog; Stopped where a step was rejected; Completed at the last. None before the flow starts. The AV that
+ * follows the flow from outside its route carries it too (decided 7 Dec 2026).
  */
 function flowTag(av: AddedValue, all: readonly AddedValue[]): AVTableRow["flow"] {
   const journey = av.journey;
-  if (!journey || journey.viewed === undefined) return undefined;
+  if (!journey) return undefined;
   const of = journey.visits.length;
   if (journey.completed) return { name: journey.flowName, step: of, of, state: "completed" };
   if (journey.at === undefined) return undefined;
-  const visits = journeyVisits(av, journey, (id) => all.find((a) => a.id === id));
-  const state = journey.stopped ? "stopped" : visits[journey.at]?.status === "Backlog" ? "paused" : undefined;
-  return { name: journey.flowName, step: journey.at + 1, of, state };
+  const { state } = flowCard(av, journey, (id) => all.find((a) => a.id === id));
+  return { name: journey.flowName, step: journey.at + 1, of, state: state === "in-progress" ? undefined : state };
 }
 
 /** One AV as AVTable draws it. */

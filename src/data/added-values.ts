@@ -85,18 +85,15 @@ export interface Handoff {
 
 /**
  * V2 Flows (AV VCP-14289, AV · 11): one visit of a flow's route, a domain's own piece of work. A visit whose AV the
- * prototype has names it, and its status, people and dates come from that AV. A visit in a domain the prototype
- * doesn't run (Quality Assurance, Content…) carries them here; one the flow hasn't reached carries nothing.
+ * prototype has names it, and its status comes from that AV. A visit in a domain the prototype doesn't run (Quality
+ * Assurance, Content…) carries its status here; one the flow hasn't reached carries nothing. The Flow card shows no
+ * people or dates (DS 4.2.0), so a visit keeps none.
  */
 export interface JourneyVisit {
   /** The domain's name, as the flow names it: "Product". */
   domain: string;
   av?: string;
   status?: AVStatus;
-  assignee?: string;
-  start?: string;
-  due?: string;
-  points?: number;
 }
 
 /** The flow an AV goes through, set when an Admin accepts it with one (AV · 11). */
