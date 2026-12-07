@@ -31,7 +31,7 @@ import {
   type UserAccountDraft,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
-import { neighbours, useFocusAfterRemove } from "@/components/focus-after-remove";
+import { actionsFor, neighbourMenus, useFocusAfterRemove } from "@/components/focus-after-remove";
 import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
 import { useAddedValues } from "@/components/av-store";
@@ -237,7 +237,7 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
   /* The tag dialog: which list, and the item being renamed (or none: a new one). */
   const [tagFor, setTagFor] = React.useState<{ list: PanelList; item?: PanelItem } | null>(null);
   const [teamFor, setTeamFor] = React.useState<Team | "new" | null>(null);
-  /* Never drop focus: after a delete, the next row's Delete, the previous one's, or the card's Add New. */
+  /* Never drop focus: after a delete, the next row's ⋯, the previous one's, or the card's Add New. */
   const area = React.useRef<HTMLDivElement>(null);
   const focusAfter = useFocusAfterRemove(area);
 
@@ -274,14 +274,14 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
       return;
     }
     const before = lists[list];
-    /* Only rows with a bin: the locked ones have none. */
-    focusAfter(neighbours(before.filter((i) => i.variant !== "locked").map((i) => i.label), item.label, "Add New"));
+    /* Only rows with a ⋯: the locked ones have none. */
+    focusAfter(neighbourMenus(before.filter((i) => i.variant !== "locked").map((i) => i.label), item.label, "Add New"));
     setPanelList(domainValue, list, before.filter((i) => i.id !== item.id));
     toast(
       undoDeletion(item.label, () => {
         setPanelList(domainValue, list, putBack(latest.current.lists[list], before, (i) => i.id === item.id));
         /* The toast's Undo goes with the toast: focus moves to the row that came back. */
-        focusAfter([`Delete ${item.label}`, "Add New"]);
+        focusAfter([actionsFor(item.label), "Add New"]);
       }),
     );
   };
@@ -314,12 +314,12 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
           onEdit={(item) => setTeamFor(teams.find((t) => t.id === item.id) ?? null)}
           onDelete={(item) => {
             const before = teams;
-            focusAfter(neighbours(teams.map((t) => t.name), item.label, "Add New"));
+            focusAfter(neighbourMenus(teams.map((t) => t.name), item.label, "Add New"));
             setTeams(teams.filter((t) => t.id !== item.id));
             toast(
               undoDeletion(item.label, () => {
                 setTeams(putBack(latest.current.teams, before, (t) => t.id === item.id));
-                focusAfter([`Delete ${item.label}`, "Add New"]);
+                focusAfter([actionsFor(item.label), "Add New"]);
               }),
             );
           }}
