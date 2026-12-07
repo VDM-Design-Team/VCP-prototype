@@ -105,8 +105,11 @@ export interface Journey {
   flowName: string;
   /** Every visit of the route, in order. */
   visits: JourneyVisit[];
-  /** Which visit this AV is (its own data comes from the AV itself). */
-  viewed: number;
+  /**
+   * Which visit this AV is (its own data comes from the AV itself). Absent on the AV that started the flow from its own
+   * domain when the route starts at another (`initiator`): it tracks the flow without being a step of it.
+   */
+  viewed?: number;
   /** The visit the flow is at now. Absent once the whole flow is completed. */
   at?: number;
   /** From the flow's own record: never worked out from the visits' statuses. */
@@ -116,6 +119,12 @@ export interface Journey {
    * flow's own record; reopening that AV clears it.
    */
   stopped?: boolean;
+  /**
+   * The AV accepted onto the flow in the domain the flow is assigned to, when its route starts at another domain (DS
+   * 4.0.0, decided 2 Dec 2026): it was copied to the Start domain, Pending, and tracks the flow from outside it. It is
+   * completed with the flow (the VCP-UX board: "Complete the initiated AV").
+   */
+  initiator?: string;
 }
 
 export interface AddedValue {

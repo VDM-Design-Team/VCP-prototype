@@ -39,7 +39,20 @@ import { Screen } from "@/components/screen";
 import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
-import { domainName, flowStatusOf, flowsOf, isLastStep, journeyVisits, nextStep, runsAVs, shareJourney, startJourney, withOwnVisit } from "@/data/flows";
+import {
+  domainName,
+  flowStatusOf,
+  flowsOf,
+  isLastStep,
+  journeyVisits,
+  nextStep,
+  runsAVs,
+  shareJourney,
+  startJourney,
+  startJourneyElsewhere,
+  startsElsewhere,
+  withOwnVisit,
+} from "@/data/flows";
 import { MEMBERS, forViewer } from "@/components/comments";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
 import { quoted } from "@/components/toast-copy";
@@ -188,7 +201,7 @@ export function AVScreen({ id }: { id: string }) {
   };
 
   const rejection = av.rejection && PENDING_REJECTION_REASONS.find((r) => r.value === av.rejection!.reason);
-  /* AV · 11: a flow starts at its owner, so only the AV's own domain's are offered. */
+  /* AV · 11: only the flows assigned to the AV's own domain are offered, wherever their routes start (DS 4.0.0). */
   const ownDomain = domainName(av.domain);
   const domainFlows = flowsOf(flows, ownDomain);
   /* The flow the initiator chose, while the AV waits to be accepted. One deleted since isn't shown: the accept dialog
@@ -197,6 +210,48 @@ export function AVScreen({ id }: { id: string }) {
   /** `n` more AVs on `flow`: what its row on the Flows page and its dialogs count. */
   function countOn(flowId: string, n: number) {
     setFlows(flows.map((f) => (f.id === flowId ? { ...f, usedBy: Math.max(0, (f.usedBy ?? 0) + n) } : f)));
+  }
+  /**
+   * AV · 11 (DS 4.0.0, decided 2 Dec 2026): `source`, accepted here onto a flow whose route starts at another domain. The
+   * System copies it to the Start domain, Pending, nobody assigned and no dates, as moving on does; `source` tracks the
+   * flow from outside it. No copy where the prototype doesn't run that domain, or no reference is free: the first
+   * visit then keeps its record, Pending, nobody yet.
+   */
+  function sendToStart(source: AddedValue, flow: (typeof domainFlows)[number]) {
+    const domain = runsAVs(flow.steps[0]);
+    const copy = domain
+      ? createMany([
+          {
+            ...source,
+            domain,
+            status: "Pending",
+            step: undefined,
+            assignees: [],
+            startDate: undefined,
+            dueDate: undefined,
+            startEstimated: undefined,
+            dueEstimated: undefined,
+            cycle: undefined,
+            capacityPoints: undefined,
+            dateAccepted: undefined,
+            comments: [],
+            parts: undefined,
+            parent: undefined,
+            duplicates: undefined,
+            remarks: undefined,
+            rejection: undefined,
+            handoff: undefined,
+            flowChoice: undefined,
+            journey: undefined,
+            history: [{ actor: "System", from: "Initial Creation", to: "Pending", when: "Just now" }],
+            updatedAt: new Date().toISOString(),
+            updatedLabel: "Just now",
+          },
+        ])?.[0]
+      : undefined;
+    const journey = startJourneyElsewhere(flow, source.id, copy?.id);
+    if (copy) update(copy.id, { journey: { ...journey, viewed: 0 } });
+    return { journey, copy };
   }
 
   return (
@@ -414,14 +469,16 @@ export function AVScreen({ id }: { id: string }) {
               <FlowJourney
                 flowName={av.journey.flowName}
                 visits={journeyVisits(av, av.journey, get)}
-                viewedId={String(av.journey.viewed + 1)}
+                /* None on the AV that started the flow from another domain: it is no step of it. */
+                viewedId={av.journey.viewed === undefined ? undefined : String(av.journey.viewed + 1)}
                 activeId={av.journey.at === undefined ? undefined : String(av.journey.at + 1)}
                 flowStatus={flowStatusOf(av.journey)}
               />
             </div>
           )}
           {/* AV · 11 (DS 3.6.0, decided 2 Dec 2026): before it is accepted, the flow its initiator chose, so the page says
-              so and the Admin sees it before pressing Accept. */}
+              so and the Admin sees it before pressing Accept. `domain` (DS 4.1.0): this AV's Admin decides, even when the
+              route starts at another domain, and the card says where it goes first. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">
               <FlowJourney
@@ -429,6 +486,7 @@ export function AVScreen({ id }: { id: string }) {
                 visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
                 flowStatus="proposed"
                 proposedBy={av.flowChoice.by}
+                domain={ownDomain}
               />
             </div>
           )}
@@ -485,7 +543,7 @@ export function AVScreen({ id }: { id: string }) {
                 parent: av.id,
                 /* Multipart and a flow (decided 2 Dec 2026): each part goes through the flow on its own. */
                 flowChoice: undefined,
-                journey: flow && startJourney(flow),
+                journey: flow && !startsElsewhere(flow, ownDomain) ? startJourney(flow) : undefined,
                 history: [{ actor: VIEWER.name, from: "Initial Creation", to: "Accepted", when: "Just now" }],
                 updatedAt: new Date().toISOString(),
                 updatedLabel: "Just now",
@@ -496,6 +554,9 @@ export function AVScreen({ id }: { id: string }) {
               toast(NO_FREE_REFERENCE);
               return;
             }
+            /* A route that starts at another domain: each part is copied there and tracks its own journey. */
+            const elsewhere = !!flow && startsElsewhere(flow, ownDomain);
+            if (flow && elsewhere) parts.forEach((p) => update(p.id, { journey: sendToStart(p, flow).journey }));
             /* The parent only tracks the parts: it has no journey of its own. */
             moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, flowChoice: undefined, parts: parts.map((p) => p.id) });
             if (flow) countOn(flow.id, total);
@@ -505,8 +566,21 @@ export function AVScreen({ id }: { id: string }) {
               tone: "success",
               title: "Added Value accepted",
               description: flow
-                ? `${quoted(av.ref)} was split into ${total} parts, each tracked on its own and each going through ${quoted(flow.name)}.`
+                ? `${quoted(av.ref)} was split into ${total} parts, each tracked on its own and each going through ${quoted(flow.name)}${elsewhere ? `, starting at ${flow.steps[0]}` : ""}.`
                 : `${quoted(av.ref)} was split into ${total} parts, each tracked on its own.`,
+            });
+            return;
+          }
+          if (flow && startsElsewhere(flow, ownDomain)) {
+            const { journey, copy } = sendToStart(av, flow);
+            moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, flowChoice: undefined, journey });
+            countOn(flow.id, 1);
+            close();
+            toast({
+              tone: "success",
+              title: "Added Value accepted",
+              /* What FlowChoice said before Confirm: the work goes to the Start domain first. */
+              description: `${quoted(av.ref)} was accepted. It goes to ${flow.steps[0]} first${copy ? `, as ${quoted(copy.ref)}` : ""}.`,
             });
             return;
           }
@@ -717,10 +791,13 @@ export function AVScreen({ id }: { id: string }) {
           if (j && isLastStep(j)) {
             shareJourney({ ...withOwnVisit(av, j), completed: true, at: undefined }, update);
             countOn(j.flowId, -1);
+            /* The AV that started it from another domain is completed with it (the VCP-UX board: "Complete the initiated AV"). */
+            const initiator = j.initiator ? get(j.initiator) : undefined;
+            if (initiator) moveTo(initiator.id, "Completed");
             toast({
               tone: "success",
               title: "Added Value completed",
-              description: `${quoted(av.ref)} was completed. It was the last step of ${quoted(j.flowName)}, so the flow is completed.`,
+              description: `${quoted(av.ref)} was completed. It was the last step of ${quoted(j.flowName)}, so the flow is completed${initiator ? `, and ${quoted(initiator.ref)} with it` : ""}.`,
             });
             return;
           }
