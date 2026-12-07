@@ -19,7 +19,7 @@ Keep the routes that send an Added Value through several domains right: an Admin
 2. **Add Flow** (DS `FlowEditorModal`, redesigned 2 Dec 2026), in the order it is thought through:
    1. **Name**.
    2. **Steps** (DS `FlowStepsEditor`): a **First step** and a **Last step**, one domain each, and a dashed **+** between them that adds a step before the Last. Every step but the first has a ✕ once there are three (the Last step too: the one before it becomes the Last) and a grip on its left to move it: drag it, or Space, ↑ / ↓, Space (DS 4.1.0, decided 2 Dec 2026). The first step never moves. A route can **start at any domain**, not only the one the flow is for. A domain can come back later (First and Last can be the same, with a step between), never twice in a row.
-   3. **Customize** beside a step opens its stages, ticked: Draft (the First step only), Pending, In Progress, the domain's own (Development: For review … Confirmed prod; Design: In design, Design review), Handoff, Completed. Untick one to leave it out: an AV goes from the stage before it straight to the next. Completed always stays.
+   3. **Customize** beside a step opens its stages, ticked: Draft (the First step only), Pending, In Progress, the domain's own (Development: For review … Confirmed prod; Product: In design, Design review), Handoff, Completed. Untick one to leave it out: an AV goes from the stage before it straight to the next. Completed always stays.
    4. **The domain it is for.** A flow is assigned to one domain, the only one whose initiators and Admins can choose it for an AV. An Admin isn't asked: "This flow will be created only in Development." The Super Admin chooses it: **Assign to**.
 
    **Add Flow** saves: "Flow added".
@@ -51,7 +51,7 @@ Keep the routes that send an Added Value through several domains right: an Admin
 - **The flows live with the settings**, in the root layout, so a change survives moving around the app; a case starting puts the samples back.
 - **"In use on N AVs" is sample data**: the AVs are counted, not listed or linked yet.
 - **Toasts**: "Flow added" ("“Release check” was added.", for the Super Admin "“Design, then build” was added to Development."), "Changes saved", "Flow deleted" ("…The 4 AVs on it keep their route."). A delete has no Undo: the confirmation says it can't be undone.
-- **Stages to customize** are Settings' for the domains the prototype runs (Design, Development); another domain's step offers VCP's statuses only.
+- **Stages to customize** are Settings' for the domains the prototype runs (Product, Development); another domain's step offers VCP's statuses only.
 - **`/flows` used to be the scenarios catalogue** (until 2 Dec 2026). An old link to one of its cards (`/flows#av-01-submit.happy`) or sections goes on to `/scenarios`.
 
 ## Decided (2 Dec 2026)

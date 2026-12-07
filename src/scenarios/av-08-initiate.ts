@@ -10,7 +10,7 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  */
 
 const PENDING = ADDED_VALUES.find((av) => av.id === "vcp-1200")!;
-/** Eve's Pending AV, already initiated to Design, with the copy at `status` there. */
+/** Eve's Pending AV, already initiated to Product, with the copy at `status` there. */
 const withCopy = (status: string, extra: Partial<Duplicate> = {}): AddedValue => ({
   ...PENDING,
   duplicates: [{ domain: "Product", status, title: "Undo for deleted description cards (design)", ...extra }],
@@ -38,7 +38,7 @@ export const INITIATE_CASES: readonly CaseDef[] = [
       edit("Press Submit, or Next.", "button:Submit", true),
       {
         ...edit(
-          "Blocked: each copy needs a title. The copy's Title shows the error, and a toast says which copy needs one. Unticking the domain would clear it too. Type a title for Design, or press Next.",
+          "Blocked: each copy needs a title. The copy's Title shows the error, and a toast says which copy needs one. Unticking the domain would clear it too. Type a title for Product, or press Next.",
           "step:copy-design",
         ),
         enter: { Title: "Undo for deleted description cards (design)" },
@@ -56,12 +56,12 @@ export const INITIATE_CASES: readonly CaseDef[] = [
       { id: "draft", ...edit("Press Save as draft, or Next. The AV's title and the copy's title are checked.", "button:Save as draft", true) },
       { id: "saved", ...page("Saved, still Pending. The details card now lists Initiated to: Product, Initiated (Figma 1142:144122).", "step:details") },
     ],
-    name: "Initiate to Design",
+    name: "Initiate to Product",
     demonstrates: "A copy of the AV goes to another domain, and each copy needs a title; the original lists it under Initiated to.",
     conditions: "Eve (User) on the edit page of her Pending AV VCP-1200 (Development).",
     simulated: "Initiating always succeeds. The copy isn't a page of its own in the prototype.",
     expected: "Ticking a domain opens its copy. Without a title, Submit is blocked: an error under the copy's Title and a \"Missing input\" toast naming the domain. With one, Submit or Save as draft saves the AV, still Pending, and its details card lists Product: Initiated.",
-    task: "Your undo Added Value needs design work too. Send a copy to the Design domain.",
+    task: "Your undo Added Value needs design work too. Send a copy to the Product domain.",
   },
   {
     ...base,
@@ -69,16 +69,16 @@ export const INITIATE_CASES: readonly CaseDef[] = [
     start: "/added-values/vcp-1200",
     avs: [withCopy("In design")],
     steps: [
-      page("Design has moved its copy on: Initiated to shows In design. The original is still Pending (Figma 1144:46123).", "step:details"),
+      page("Product has moved its copy on: Initiated to shows In design. The original is still Pending (Figma 1144:46123).", "step:details"),
       { ...page("Open ⋮, or press Next."), action: true },
       { ...page("Choose Edit, or press Next.", "button:Edit"), action: true },
       edit("Product is greyed out: an AV can't be initiated to the same domain twice. The others can still be picked.", "step:duplicate"),
     ],
     name: "The copy moves on its own",
     demonstrates: "Each copy's status shows on the original, which keeps its own; a domain can't be initiated twice.",
-    conditions: "Eve (User) on VCP-1200, Pending, whose Design copy is In design.",
+    conditions: "Eve (User) on VCP-1200, Pending, whose Product copy is In design.",
     simulated: "The copy's status comes from the sample data.",
-    expected: "Initiated to: Product, In design; the AV stays Pending. On its edit page Design is disabled.",
+    expected: "Initiated to: Product, In design; the AV stays Pending. On its edit page Product is disabled.",
     task: "Check how the design copy of your undo Added Value is getting on.",
   },
   {
@@ -87,12 +87,12 @@ export const INITIATE_CASES: readonly CaseDef[] = [
     start: "/added-values/vcp-1200",
     avs: [withCopy("Rejected", { rejection: "Out of Scope: Falls outside the Domain's responsibilities." })],
     steps: [
-      page("Design rejected its copy: a red banner says so, with Design's reason (Figma 1146:65944).", "step:av-menu"),
+      page("Product rejected its copy: a red banner says so, with Product's reason (Figma 1146:65944).", "step:av-menu"),
       page("Initiated to shows Product: Rejected. The original's own status is untouched: still Pending.", "step:details"),
     ],
     name: "The copy is rejected",
     demonstrates: "A copy rejected in its domain shows on the original as a banner; the original goes on.",
-    conditions: "Eve (User) on VCP-1200, Pending, whose Design copy was rejected.",
+    conditions: "Eve (User) on VCP-1200, Pending, whose Product copy was rejected.",
     simulated: "The rejection comes from the sample data.",
     expected: "\"This Added Value was rejected in Product Domain\" with the reason; Initiated to reads Rejected; the AV stays Pending.",
     task: "Find out what happened to the design copy of your undo Added Value.",
@@ -103,12 +103,12 @@ export const INITIATE_CASES: readonly CaseDef[] = [
     start: "/added-values/vcp-1200",
     avs: [withCopy("Backlog", { remarks: "No design capacity this quarter." })],
     steps: [
-      page("Design backlogged its copy: a yellow banner gives Design's feedback (Figma 1146:65362).", "step:av-menu"),
+      page("Product backlogged its copy: a yellow banner gives Product's feedback (Figma 1146:65362).", "step:av-menu"),
       page("Initiated to shows Product: Backlog; the original stays Pending.", "step:details"),
     ],
     name: "The copy is backlogged",
     demonstrates: "A copy backlogged in its domain shows on the original as a warning banner.",
-    conditions: "Eve (User) on VCP-1200, Pending, whose Design copy is in the Backlog.",
+    conditions: "Eve (User) on VCP-1200, Pending, whose Product copy is in the Backlog.",
     simulated: "The backlog comes from the sample data.",
     expected: "\"This Added Value was moved to the backlog in Product Domain\" with the feedback; Initiated to reads Backlog.",
     task: "Find out what happened to the design copy of your undo Added Value.",

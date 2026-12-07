@@ -12,7 +12,7 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * `NotificationItem`; `AVTable`'s flow tag).
  */
 
-/* One piece of work, Eve's, on Product's flow "Build in Development": Design's step, then Development's, where
+/* One piece of work, Eve's, on Product's flow "Build in Development": Product's step, then Development's, where
    the flow leaves For QA and In QA out (Admin · 05's Customize). References kept free for new AVs. */
 const DRAFT_ID = "vcp-1400";
 const PROPOSED_ID = "vcp-1401";
@@ -56,7 +56,7 @@ const journey = (viewed: number, extra: Partial<Journey> = {}): Journey => ({
   ...extra,
 });
 const design = { assignees: [{ name: "Maya Bennett", points: 2 }], startDate: "2026-10-26", dueDate: "2026-10-30", capacityPoints: 2, dateAccepted: "2026-10-23" };
-/** Design's step, done: it handed off, and the System copied the AV to Development. */
+/** Product's step, done: it handed off, and the System copied the AV to Development. */
 const DESIGN_DONE = as(DESIGN_ID, {
   ...design,
   status: "Completed",
@@ -144,7 +144,7 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     conditions: "Eve as a user, editing her Draft VCP-1400 (Product), saved with no flow.",
     simulated: "Saved in the prototype only.",
     expected: "Submit blocked at Which flow until a flow is picked; then Pending with the flow proposed, and a read-only Flow card on its edit page.",
-    task: "Send your Domain Budget labels draft for approval, built in Development once Design is done.",
+    task: "Send your Domain Budget labels draft for approval, built in Development once Product is done.",
   },
   {
     ...base,
@@ -172,7 +172,7 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     conditions: "Eve as Admin of Product, on her own Pending VCP-1401, which proposes Build in Development.",
     simulated: "The moves always succeed.",
     expected: "In the Backlog the Flow card keeps the flow, with Backlog on the AV's step; back in Pending it is proposed as before.",
-    task: "As Design's admin, park the Domain Budget labels until after the page is rebuilt, then put them back in the queue.",
+    task: "As Product's admin, park the Domain Budget labels until after the page is rebuilt, then put them back in the queue.",
   },
   {
     ...base,
@@ -198,7 +198,7 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     conditions: "Eve as Admin of Product, on her own Pending VCP-1401, which proposes Build in Development.",
     simulated: "Rejecting and reopening always succeed.",
     expected: "Rejected: the Flow card keeps the flow, Rejected on the AV's step. Reopened (⋮ → Move to Pending): proposed as before.",
-    task: "As Design's admin, turn down the Domain Budget labels as a duplicate, then reopen them when you find they aren't.",
+    task: "As Product's admin, turn down the Domain Budget labels as a duplicate, then reopen them when you find they aren't.",
   },
   {
     ...base,
@@ -212,14 +212,14 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
       press(DEV_ID, "Choose Move to Backlog, or press Next.", "button:Move to Backlog"),
       { ...press(DEV_ID, "Feedback is required (AV · 05). Type why and press Move to Backlog, or press Next.", "button:Move to Backlog"), enter: { Feedback: "Waiting for the new budget API" } },
       at(DEV_ID, "The flow is paused, not stopped: Development is still selected; hover it: Backlog. The flow carries on when it is moved out.", "step:journey"),
-      { text: "Open Design's AV, or press Next.", target: "step:journey", path: page(DEV_ID), open: page(DESIGN_ID) },
-      at(DESIGN_ID, "On Design's AV: the same Flow card, Development selected; hover it: Backlog. The flow is paused there.", "step:journey"),
+      { text: "Open Product's AV, or press Next.", target: "step:journey", path: page(DEV_ID), open: page(DESIGN_ID) },
+      at(DESIGN_ID, "On Product's AV: the same Flow card, Development selected; hover it: Backlog. The flow is paused there.", "step:journey"),
       { text: "Open Archive → Backlogs, or press Next.", path: page(DESIGN_ID), open: "/archive/backlogs" },
       { text: "VCP-1403's row carries its flow: “2/2 · Paused”, where the flow is, the same tag as on every AV of it. The flow's name is for screen readers.", target: "step:av-list", path: "/archive/backlogs" },
     ],
     name: "The Backlog pauses a flow",
     demonstrates: "An AV on a flow moved to the Backlog pauses the flow at its step, on every AV on it; it carries on when the AV is moved out.",
-    conditions: "Eve as Admin of Development, on VCP-1403, Development's step of Build in Development. Design's part is done.",
+    conditions: "Eve as Admin of Development, on VCP-1403, Development's step of Build in Development. Product's part is done.",
     simulated: "Moving it out of the Backlog (⋮ → Move to …) carries the flow on from there.",
     expected: "Paused at Development on VCP-1403 and VCP-1402; the Backlogs row's flow tag says Paused.",
     task: "As Development's admin, park the Domain Budget labels until the new budget API lands.",
@@ -272,10 +272,10 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     ],
     name: "Hear where your flow is",
     demonstrates: "The initiator is told when a step hands on to the next and when a step is rejected and the flow stops; a user has no Flows page.",
-    conditions: "Eve as a user, the initiator of the Domain Budget labels on Build in Development. Design handed off; Development's Admin rejected the step.",
+    conditions: "Eve as a user, the initiator of the Domain Budget labels on Build in Development. Product handed off; Development's Admin rejected the step.",
     simulated: "The notifications are set up by the case; nothing is sent.",
     expected: "No Flows in the sidebar; two flow notifications in the bell; the stopped one opens Development's AV with the flow stopped there.",
-    task: "Find out what happened to your Domain Budget labels after Design finished.",
+    task: "Find out what happened to your Domain Budget labels after Product finished.",
   },
 ];
 

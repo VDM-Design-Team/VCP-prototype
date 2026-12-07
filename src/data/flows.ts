@@ -4,7 +4,7 @@ import { DOMAINS, type AVDomain, type AddedValue, type Journey } from "./added-v
 /**
  * Admin · 05 (V2 Flows, AV VCP-14289): the routes that send an Added Value through several domains. A flow is assigned
  * to one domain (`owner`; a flow without one is its first step's), and only that domain sends work along it. Its route
- * can start at another domain (DS 4.0.0, decided 2 Dec 2026): Design first is Development's, and starts at Design.
+ * can start at another domain (DS 4.0.0, decided 2 Dec 2026): Design first is Development's, and starts at Product.
  * `usedBy` is how many unfinished AVs are on it now. Sample data: no real flows.
  *
  * Eve is admin of Development, Product and Content. Partners has no flows, so the super admin's filter shows the
@@ -52,7 +52,7 @@ export const startJourneyElsewhere = (flow: FlowLibraryFlow, initiator: string, 
   initiator,
 });
 
-/** The AV domain a flow step's domain is, when the prototype runs that domain's AVs: only Design and Development. */
+/** The AV domain a flow step's domain is, when the prototype runs that domain's AVs: only Product and Development. */
 export const runsAVs = (name: string): AVDomain | undefined =>
   name === "Product" ? "design" : name === "Development" ? "development" : undefined;
 

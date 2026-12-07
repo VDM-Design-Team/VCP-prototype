@@ -5,7 +5,7 @@ import type { ContactRow } from "@vdm-design-team/vcp-design-system";
  * which the super admin reads and deletes. Sample data (`@example.com`, as the prototype's other people).
  */
 export const CONTACTS: readonly ContactRow[] = [
-  { id: "m1", email: "michael.ross@example.com", subject: "Access to the Design domain", message: "I joined the design team this week. Could someone give me access to the Design domain?" },
+  { id: "m1", email: "michael.ross@example.com", subject: "Access to the Product domain", message: "I joined the design team this week. Could someone give me access to the Product domain?" },
   { id: "m2", email: "sara.lind@example.com", subject: "Capacity points look wrong", message: "My capacity for Cycle 27 shows 0 points, but I am working full time this cycle." },
   { id: "m3", email: "tom.becker@example.com", subject: "Export the planning list", message: "Is there a way to export the planning list to a spreadsheet for our weekly review?" },
   { id: "m4", email: "priya.shah@example.com", subject: "Wrong holiday dates", message: "The holiday registry shows me off from 12 to 16 November. It should be 19 to 23." },

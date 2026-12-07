@@ -83,7 +83,7 @@ export const DECIDE_CASES: readonly CaseDef[] = [
     ],
     name: "Reject a Pending AV",
     demonstrates: "Rejecting needs a reason (a listed one, or Other with free text); the AV shows it and moves to Archive → Rejected.",
-    conditions: "Eve as Admin of Design (the rail's domain switcher), on Manage. Lena's VCP-1202 is Pending.",
+    conditions: "Eve as Admin of Product (the rail's domain switcher), on Manage. Lena's VCP-1202 is Pending.",
     simulated: "Rejecting always succeeds.",
     expected: "Reject stays disabled until a reason is chosen; Other shows a text field. Then a red \"This Added Value was rejected\" banner with the reason (\"Other: …\" with the text), a toast, and the AV in Archive → Rejected.",
     task: "As an admin, turn down Lena's Added Value, and say why.",

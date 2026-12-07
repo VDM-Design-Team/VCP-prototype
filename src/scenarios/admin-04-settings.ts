@@ -181,7 +181,7 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
     conditions: "Eve as Super Admin on Accounts.",
     simulated: "Access is kept in the prototype only; the rail's domain switcher keeps its own list.",
     expected: "Alice: Product as Admin; no Development.",
-    task: "Make Alice the Design admin and take her off Development.",
+    task: "Make Alice the Product admin and take her off Development.",
   },
   {
     ...superAdmin,

@@ -61,11 +61,11 @@ An AV accepted onto a flow, its journey on its page; or kept in its domain, as b
 |---|---|
 | `propose` | The initiator chooses Build and check in her Draft's form and submits |
 | `accept` | The Admin accepts onto the initiator's flow; the journey starts |
-| `elsewhere` | The Admin accepts onto Design first, a Development flow that starts at Product: a Pending copy in Design, and Development's AV tracks the flow |
+| `elsewhere` | The Admin accepts onto Design first, a Development flow that starts at Product: a Pending copy in Product, and Development's AV tracks the flow |
 | `flow-gone` | The initiator's flow was deleted: a warning, a blocked Confirm, another flow chosen |
 | `multipart` | Multipart and a flow: each part on the flow, none on the parent |
-| `follow` | One piece of work seen from two visits: Design's done, Development now |
-| `move-on` | Design's step hands off: Completed, and a Pending copy in Development |
+| `follow` | One piece of work seen from two visits: Product's done, Development now |
+| `move-on` | Product's step hands off: Completed, and a Pending copy in Development |
 | `accept-next` | Development's Admin accepts the step the flow brought: no flow or Multipart question |
 | `complete` | The last step hands off for review; accepting it completes the flow on every AV |
-| `stopped` | Development's Admin rejects the step: the flow stops, and Design's AV says so |
+| `stopped` | Development's Admin rejects the step: the flow stops, and Product's AV says so |

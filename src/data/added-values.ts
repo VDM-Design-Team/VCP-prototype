@@ -46,7 +46,7 @@ export const CHAINS: Record<AVDomain, readonly AVChainStep[]> = {
 
 /**
  * Every domain an AV can be initiated to (AV · 08), by `DuplicateToOtherDomain`'s
- * names. Only Design and Development run their own work in the prototype.
+ * names. Only Product and Development run their own work in the prototype.
  */
 export const DOMAINS = [
   { value: "design", name: "Product" },

@@ -3,7 +3,7 @@
 **ID:** `admin-02-dashboard` (stable; never reused)
 **Status:** Implemented in the prototype · Not approved as product behaviour yet · **Depends on DS #354** (`ValueCards` exported from the package) and **#362** (the amber Carried Over dot), not merged. The prototype runs a local DS build on current `main` (which has the dashboard pieces), with the open PRs it uses merged in.
 **FigJam:** [Admin · 02 Admin dashboard](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=80-245) (decision diagram, then screen by screen, drawn from the prototype's screens)
-**Figma sources:** VCP Pages - Flows, Dashboard Page `947:304368`: Cycle view `951:370905`, Quarter view `961:372017`, tooltips and dropdowns `964:375279`, Swapping Views `964:374002`, Cycle Summary States `964:375278`. Design Admin's Dashboard page `996:14932` is empty.
+**Figma sources:** VCP Pages - Flows, Dashboard Page `947:304368`: Cycle view `951:370905`, Quarter view `961:372017`, tooltips and dropdowns `964:375279`, Swapping Views `964:374002`, Cycle Summary States `964:375278`. Product Admin's Dashboard page `996:14932` is empty.
 **Cases:** [`src/scenarios/admin-02-dashboard.ts`](../src/scenarios/admin-02-dashboard.ts), runnable from the Scenarios catalogue (`/scenarios`); the rules are in [`src/data/dashboard.ts`](../src/data/dashboard.ts)
 
 ## User goal
