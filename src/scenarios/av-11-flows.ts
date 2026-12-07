@@ -174,9 +174,11 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     role: "user",
     id: "av-11-flows.propose",
     start: "/added-values/vcp-1200/edit",
+    /* A flow is chosen while the AV is a Draft: once it is submitted, it can't be changed when editing (AV · 12). */
+    avs: [{ ...sample("vcp-1200"), status: "Draft", history: [{ actor: "Eve Kestrel", from: "Initial Creation", to: "Draft", when: "Yesterday" }] }],
     steps: [
       {
-        text: "Eve's Pending VCP-1200, open to edit. Under the description is the Flow card: it starts on Keep it in Development, so nothing is routed unless someone chooses to.",
+        text: "Eve's Draft VCP-1200, open to edit. Under the description is the Flow card: it starts on Keep it in Development, so nothing is routed unless someone chooses to.",
         target: "step:flow",
         path: EDIT,
       },
@@ -200,15 +202,15 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         "vcp-1200",
-        "Back on VCP-1200, still Pending: “Changes saved”. Under the details, the Flow card: “Proposed by Eve Kestrel”, Development's Admin decides when accepting it (the next case), and the route.",
+        "On VCP-1200, now Pending. Under the details, the Flow card: the route, Development's step selected; hover it: Pending. Development's Admin decides when accepting it (the next case). Edit it again and the Flow card is read-only: a flow can't be changed when editing (AV · 12).",
         "step:proposed-flow",
       ),
     ],
     name: "Choose a flow for your AV",
     demonstrates: "The initiator proposes one of the domain's flows in the AV form, before the AV is accepted.",
-    conditions: "Eve as a user, editing her Pending VCP-1200 (Development). Development has two flows.",
+    conditions: "Eve as a user, editing her Draft VCP-1200 (Development). Development has its flows.",
     simulated: "Saved in the prototype only.",
-    expected: "The Flow card with Build and check's route; after Submit, the AV still Pending, with the flow shown as proposed.",
+    expected: "The Flow card with Build and check's route; after Submit, the AV Pending, with the flow shown as proposed.",
     task: "When Development is done with your AV, Quality Assurance should check it. Set that up.",
   },
   {
@@ -227,7 +229,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       ),
       at(
         "vcp-1201",
-        "Accepted: “After Development’s part it goes to Quality Assurance.” The Flow card under the details: Development is step 1, Now here and You're viewing this; Quality Assurance is not reached yet.",
+        "Accepted: “After Development’s part it goes to Quality Assurance.” The Flow card under the details: Development, step 1, is selected (hover it: Accepted); then Quality Assurance.",
         "step:journey",
       ),
     ],
@@ -258,7 +260,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       ),
       at(
         "vcp-1201",
-        "Accepted: “It goes to Product first”, with the new reference. The System copied it to Product, Pending, as moving on does. VCP-1201 is no step of the route, so nothing reads You're viewing this: it tracks the flow, and is completed with it. Open Product from its name to see the copy.",
+        "Accepted: “It goes to Product first”, with the new reference. The System copied it to Product, Pending, as moving on does. VCP-1201 is no step of the route: it tracks the flow, and is completed with it. Its Flow card selects Product, Pending, where the copy is.",
         "step:journey",
       ),
     ],
@@ -287,7 +289,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
         enter: { "Which flow": "Design review" },
       },
       press("vcp-1201", "Its route reads Development → Product → Development. Press Confirm, or Next.", "button:Confirm"),
-      at("vcp-1201", "Accepted on Design review: three visits, Development twice, each a step of its own. Development is Now here.", "step:journey"),
+      at("vcp-1201", "Accepted on Design review: three visits, Development twice, each a step of its own. The first Development is selected.", "step:journey"),
     ],
     name: "The chosen flow has gone",
     demonstrates: "When the initiator's flow is no longer offered, the dialog says so and lets the Admin decide, rather than routing or keeping the AV silently.",
@@ -315,7 +317,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       ),
       at("vcp-1201", "Accepted in three parts, “each going through Build and check”. The parent only tracks the parts: it has no journey of its own.", "step:multipart"),
       press("vcp-1201", "Open a part from its title, or press Next.", "button:Part 2:*"),
-      { text: "The part's own journey: Development, Now here, then Quality Assurance.", target: "step:journey", path: "/added-values/*" },
+      { text: "The part's own Flow card: Development selected, then Quality Assurance.", target: "step:journey", path: "/added-values/*" },
     ],
     name: "Multipart onto a flow",
     demonstrates: "Accepting as multipart and onto a flow: each part goes through the flow; the parent tracks them.",
@@ -333,17 +335,22 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     steps: [
       at(
         DESIGN_ID,
-        "VCP-1408, Product's Added Value, is Completed. Its Flow card: “Product’s part is completed. The flow carries on in Development.” A domain's part done is not the flow done.",
+        "VCP-1408, Product's Added Value, is Completed. Its Flow card selects Development, where the flow is now, not Product: a domain's part done is not the flow done.",
         "step:journey",
       ),
-      press(DESIGN_ID, "Step 2, Development, is Now here, with its own assignee, dates and points. Open it from its name, or press Next.", `link:/added-values/${DEV_ID}`),
-      at(DEV_ID, "VCP-1409, Development's: You're viewing this and Now here are the same step. Step 1's name goes back to Design's AV; Quality Assurance is not reached yet.", "step:journey"),
+      {
+        text: "The steps are plain, not links (decided 3 Dec 2026). Open Development's AV, VCP-1409, or press Next.",
+        target: "step:journey",
+        path: `/added-values/${DESIGN_ID}`,
+        open: `/added-values/${DEV_ID}`,
+      },
+      at(DEV_ID, "VCP-1409, Development's: the same Flow card, Development selected. Every AV of the flow shows where the flow is now.", "step:journey"),
     ],
     name: "Follow an AV through its flow",
-    demonstrates: "The journey card from two of its visits: which one you are viewing, where the flow is now, and a domain's part done while the flow carries on.",
+    demonstrates: "The Flow card from two of its visits: the same card on both, where the flow is now, and a domain's part done while the flow carries on.",
     conditions: "Eve as a user. VCP-1408 (Design, Completed) and VCP-1409 (Development, For review) are the same work on Build and test.",
     simulated: "Sample data only.",
-    expected: "On VCP-1408: its part completed, the flow in Development. On VCP-1409: viewing and now here on the same step.",
+    expected: "On VCP-1408 and on VCP-1409: the same Flow card, Development selected.",
     task: "Find out where the Drafts illustrations are now, and who is working on them.",
   },
   {
@@ -356,7 +363,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     steps: [
       at(
         MOVE_DESIGN_ID,
-        "Admin view, Product. VCP-1405 is at Design review, Design's last step, and on Build in Development: Product is step 1 of 2, Now here.",
+        "Admin view, Product. VCP-1405 is at Design review, Design's last step, and on Build in Development: Product, step 1 of 2, is selected on the Flow card.",
         "step:journey",
       ),
       press(MOVE_DESIGN_ID, "Press Move to Handoff, or Next.", "button:Move to Handoff"),
@@ -366,10 +373,10 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         MOVE_DESIGN_ID,
-        "“Product’s part is completed. The flow carries on in Development, as “VCP-1211”.” Not the flow's last step, so no review of its own: VCP-1405 is Completed, and Development is Now here.",
+        "“Product’s part is completed. The flow carries on in Development, as “VCP-1211”.” Not the flow's last step, so no review of its own: VCP-1405 is Completed, and the Flow card now selects Development.",
         "step:journey",
       ),
-      press(MOVE_DESIGN_ID, "Open Development's step from its name, or press Next.", "link:/added-values/vcp-1211"),
+      { text: "Open Development's AV, VCP-1211, or press Next.", target: "step:journey", path: `/added-values/${MOVE_DESIGN_ID}`, open: "/added-values/vcp-1211" },
       {
         text: "VCP-1211, the System's copy in Development: Pending, nobody assigned yet, until Development's Admin accepts it (the next case). Step 1's name goes back to Design's AV.",
         target: "step:journey",
@@ -390,7 +397,7 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     start: `/added-values/${MOVE_DEV_ID}`,
     avs: [DESIGN_HANDED_OFF, DEV_PENDING],
     steps: [
-      at(MOVE_DEV_ID, "Admin view, Development. VCP-1406 came from Product along Build in Development: Pending, step 2 of 2, Now here.", "step:journey"),
+      at(MOVE_DEV_ID, "Admin view, Development. VCP-1406 came from Product along Build in Development: Pending, step 2 of 2, selected on the Flow card.", "step:journey"),
       press(MOVE_DEV_ID, "Press Accept, or Next.", "button:Accept"),
       press(
         MOVE_DEV_ID,
@@ -424,10 +431,10 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       press(MOVE_DEV_ID, "The review shows what was handed off. Press Accept in it, or Next.", "button:Accept"),
       at(
         MOVE_DEV_ID,
-        "“It was the last step of Build in Development, so the flow is completed.” The Flow card: Flow completed. Every domain’s part is done.",
+        "“It was the last step of Build in Development, so the flow is completed.” The Flow card: the last step selected; hover it: Completed.",
         "step:journey",
       ),
-      press(MOVE_DEV_ID, "Open Design's step from its name, or press Next.", `link:/added-values/${MOVE_DESIGN_ID}`),
+      { text: "Open Design's AV, or press Next.", target: "step:journey", path: `/added-values/${MOVE_DEV_ID}`, open: `/added-values/${MOVE_DESIGN_ID}` },
       at(MOVE_DESIGN_ID, "Design's AV says the same: the flow is completed, on every AV on it.", "step:journey"),
     ],
     name: "Complete the flow's last step",
@@ -455,11 +462,11 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
       },
       at(
         MOVE_DEV_ID,
-        "“…so Build in Development stops at Development.” The Flow card: Flow stopped at Development, step 2 of 2, and Stopped here instead of Now here.",
+        "“…so Build in Development stops at Development.” The Flow card: Development selected; hover it: Rejected. The flow stopped there.",
         "step:journey",
       ),
-      press(MOVE_DEV_ID, "Open Design's step from its name, or press Next.", `link:/added-values/${MOVE_DESIGN_ID}`),
-      at(MOVE_DESIGN_ID, "On Design's AV: “Product’s part is completed. The flow stopped at Development.” Whoever did a step sees where it stopped.", "step:journey"),
+      { text: "Open Design's AV, or press Next.", target: "step:journey", path: `/added-values/${MOVE_DEV_ID}`, open: `/added-values/${MOVE_DESIGN_ID}` },
+      at(MOVE_DESIGN_ID, "On Design's AV: the same Flow card, Development selected; hover it: Rejected. Whoever did a step sees where it stopped.", "step:journey"),
     ],
     name: "Reject a step: the flow stops",
     demonstrates: "The next domain's Admin rejects the work the flow brought: the flow goes no further, on every AV on it.",
