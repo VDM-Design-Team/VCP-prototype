@@ -81,7 +81,6 @@ const BEFORE_ACCEPTANCE = { remarks: undefined, rejection: undefined, dateAccept
 
 /** "05-11-2026" — the handoff dialog's date format. */
 const ddmmyyyy = (iso: string) => iso.split("-").reverse().join("-");
-/** A toast's detail for a reason picked in a dialog ("Reason: Duplicate."), or none. */
 /* Ids for new deliverables, after the ones there (a count alone can repeat one after a removal). */
 const newIds = (taken: readonly { id: string }[], prefix: string, count: number) => {
   const used = new Set(taken.map((t) => t.id));
@@ -92,6 +91,7 @@ const newIds = (taken: readonly { id: string }[], prefix: string, count: number)
 /* The statuses an AV reaches once it has been accepted. */
 const ACCEPTED: readonly string[] = ["Accepted", "In Progress", "Review", "Completed", "Reopened"];
 
+/** A toast's detail for a reason picked in a dialog ("Reason: Duplicate."), or none. */
 const reasonLine = (label?: string) => (label ? `Reason: ${label}.` : undefined);
 
 /** Who the viewer is to this AV, as the status buttons need it. */
