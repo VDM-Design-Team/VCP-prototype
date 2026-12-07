@@ -20,7 +20,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
    - **+ New User** (DS `UserAccountModal`, "Create New User"): Status, Name, Email, Roles. Submit: "User added" ("“<Name>” was added.", or "…was added and is awaiting approval." when pending).
    - **View** (the same dialog, filled): Status, Name, Email, **Capacity Points** with its own **Save** (it saves the points alone), Roles. Submit: "Changes saved".
    - **Capacity Points are a per-person cap** (decided 10 Nov 2026): the most that person can take in one cycle. The cycle's fixed total stays separate. **The Planning List warns** when someone's work in an open cycle goes past their cap ("Jack Morgan: 12 of 8 points in C44"); the dashboard's User Capacity row is capped by it.
-3. **Admin Panel** (DS `TagManagement`, Figma `806:102342`): **Roles**, **Status** and **Assignee Types**, each with Add New, a pencil (rename) and a bin (delete). The pattern owns the dialogs and names them for the list ("Add a new Role", "Role Name"). Development's **Teams** is a DS `DomainCard` under them: a team is a name and its people, which `TagManagement`'s dialog doesn't hold.
+3. **Admin Panel** (DS `TagManagement`, Figma `806:102342`): **Roles**, **Status** and **Assignee Types**, each with Add New, and on every row one ⋯ ("Actions for <name>") with Rename and Delete (design system 4.2.0; one ⋯ per row, decided 3 Dec 2026). The pattern owns the dialogs and names them for the list ("Add a new Role", "Role Name"). Development's **Teams** is a DS `DomainCard` under them: a team is a name and its people, which `TagManagement`'s dialog doesn't hold.
    - **Status**: the shared steps are locked ("Default"); the domain's own steps have a grip and move by dragging, or by Space, ↑ ↓, Space. **Renaming or reordering them shows on every Added Value in the domain at once**, and on the AV page's progression (decided 10 Nov 2026).
    - **Something in use can't be deleted** (decided): a role someone holds ("held by 3 people"), a step Added Values are on ("used by 1 Added Value"), a project Added Values belong to. The message says what uses it, and the delete question stays open (the pattern's rule for a refused request); move them first.
    - **Add New / rename** (DS `TagManagement`'s dialog, "Add a new Role" / "Rename Status", Figma `985:377854`); a new status lands after the domain's last step.
@@ -32,8 +32,8 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
    - **Add Manual** (admins, in the top bar; DS `AddManualModal`, #367; decided 10 Nov 2026, Figma draws no dialog): a **Manual Name** and **one or more files** (DS `Attachments`, the shared drop area and file cards). Submit: "Manual added"; it's on top, uploaded by the admin, "Today".
 6. **Domains** (super admin; DS `DomainsPage`, its `TagManagement` owning the dialogs, Figma `808:104308`): **Domains** and **Projects**.
    - **Add New** on Domains: "Add a new Domain" (`984:376997`); on Projects: "Add a new Tag" (`984:376450`).
-   - **Delete** a domain: "Are you sure you want to delete this domain?" with its name (`984:377443`). A project's bin asks "Are you sure you want to delete this project?" the same way, and can't be undone (design system 2.0, decided 20 Nov 2026).
-7. **Announcements** (admin; DS `AnnouncementsPanel`, Figma's Announcement Tab): the overview (Total Announcements, the latest version, the last update) and the list. **New Announcement** opens "Create Announcement" (Title, Version, Description, Changelog Document URL, Announcement Type, Features); a row's ⋮ edits (the version is read-only) or deletes it, after a question. **View Changelog** opens the System Changelog (DS `SystemChangelog`), the list a user reads on their Changelog tab.
+   - **Delete** a domain: "Are you sure you want to delete this domain?" with its name (`984:377443`). A project's Delete asks "Are you sure you want to delete this project?" the same way, and can't be undone (design system 2.0, decided 20 Nov 2026).
+7. **Announcements** (admin; DS `AnnouncementsPanel`, Figma's Announcement Tab): the overview (Total Announcements, the latest version, the last update) and the list. **New Announcement** opens "Create Announcement" (Title, Version, Description, Changelog Document URL, Announcement Type, Features); a row's ⋯ edits (the version is read-only) or deletes it, after a question. **View Changelog** opens the System Changelog (DS `SystemChangelog`), the list a user reads on their Changelog tab.
    - **The release popup** (DS `ChangeLogModal`, Figma's `Changelog_Update_Modal`): every role sees the announcements it hasn't seen yet, newest first, one at a time, whatever page it opens (*Eve, 2 Dec 2026*). Got It (or closing it) marks them seen; View Change Log opens the System Changelog. Whoever writes an announcement has seen it, so switch View as to see it as another role. "Seen" is kept in the browser, by role. It never shows while a case is open.
 
 ## Alternatives, failures and recovery
@@ -42,8 +42,8 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 | A required field empty (name, email) | The dialog's own error under the field | Fill it in |
 | A team with no name | "Give the team a name." | Name it |
 | Add Manual with no name, or no file | "Give the manual a name." / "Add at least one file." | Fill them in |
-| A row deleted with its bin (a role, a status step, an assignee type), after the question | "Role deleted" / "Status deleted" / "Assignee type deleted" ("“<name>” was deleted."), no Undo: the question says it can't be undone, as on the Domains page; focus on the card's Add New (DS `TagManagement`) | — |
-| A team deleted with its bin | "<name> deleted", with Undo; focus on the next row's Delete (or the previous one's, or Add New) | Undo |
+| A row deleted from its ⋯ (a role, a status step, an assignee type), after the question | "Role deleted" / "Status deleted" / "Assignee type deleted" ("“<name>” was deleted."), no Undo: the question says it can't be undone, as on the Domains page; focus on the card's Add New (DS `TagManagement`) | — |
+| A team deleted from its ⋯ | "<name> deleted", with Undo (DS `undoDeletion` recipe); focus on the next row's ⋯ (or the previous one's, or Add New) | Undo |
 | An account deleted after the confirm | "Account deleted" ("“<Name>” was deleted."), no Undo (the confirm says it can't be undone); focus on the next row's Delete, or the previous one's, or the search | — |
 | A domain or a project deleted after the confirm | "Domain deleted" / "Project deleted" ("“<Name>” was deleted."), no Undo; focus on the card's Add New (DS `TagManagement`) | — |
 | A project Added Values still belong to | Delete is refused: "Project in use", "“VCP” is used by…" (decided 10 Nov 2026); the dialog stays open | Cancel, or move the Added Values first |
@@ -58,8 +58,8 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 - **Statuses**: In Progress moves with the domain's own steps, as Figma draws it, but it stays on the shared spine; a new status lands after the domain's last step and becomes one of its steps.
 - **The cap's warning** counts a person's own points (or an even share) in Development's open cycles, against their Capacity Points.
 - **Teams** are Development's (the domain that plans in cycles). People are those with access to Development.
-- **A delete by bin** has Undo; **a delete after a confirm** has none, because the confirm says it can't be undone.
-- **Focus after a delete** moves on purpose: the next row's Delete, else the previous one's, else Add New or the search (the DS rule, `docs/accounts-table.md`). On Domains it goes to the card's Add New (DS `TagManagement`).
+- **A delete from a row's ⋯** has Undo; **a delete after a confirm** has none, because the confirm says it can't be undone.
+- **Focus after a delete** moves on purpose: the next row's Delete (on Teams, its ⋯), else the previous one's, else Add New or the search (the DS rule, `docs/accounts-table.md`). On the Admin Panel's lists and on Domains it goes to the card's Add New (DS `TagManagement`).
 - **Domains and projects** live on the Domains page only: the rail's domain switcher and the AV forms keep their own lists.
 - **Personal Info, Manuals, Changelog, Password** are the DS forms, table and changelog with sample data; saving shows a toast. **Announcements** is DS `AnnouncementsPanel`: the overview (total, latest version, last update), the list, and its own create, edit and delete dialogs; a new one goes on top, and nothing is sent. **View Changelog** opens `/settings/changelog`, DS `SystemChangelog` over the same list, which is also a user's Changelog tab. **Add Manual** is in the admin's top bar on Manuals (Figma `1046:242262`); nothing is uploaded, and the manual is kept in the prototype only.
 
@@ -70,7 +70,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 | Admin Panel tab bar | the Personal Info tab underlined, over the Admin Panel's content | the tab that's open is the one underlined |
 | Teams | not drawn | a Teams card in the Admin Panel (decided), with its own dialog from DS parts |
 | Add Manual's dialog | not drawn | a name and one or more files (decided; DS `AddManualModal`, #367) |
-| Deleting a tag | no confirm drawn | the bin deletes, with Undo |
+| Deleting a tag | no confirm drawn | the row's ⋯ › Delete deletes, with Undo |
 | Deleting a project | no confirm drawn | the domain's confirm, in the project's word (DS `TagManagement`, decided 20 Nov 2026) |
 | Domains page title | "Page Title" | "Domains"; Accounts: "Accounts" |
 | Emails | `@vdm.technology` | `@example.com` (sample people) |
