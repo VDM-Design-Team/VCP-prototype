@@ -8,6 +8,7 @@ import { INITIATE_SCENARIO } from "./av-08-initiate";
 import { BULK_SCENARIO } from "./av-09-bulk-actions";
 import { MULTIPART_SCENARIO } from "./av-10-multipart";
 import { FLOW_JOURNEY_SCENARIO } from "./av-11-flows";
+import { FLOW_LIFE_SCENARIO } from "./av-12-flow-life";
 import { GANTT_SCENARIO } from "./planning-01-gantt";
 import { CYCLES_SCENARIO } from "./planning-02-cycles";
 import { HOLIDAYS_SCENARIO } from "./planning-03-holidays";
@@ -37,6 +38,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   BULK_SCENARIO,
   MULTIPART_SCENARIO,
   FLOW_JOURNEY_SCENARIO,
+  FLOW_LIFE_SCENARIO,
   GANTT_SCENARIO,
   CYCLES_SCENARIO,
   HOLIDAYS_SCENARIO,
