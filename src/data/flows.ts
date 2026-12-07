@@ -4,24 +4,24 @@ import { DOMAINS, type AVDomain, type AddedValue, type Journey } from "./added-v
 /**
  * Admin · 05 (V2 Flows, AV VCP-14289): the routes that send an Added Value through several domains. A flow is assigned
  * to one domain (`owner`; a flow without one is its first step's), and only that domain sends work along it. Its route
- * can start at another domain (DS 4.0.0, decided 2 Dec 2026): Design first is Development's, and starts at Design.
+ * can start at another domain (DS 4.0.0, decided 2 Dec 2026): Design first is Development's, and starts at Product.
  * `usedBy` is how many unfinished AVs are on it now. Sample data: no real flows.
  *
- * Eve is admin of Development, Design (BESA) and Content. Partners has no flows, so the super admin's filter shows the
+ * Eve is admin of Development, Product and Content. Partners has no flows, so the super admin's filter shows the
  * empty case.
  */
 export const FLOWS: readonly FlowLibraryFlow[] = [
   { id: "flow-dev-qa", name: "Build and check", steps: ["Development", "Quality Assurance"], usedBy: 3 },
-  { id: "flow-dev-design", name: "Design review", steps: ["Development", "Design (BESA)", "Development"] },
-  { id: "flow-dev-design-first", name: "Design first", owner: "Development", steps: ["Design (BESA)", "Development"] },
-  { id: "flow-design-dev", name: "Build in Development", steps: ["Design (BESA)", "Development"], usedBy: 4, skip: [undefined, ["For QA", "In QA"]] },
-  { id: "flow-design-dev-qa", name: "Build and test", steps: ["Design (BESA)", "Development", "Quality Assurance"], usedBy: 1 },
-  { id: "flow-content-design", name: "Visuals for an article", steps: ["Content", "Design (BESA)", "Content"] },
+  { id: "flow-dev-design", name: "Design review", steps: ["Development", "Product", "Development"] },
+  { id: "flow-dev-design-first", name: "Design first", owner: "Development", steps: ["Product", "Development"] },
+  { id: "flow-design-dev", name: "Build in Development", steps: ["Product", "Development"], usedBy: 4, skip: [undefined, ["For QA", "In QA"]] },
+  { id: "flow-design-dev-qa", name: "Build and test", steps: ["Product", "Development", "Quality Assurance"], usedBy: 1 },
+  { id: "flow-content-design", name: "Visuals for an article", steps: ["Content", "Product", "Content"] },
   { id: "flow-gov-partners", name: "Partner review", steps: ["Governance", "Partners", "Governance"], usedBy: 2 },
   { id: "flow-qa-dev", name: "Fix what we found", steps: ["Quality Assurance", "Development", "Quality Assurance"], usedBy: 1 },
 ];
 
-/** An AV domain's name, as flows name it: "design" is "Design (BESA)". */
+/** An AV domain's name, as flows name it: "design" is "Product". */
 export const domainName = (value: string) => DOMAINS.find((d) => d.value === value)?.name ?? value;
 
 /** The flows assigned to `domain` (a name): the only ones it can send its work along, wherever their routes start. */
@@ -52,9 +52,9 @@ export const startJourneyElsewhere = (flow: FlowLibraryFlow, initiator: string, 
   initiator,
 });
 
-/** The AV domain a flow step's domain is, when the prototype runs that domain's AVs: only Design and Development. */
+/** The AV domain a flow step's domain is, when the prototype runs that domain's AVs: only Product and Development. */
 export const runsAVs = (name: string): AVDomain | undefined =>
-  name === "Design (BESA)" ? "design" : name === "Development" ? "development" : undefined;
+  name === "Product" ? "design" : name === "Development" ? "development" : undefined;
 
 /** The journey with this AV named on its own visit, so every AV on it can be found from any of them. */
 export const withOwnVisit = (av: AddedValue, journey: Journey): Journey => ({

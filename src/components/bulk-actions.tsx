@@ -70,10 +70,10 @@ type Op =
  * offers the same changes to everyone and draws no rules, so there are no role
  * rules here (decided 9 Nov 2026). Kept where Figma is silent, because the
  * choice itself says so: Pending Review's Accept/Reject is for Pending AVs,
- * Review's for AVs in Review, and Design has no Cycle (DetailCard leaves it out).
+ * Review's for AVs in Review, and Product has no Cycle (DetailCard leaves it out).
  */
 function refusal(av: AddedValue, op: Op): string | undefined {
-  if (op.kind === "cycle") return av.domain === "design" ? "Design Added Values have no Cycle." : undefined;
+  if (op.kind === "cycle") return av.domain === "design" ? "Product Added Values have no Cycle." : undefined;
   if (op.kind !== "status") return undefined;
   if (op.key.startsWith("pending/")) return av.status === "Pending" ? undefined : `It's ${stageLabel(av)}, not Pending.`;
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;

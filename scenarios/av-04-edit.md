@@ -49,4 +49,4 @@ Change an Added Value: finish a saved draft and submit it, or correct one alread
 - **The page title.** Figma strikes through "Added Value Creation" on its edit pages; the prototype says "Edit VCP-1199".
 - **Design system:** Figma's Discard is red text: DS `Button` `critical-tertiary` (built for AV · 02; `danger-tertiary` before 1.0.0).
 - **Projects is now checked on Submit** for new AVs too (AV · 01), since Figma's error says "before submitting".
-- **Tags:** at least one, of any kind (decided 26 Nov 2026). A Design AV offers the global tags and Design's own (placeholders: Design, Visual design, UX research).
+- **Tags:** at least one, of any kind (decided 26 Nov 2026). A Product AV offers the global tags and Product's own (placeholders: Design, Visual design, UX research).

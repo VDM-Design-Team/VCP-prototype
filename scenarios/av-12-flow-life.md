@@ -12,14 +12,14 @@ Follow an Added Value on a flow off AV · 11's straight road: saved as a draft, 
 ## Actor, entry points and starting conditions
 - **The initiator** (Eve, a user): her Draft's edit page, her AV's page, and the bell.
 - **The Admin of a flow's domain**: the AV's page, its ⋮ menu (Move to Backlog, Move to Pending) and Reject.
-- The work: Eve's "Plain-language labels on the Domain Budget page", on Design (BESA)'s flow **Build in Development** (Design (BESA), then Development). The flow leaves For QA and In QA out at Development's step (Admin · 05's Customize).
+- The work: Eve's "Plain-language labels on the Domain Budget page", on Product's flow **Build in Development** (Product, then Development). The flow leaves For QA and In QA out at Development's step (Admin · 05's Customize).
 
 ## Main steps and decision points
-1. **A Draft needs no flow.** It saves without one. **Submit** asks for one when Send it through a flow is chosen: "Choose a flow, or keep it in Design (BESA)." at Which flow, and the Missing input toast. A Draft that already has a flow chosen keeps it, and its page says **Chosen**, not proposed yet.
+1. **A Draft needs no flow.** It saves without one. **Submit** asks for one when Send it through a flow is chosen: "Choose a flow, or keep it in Product." at Which flow, and the Missing input toast. A Draft that already has a flow chosen keeps it, and its page says **Chosen**, not proposed yet.
 2. **A flow can't be changed when editing.** Once the AV is submitted, the edit page shows the AV page's Flow card, read-only, with one line under it: "A flow can't be changed when editing." (DS `FlowChoice` `locked`). Only the Admin, accepting, changes a proposal (AV · 11).
-3. **The Backlog before acceptance keeps the proposal**: the Flow card keeps the route, with the AV's own step (Design (BESA)) selected, Backlog. When it is moved to Pending, Design (BESA)'s Admin decides when accepting it.
+3. **The Backlog before acceptance keeps the proposal**: the Flow card keeps the route, with the AV's own step (Product) selected, Backlog. When it is moved to Pending, Product's Admin decides when accepting it.
 4. **A rejection before acceptance keeps it too**: the AV's step says Rejected. Reopened (⋮ → Move to Pending), it is proposed as before.
-5. **The Backlog mid-flow pauses the flow** at that step, on every AV on it: Development stays selected, Backlog, on Development's AV and on Design's. Tables carry the flow on the row: "2/2 · Paused", the step the flow is at, the same on every AV of it (decided reviewing DS #506); the flow's name is heard, not shown.
+5. **The Backlog mid-flow pauses the flow** at that step, on every AV on it: Development stays selected, Backlog, on Development's AV and on Product's. Tables carry the flow on the row: "2/2 · Paused", the step the flow is at, the same on every AV of it (decided reviewing DS #506); the flow's name is heard, not shown.
 6. **A step's own stages.** The status buttons skip the stages the flow left out (For review → Ready for deploy). The Flow card shows the steps only.
 7. **The initiator hears where the flow is**: "Maya Bennett handed off … to Development, the next step of its flow. Pending." and "Marvin Ode rejected …, so its flow stopped at Development."
 

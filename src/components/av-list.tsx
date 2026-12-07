@@ -35,10 +35,9 @@ function multipartOf(av: AddedValue, all: readonly AddedValue[]): AVTableRow["mu
 
 /**
  * A person's home domain, for the members' tooltips (Admin · 03, Figma 2007:182516: "Jack (Development) —
- * Assignee"). The prototype's rule: the planning team (the Gantt's people) is Development's; anyone else is Design
- * (Figma writes "Design").
+ * Assignee"). The prototype's rule: the planning team (the Gantt's people) is Development's; anyone else is Product.
  */
-const homeDomain = (name: string) => (PEOPLE.some((p) => p.name === name) ? "Development" : "Design");
+const homeDomain = (name: string) => (PEOPLE.some((p) => p.name === name) ? "Development" : "Product");
 
 /** Members, as Figma's Manage table lists them: the initiators first, then the assignees; someone who is both says so. */
 function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {

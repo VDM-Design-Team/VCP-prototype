@@ -12,7 +12,7 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * `NotificationItem`; `AVTable`'s flow tag).
  */
 
-/* One piece of work, Eve's, on Design (BESA)'s flow "Build in Development": Design's step, then Development's, where
+/* One piece of work, Eve's, on Product's flow "Build in Development": Product's step, then Development's, where
    the flow leaves For QA and In QA out (Admin · 05's Customize). References kept free for new AVs. */
 const DRAFT_ID = "vcp-1400";
 const PROPOSED_ID = "vcp-1401";
@@ -45,18 +45,18 @@ const as = (id: string, rest: Partial<AddedValue>): AddedValue => ({ ...work, id
 
 /** Saved yesterday with no flow: a Draft needs none. */
 const DRAFT = as(DRAFT_ID, { history: [{ actor: VIEWER.name, from: "Initial Creation", to: "Draft", when: "Yesterday" }] });
-/** Submitted with the flow Eve chose: Design (BESA)'s Admin decides when accepting it. */
+/** Submitted with the flow Eve chose: Product's Admin decides when accepting it. */
 const PROPOSED = as(PROPOSED_ID, { ...CHOICE, status: "Pending", history: [{ actor: VIEWER.name, from: "Draft", to: "Pending", when: "Today" }] });
 
 const journey = (viewed: number, extra: Partial<Journey> = {}): Journey => ({
   ...FLOW,
-  visits: [{ domain: "Design (BESA)", av: DESIGN_ID }, { domain: "Development", av: DEV_ID }],
+  visits: [{ domain: "Product", av: DESIGN_ID }, { domain: "Development", av: DEV_ID }],
   viewed,
   at: 1,
   ...extra,
 });
 const design = { assignees: [{ name: "Maya Bennett", points: 2 }], startDate: "2026-10-26", dueDate: "2026-10-30", capacityPoints: 2, dateAccepted: "2026-10-23" };
-/** Design's step, done: it handed off, and the System copied the AV to Development. */
+/** Product's step, done: it handed off, and the System copied the AV to Development. */
 const DESIGN_DONE = as(DESIGN_ID, {
   ...design,
   status: "Completed",
@@ -118,49 +118,49 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     avs: [DRAFT],
     steps: [
       {
-        text: "Eve's Draft VCP-1400, saved yesterday with no flow: a Draft needs none (decided 3 Dec 2026). Its Flow card is on Keep it in Design (BESA).",
+        text: "Eve's Draft VCP-1400, saved yesterday with no flow: a Draft needs none (decided 3 Dec 2026). Its Flow card is on Keep it in Product.",
         target: "step:flow",
         path: EDIT,
       },
       { text: "Choose Send it through a flow, or press Next.", target: "step:flow", path: EDIT, enter: { "Send it through a flow": true } },
       { text: "Press Submit without picking one, or press Next.", target: "button:Submit", path: EDIT, action: true },
       {
-        text: "Submit asks for it: “Choose a flow, or keep it in Design (BESA).” at Which flow, and a toast. Pick Build in Development, or press Next.",
+        text: "Submit asks for it: “Choose a flow, or keep it in Product.” at Which flow, and a toast. Pick Build in Development, or press Next.",
         target: "field:Which flow",
         path: EDIT,
         enter: { "Which flow": "Build in Development" },
       },
-      { text: "Its route shows, Design (BESA) first. Press Submit, or Next.", target: "button:Submit", path: EDIT, action: true },
-      at(DRAFT_ID, "Pending. Under the details, the Flow card: Design (BESA)'s step is selected (hover it: Pending), then Development. Design (BESA)'s Admin decides when accepting it.", "step:proposed-flow"),
+      { text: "Its route shows, Product first. Press Submit, or Next.", target: "button:Submit", path: EDIT, action: true },
+      at(DRAFT_ID, "Pending. Under the details, the Flow card: Product's step is selected (hover it: Pending), then Development. Product's Admin decides when accepting it.", "step:proposed-flow"),
       { text: "Open Edit, or press Next.", path: page(DRAFT_ID), open: `${page(DRAFT_ID)}/edit` },
       {
-        text: "The Flow card is read-only now: the same steps, Design (BESA) selected (Pending on hover), and “A flow can’t be changed when editing.” The Admin decides when accepting it.",
+        text: "The Flow card is read-only now: the same steps, Product selected (Pending on hover), and “A flow can’t be changed when editing.” The Admin decides when accepting it.",
         target: "step:flow",
         path: EDIT,
       },
     ],
     name: "A draft needs no flow; Submit does",
     demonstrates: "A Draft saves without a flow; Submit asks for one when Send it through a flow is chosen; once submitted, the Flow card is read-only.",
-    conditions: "Eve as a user, editing her Draft VCP-1400 (Design (BESA)), saved with no flow.",
+    conditions: "Eve as a user, editing her Draft VCP-1400 (Product), saved with no flow.",
     simulated: "Saved in the prototype only.",
     expected: "Submit blocked at Which flow until a flow is picked; then Pending with the flow proposed, and a read-only Flow card on its edit page.",
-    task: "Send your Domain Budget labels draft for approval, built in Development once Design is done.",
+    task: "Send your Domain Budget labels draft for approval, built in Development once Product is done.",
   },
   {
     ...base,
     role: "admin",
-    domain: "Design (BESA)",
+    domain: "Product",
     id: "av-12-flow-life.backlog",
     start: page(PROPOSED_ID),
     avs: [PROPOSED],
     steps: [
-      at(PROPOSED_ID, "Admin view, Design (BESA). Eve's VCP-1401 is Pending, with the flow she proposed: Build in Development.", "step:proposed-flow"),
+      at(PROPOSED_ID, "Admin view, Product. Eve's VCP-1401 is Pending, with the flow she proposed: Build in Development.", "step:proposed-flow"),
       press(PROPOSED_ID, "Not this cycle. Open ⋮, or press Next.", "step:av-menu"),
       press(PROPOSED_ID, "Choose Move to Backlog, or press Next.", "button:Move to Backlog"),
       { ...press(PROPOSED_ID, "Type why, then press Move to Backlog; or press Next.", "button:Move to Backlog"), enter: { Feedback: "After the budget page rebuild" } },
       at(
         PROPOSED_ID,
-        "Backlog, and the flow is kept: on the Flow card Design (BESA)'s step is still selected; hover it: Backlog. When it is moved to Pending, Design (BESA)'s Admin decides when accepting it.",
+        "Backlog, and the flow is kept: on the Flow card Product's step is still selected; hover it: Backlog. When it is moved to Pending, Product's Admin decides when accepting it.",
         "step:proposed-flow",
       ),
       press(PROPOSED_ID, "Open ⋮, or press Next.", "step:av-menu"),
@@ -169,24 +169,24 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     ],
     name: "The Backlog keeps a proposed flow",
     demonstrates: "An AV moved to the Backlog before it was accepted keeps its flow as proposed, not started.",
-    conditions: "Eve as Admin of Design (BESA), on her own Pending VCP-1401, which proposes Build in Development.",
+    conditions: "Eve as Admin of Product, on her own Pending VCP-1401, which proposes Build in Development.",
     simulated: "The moves always succeed.",
     expected: "In the Backlog the Flow card keeps the flow, with Backlog on the AV's step; back in Pending it is proposed as before.",
-    task: "As Design's admin, park the Domain Budget labels until after the page is rebuilt, then put them back in the queue.",
+    task: "As Product's admin, park the Domain Budget labels until after the page is rebuilt, then put them back in the queue.",
   },
   {
     ...base,
     role: "admin",
-    domain: "Design (BESA)",
+    domain: "Product",
     id: "av-12-flow-life.rejected",
     start: page(PROPOSED_ID),
     avs: [PROPOSED],
     steps: [
-      press(PROPOSED_ID, "Admin view, Design (BESA). Eve's VCP-1401 is Pending, proposing Build in Development. Press Reject, or Next.", "button:Reject"),
+      press(PROPOSED_ID, "Admin view, Product. Eve's VCP-1401 is Pending, proposing Build in Development. Press Reject, or Next.", "button:Reject"),
       { ...press(PROPOSED_ID, "The usual rejection (AV · 06). Pick a reason (Duplicate, say) and press Reject, or press Next.", "button:Reject"), enter: { "Rejection Reason": "Duplicate" } },
       at(
         PROPOSED_ID,
-        "Rejected, and the flow is kept: on the Flow card Design (BESA)'s step says Rejected. If it is reopened, Design (BESA)'s Admin decides again.",
+        "Rejected, and the flow is kept: on the Flow card Product's step says Rejected. If it is reopened, Product's Admin decides again.",
         "step:proposed-flow",
       ),
       press(PROPOSED_ID, "It wasn't a duplicate after all. Open ⋮, or press Next.", "step:av-menu"),
@@ -195,10 +195,10 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     ],
     name: "A rejection keeps a proposed flow",
     demonstrates: "An AV rejected before it was accepted keeps its flow as proposed; reopened, the Admin decides again.",
-    conditions: "Eve as Admin of Design (BESA), on her own Pending VCP-1401, which proposes Build in Development.",
+    conditions: "Eve as Admin of Product, on her own Pending VCP-1401, which proposes Build in Development.",
     simulated: "Rejecting and reopening always succeed.",
     expected: "Rejected: the Flow card keeps the flow, Rejected on the AV's step. Reopened (⋮ → Move to Pending): proposed as before.",
-    task: "As Design's admin, turn down the Domain Budget labels as a duplicate, then reopen them when you find they aren't.",
+    task: "As Product's admin, turn down the Domain Budget labels as a duplicate, then reopen them when you find they aren't.",
   },
   {
     ...base,
@@ -212,14 +212,14 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
       press(DEV_ID, "Choose Move to Backlog, or press Next.", "button:Move to Backlog"),
       { ...press(DEV_ID, "Feedback is required (AV · 05). Type why and press Move to Backlog, or press Next.", "button:Move to Backlog"), enter: { Feedback: "Waiting for the new budget API" } },
       at(DEV_ID, "The flow is paused, not stopped: Development is still selected; hover it: Backlog. The flow carries on when it is moved out.", "step:journey"),
-      { text: "Open Design's AV, or press Next.", target: "step:journey", path: page(DEV_ID), open: page(DESIGN_ID) },
-      at(DESIGN_ID, "On Design's AV: the same Flow card, Development selected; hover it: Backlog. The flow is paused there.", "step:journey"),
+      { text: "Open Product's AV, or press Next.", target: "step:journey", path: page(DEV_ID), open: page(DESIGN_ID) },
+      at(DESIGN_ID, "On Product's AV: the same Flow card, Development selected; hover it: Backlog. The flow is paused there.", "step:journey"),
       { text: "Open Archive → Backlogs, or press Next.", path: page(DESIGN_ID), open: "/archive/backlogs" },
       { text: "VCP-1403's row carries its flow: “2/2 · Paused”, where the flow is, the same tag as on every AV of it. The flow's name is for screen readers.", target: "step:av-list", path: "/archive/backlogs" },
     ],
     name: "The Backlog pauses a flow",
     demonstrates: "An AV on a flow moved to the Backlog pauses the flow at its step, on every AV on it; it carries on when the AV is moved out.",
-    conditions: "Eve as Admin of Development, on VCP-1403, Development's step of Build in Development. Design's part is done.",
+    conditions: "Eve as Admin of Development, on VCP-1403, Development's step of Build in Development. Product's part is done.",
     simulated: "Moving it out of the Backlog (⋮ → Move to …) carries the flow on from there.",
     expected: "Paused at Development on VCP-1403 and VCP-1402; the Backlogs row's flow tag says Paused.",
     task: "As Development's admin, park the Domain Budget labels until the new budget API lands.",
@@ -272,10 +272,10 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     ],
     name: "Hear where your flow is",
     demonstrates: "The initiator is told when a step hands on to the next and when a step is rejected and the flow stops; a user has no Flows page.",
-    conditions: "Eve as a user, the initiator of the Domain Budget labels on Build in Development. Design handed off; Development's Admin rejected the step.",
+    conditions: "Eve as a user, the initiator of the Domain Budget labels on Build in Development. Product handed off; Development's Admin rejected the step.",
     simulated: "The notifications are set up by the case; nothing is sent.",
     expected: "No Flows in the sidebar; two flow notifications in the bell; the stopped one opens Development's AV with the flow stopped there.",
-    task: "Find out what happened to your Domain Budget labels after Design finished.",
+    task: "Find out what happened to your Domain Budget labels after Product finished.",
   },
 ];
 

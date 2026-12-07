@@ -23,7 +23,7 @@ Change several Added Values at once, instead of opening each one.
    - **Delete**.
 3. Every choice **only asks**: a confirmation (`BulkActionConfirmModal`) titled for the change ("Change Urgency for 2 Added Values"), with the value and a collapsible **List of Added Values**. Some collect something, for all and per AV unless overridden:
    - Accept Pending: the Multipart Value choice (Development only);
-   - Accept (Review): Require Cypress Test Script (Development) or Copy to Dev (Design);
+   - Accept (Review): Require Cypress Test Script (Development) or Copy to Dev (Product);
    - Reject: a **required Rejection Reason** ("Select a rejection reason, or one for each Added Value.");
    - Backlog: a **required Feedback** *(decided 13 Nov 2026, as moving one AV asks for it in AV · 05)*. The bulk feedback covers every AV that has none of its own; Confirm with an AV left without any is refused with "Enter feedback, or some for each Added Value." and the cursor goes to the field.
 
@@ -44,7 +44,7 @@ Change several Added Values at once, instead of opening each one.
 |---|---|---|
 | Pending Review › Accept / Reject | The AV isn't Pending: "It's Confirmed prod, not Pending." | The choice and its dialog ("Accept 3 Pending Added Values") are about Pending AVs |
 | Review › Accept / Reject | The AV isn't in Review | The same, for a review |
-| Cycle | The AV is Design's: "Design Added Values have no Cycle." | `DetailCard` gives Design no Cycle |
+| Cycle | The AV is Product's: "Product Added Values have no Cycle." | `DetailCard` gives Product no Cycle |
 
 Everything else (In Progress, a step, Backlog, Urgency, Type, Delete) applies to every selected AV.
 
