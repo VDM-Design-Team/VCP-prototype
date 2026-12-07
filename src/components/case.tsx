@@ -905,16 +905,27 @@ export function CaseBar() {
         /* "Open Status" when it's open already (the reviewer left it open): pressing would close it. Leave it open. */
         if (el?.getAttribute("aria-expanded") === "true") return next(undefined, undefined, "action");
         if (el) return el.click();
-        /* Not on screen: Next's click closed the menu it's in. Open it again with the step before's press, then
-           press it. Never move on without doing it, unless it can't be found at all. */
-        const before = trail.length > 1 ? caseDef.steps[trail[trail.length - 2].index] : undefined;
-        if (!before?.action || !before.target) return next();
-        pressable(before.target)?.click();
-        window.setTimeout(() => {
+        /* Not on screen: Next's click closed the menu it's in, and any menu that one opened from (Status ›
+           Pending Review › Reject). Open them again with the presses before it, back to the first one still on
+           screen, then press it. Never move on without doing it, unless it can't be found at all. */
+        const openers: string[] = [];
+        for (let t = trail.length - 2; t >= 0; t--) {
+          const before = caseDef.steps[trail[t].index];
+          if (!before?.action || !before.target) break;
+          openers.unshift(before.target);
+          if (pressable(before.target)) break;
+        }
+        if (!openers.length) return next();
+        void (async () => {
+          for (const opener of openers) {
+            const el = pressable(opener);
+            if (el && el.getAttribute("aria-expanded") !== "true") el.click();
+            await pause(150);
+          }
           const again = pressable(target);
           if (again) again.click();
           else next();
-        }, 150);
+        })();
       });
       return;
     }
