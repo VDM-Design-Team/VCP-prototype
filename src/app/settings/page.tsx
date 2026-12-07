@@ -31,7 +31,7 @@ import {
   type UserAccountDraft,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
-import { neighbours, useFocusAfterRemove } from "@/components/focus-after-remove";
+import { actionsFor, neighbourMenus, useFocusAfterRemove } from "@/components/focus-after-remove";
 import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
 import { useAddedValues } from "@/components/av-store";
@@ -236,7 +236,7 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
   const { toast } = useToast();
   const lists = panel[domainValue] ?? { roles: [], statuses: [], assigneeTypes: [] };
   const [teamFor, setTeamFor] = React.useState<Team | "new" | null>(null);
-  /* A team's Undo puts focus back on the row that came back. */
+  /* Never drop focus: after a team's delete, the next row's ⋯, the previous one's, or the card's Add New; after its Undo, the row that came back. */
   const area = React.useRef<HTMLDivElement>(null);
   const focusAfter = useFocusAfterRemove(area);
 
@@ -328,12 +328,12 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
             onEdit={(item) => setTeamFor(teams.find((t) => t.id === item.id) ?? null)}
             onDelete={(item) => {
               const before = teams;
-              focusAfter(neighbours(teams.map((t) => t.name), item.label, "Add New"));
+              focusAfter(neighbourMenus(teams.map((t) => t.name), item.label, "Add New"));
               setTeams(teams.filter((t) => t.id !== item.id));
               toast(
                 undoDeletion(item.label, () => {
                   setTeams(putBack(latest.current.teams, before, (t) => t.id === item.id));
-                  focusAfter([`Delete ${item.label}`, "Add New"]);
+                  focusAfter([actionsFor(item.label), "Add New"]);
                 }),
               );
             }}

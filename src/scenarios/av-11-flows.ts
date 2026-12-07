@@ -8,7 +8,8 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * opens on that choice and decides (`AcceptPendingAVModal`'s `flow`); an AV on a flow shows its journey under its
  * details (`FlowJourney`). Admin · 05 manages the flows themselves. From the VCP-UX board's AV lifecycle: a step's
  * handoff moves the flow on (`move-on`, `accept-next`), the last step's review completes it (`complete`), and a step
- * rejected by its domain stops it (`stopped`). No FigJam page yet.
+ * rejected by its domain stops it (`stopped`). A flow assigned to the domain can start at another (DS 4.0.0): the AV
+ * is copied there first and tracks the flow (`elsewhere`).
  */
 
 const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
@@ -236,6 +237,37 @@ export const FLOW_JOURNEY_CASES: readonly CaseDef[] = [
     simulated: "Accepting always succeeds. Build and check counts one more AV on it (Admin · 05).",
     expected: "The dialog on Build and check; then the AV Accepted with its journey: Development now, Quality Assurance next.",
     task: "As an admin, accept Marvin's supplier scorecard the way he asked.",
+  },
+  {
+    ...base,
+    role: "admin",
+    id: "av-11-flows.elsewhere",
+    start: "/added-values/vcp-1201",
+    avs: [PROPOSED("flow-dev-design-first", "Design first")],
+    steps: [
+      at(
+        "vcp-1201",
+        "Admin view, Development. Marvin's VCP-1201 is Pending, and he chose Design first: a flow assigned to Development whose route starts at Design (BESA) (decided 2 Dec 2026). The card says Development's Admin decides, and that it goes to Design (BESA) first.",
+        "step:proposed-flow",
+      ),
+      press("vcp-1201", "Press Accept, or Next.", "button:Accept"),
+      press(
+        "vcp-1201",
+        "Flow opens on Design first, and says where the work goes: “It goes to Design (BESA) first, whose Admin accepts it, assigns it and sets its dates.” Press Confirm, or Next.",
+        "button:Confirm",
+      ),
+      at(
+        "vcp-1201",
+        "Accepted: “It goes to Design (BESA) first”, with the new reference. The System copied it to Design (BESA), Pending, as moving on does. VCP-1201 is no step of the route, so nothing reads You're viewing this: it tracks the flow, and is completed with it. Open Design (BESA) from its name to see the copy.",
+        "step:journey",
+      ),
+    ],
+    name: "Accept onto a flow that starts at another domain",
+    demonstrates: "A flow assigned to Development whose route starts at Design: the AV is copied to Design, Pending, and Development's AV tracks the flow.",
+    conditions: "Eve as Admin of Development, on Marvin's Pending VCP-1201. Marvin chose Design first.",
+    simulated: "Accepting always succeeds; the copy takes the next free reference.",
+    expected: "VCP-1201 Accepted, tracking Design first; a Pending copy in Design (BESA) at step 1.",
+    task: "As an admin, accept Marvin's supplier scorecard onto a flow that has it designed first.",
   },
   {
     ...base,
