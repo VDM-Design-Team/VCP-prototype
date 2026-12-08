@@ -19,8 +19,15 @@ const keysOf = (role: Role) =>
 /** Whether a rail key (`drafts`, `planning/gantt-chart`) is one this role's rail shows. */
 export const roleSees = (role: Role, key: string) => keysOf(role).includes(key);
 
-/** The rail key a path belongs to: `/` is the Dashboard, `/planning/gantt-chart` is itself. */
-export const keyForPath = (pathname: string) => pathname.replace(/^\/+|\/+$/g, "") || "dashboard";
+/** Rail rows whose pages go deeper: a domain's own page, `/domains/settings`, is the Domains row's (Admin · 06). */
+const ROWS_WITH_SUBPAGES = ["domains"];
+
+/** The rail key a path belongs to: `/` is the Dashboard, `/planning/gantt-chart` is itself, `/domains/settings` is Domains. */
+export const keyForPath = (pathname: string) => {
+  const key = pathname.replace(/^\/+|\/+$/g, "") || "dashboard";
+  const top = key.split("/")[0];
+  return ROWS_WITH_SUBPAGES.includes(top) ? top : key;
+};
 
 /**
  * The role to start in for a page opened directly: User, unless only another

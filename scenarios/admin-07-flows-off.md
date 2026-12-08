@@ -13,7 +13,7 @@ Keep work moving when a flow can't take new AVs, when a flow under way reaches a
 ## Actor, entry points and starting conditions
 - **An Admin of the flow's domain** (or the Super Admin), from **Flows** in the rail, and from the AV page's ⋮.
 - **The initiator**, choosing a flow on the AV form (AV · 11).
-- **Flows is off in a domain, or a domain is inactive**: the Super Admin's, on the Domains page (Admin · 06). The prototype has no Domain settings page yet, so each case sets them: Flows is off in Quality Assurance, and Marketing is inactive, as Figma draws it.
+- **Flows is off in a domain, or a domain is inactive**: the Super Admin's, on the domain's own page (Admin · 06). Each case starts with them set, as if saved there: Flows is off in Quality Assurance, and Marketing is inactive, as Figma draws it.
 
 ## Main steps and decision points
 1. **A flow that can't take new AVs** (Figma 01). A flow whose route passes a domain where Flows is off, or that is inactive, is tagged **Can’t take new AVs** on the Flows page, with one line under its route: "Flows is off in Quality Assurance. AVs already under way on this flow still finish the route." or "Marketing is inactive. AVs that reach its step wait there until it is active again." Nothing is hidden or greyed; the ⋯ keeps every action.
@@ -41,7 +41,7 @@ Keep work moving when a flow can't take new AVs, when a flow under way reaches a
 
 ## Completion or exit
 - **Done:** no new AV starts on a flow it can't finish; AVs under way finish their route or wait where they are; a flow in use is freed one AV at a time.
-- **Not in this scenario:** turning Flows off or making a domain inactive (Admin · 06, the Domains page, drawn and not built in the prototype); the rest of choosing and following a flow (AV · 11, AV · 12).
+- **Not in this scenario:** turning Flows off or making a domain inactive (Admin · 06, the domain's own page); the rest of choosing and following a flow (AV · 11, AV · 12).
 
 ## The prototype's own rules
 - **Which domains are off or inactive is set by each case** (decided 7 Dec 2026), with the flows and AVs it needs: the case's `settings`. Out of a case, every domain is on and active.
@@ -55,4 +55,4 @@ Keep work moving when a flow can't take new AVs, when a flow under way reaches a
 - **A flow through a domain where Flows is off, or that is inactive, can't take new AVs.** It is tagged and says why to Admins; it is listed but can't be chosen by initiators, without a reason; AVs under way on it finish the route, or wait at an inactive step.
 - **A flow AVs use keeps its steps and can't be deleted** until they are removed from it; its name can always change. In use means proposed (Pending, Backlog or Rejected) or under way; Drafts, completed and stopped flows don't count.
 - **Remove from flow** reverses 3 December's "a flow can't be stopped on purpose" for this case: the flow's domain's Admins, on its domain's AV, in red when under way (it ends the flow), in blue when proposed.
-- **Off and inactive are seeded by the cases** until the prototype has its Domain settings page (decided in the Flows check).
+- **Off and inactive are seeded by the cases** (decided in the Flows check). Since 8 Dec 2026 the prototype has the domain's page too (Admin · 06), and what is saved there has the same effect.

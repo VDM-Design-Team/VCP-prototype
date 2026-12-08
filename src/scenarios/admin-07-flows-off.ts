@@ -11,8 +11,8 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * AVs; a flow AVs use keeps its steps and can't be deleted, until an Admin removes them from it (⋮ → Remove from flow);
  * a flow under way waits at an inactive domain. DS 4.4.0 (#519–#525).
  *
- * The prototype has no Domain settings page yet (Admin · 06 is drawn, not built), so each case sets which domains are
- * off or inactive (decided 7 Dec 2026): Flows is off in Quality Assurance, and Marketing is inactive, as Figma draws it.
+ * Each case starts with which domains are off or inactive, as if the Super Admin had set them on their pages (Admin · 06):
+ * Flows is off in Quality Assurance, and Marketing is inactive, as Figma draws it.
  */
 
 const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
@@ -167,7 +167,7 @@ export const FLOWS_OFF_CASES: readonly CaseDef[] = [
     avs: PRODUCT_AVS,
     steps: [
       onFlows(
-        "Admin view, Product's flows. Handoff Flows is off in Quality Assurance, and Marketing is inactive (set by this case: the prototype has no Domain settings page yet).",
+        "Admin view, Product's flows. Handoff Flows is off in Quality Assurance, and Marketing is inactive (set by this case, as if saved on their pages: Admin · 06).",
       ),
       onFlows(
         "Build, test, then final review and Test before release go through Quality Assurance; Marketing first through Marketing. Each is tagged “Can’t take new AVs”, with one line under its route saying why (decided 7 Dec 2026).",
