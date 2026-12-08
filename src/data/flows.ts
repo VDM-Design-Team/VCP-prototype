@@ -1,4 +1,4 @@
-import type { FlowAV, FlowJourneyVisit, FlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
+import type { HandoffFlowAV, HandoffFlowJourneyVisit, HandoffFlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
 import { DOMAINS, type AVDomain, type AddedValue, type Journey } from "./added-values";
 
 /**
@@ -11,7 +11,7 @@ import { DOMAINS, type AVDomain, type AddedValue, type Journey } from "./added-v
  * Eve is admin of Development, Product and Content. Partners has no flows, so the super admin's filter shows the
  * empty case.
  */
-export const FLOWS: readonly FlowLibraryFlow[] = [
+export const FLOWS: readonly HandoffFlowLibraryFlow[] = [
   { id: "flow-dev-qa", name: "Build and check", steps: ["Development", "Quality Assurance"] },
   { id: "flow-dev-design", name: "Design review", steps: ["Development", "Product", "Development"] },
   { id: "flow-dev-design-first", name: "Design first", owner: "Development", steps: ["Product", "Development"] },
@@ -26,11 +26,11 @@ export const FLOWS: readonly FlowLibraryFlow[] = [
 export const domainName = (value: string) => DOMAINS.find((d) => d.value === value)?.name ?? value;
 
 /** The flows assigned to `domain` (a name): the only ones it can send its work along, wherever their routes start. */
-export const flowsOf = (flows: readonly FlowLibraryFlow[], domain: string) =>
+export const flowsOf = (flows: readonly HandoffFlowLibraryFlow[], domain: string) =>
   flows.filter((f) => (f.owner ?? f.steps[0]) === domain);
 
 /** A journey along `flow` that starts now, with this AV as its first visit and the flow there. */
-export const startJourney = (flow: FlowLibraryFlow): Journey => ({
+export const startJourney = (flow: HandoffFlowLibraryFlow): Journey => ({
   flowId: flow.id,
   flowName: flow.name,
   visits: flow.steps.map((domain) => ({ domain })),
@@ -39,13 +39,13 @@ export const startJourney = (flow: FlowLibraryFlow): Journey => ({
 });
 
 /** Whether `flow`'s route starts at another domain than `domain` (a name), the one accepting work onto it. */
-export const startsElsewhere = (flow: FlowLibraryFlow, domain: string) => flow.steps[0] !== domain;
+export const startsElsewhere = (flow: HandoffFlowLibraryFlow, domain: string) => flow.steps[0] !== domain;
 
 /**
  * A journey along `flow` that starts now at another domain: `initiator` tracks it from outside, and the first visit is
  * the Start domain's copy (`copy`), or, in a domain the prototype doesn't run, its record: Pending, nobody yet.
  */
-export const startJourneyElsewhere = (flow: FlowLibraryFlow, initiator: string, copy?: string): Journey => ({
+export const startJourneyElsewhere = (flow: HandoffFlowLibraryFlow, initiator: string, copy?: string): Journey => ({
   flowId: flow.id,
   flowName: flow.name,
   visits: flow.steps.map((domain, i) => (i > 0 ? { domain } : copy ? { domain, av: copy } : { domain, status: "Pending" as const })),
@@ -95,17 +95,17 @@ export const isLastStep = (journey: Journey | undefined) =>
   journey.at === journey.viewed &&
   journey.viewed === journey.visits.length - 1;
 
-/** The flow's state as `FlowJourney` takes it, from the journey's own record. */
+/** The flow's state as `HandoffFlowJourney` takes it, from the journey's own record. */
 export const flowStatusOf = (journey: Journey): "completed" | "stopped" | "in-progress" =>
   journey.completed ? "completed" : journey.stopped ? "stopped" : "in-progress";
 
 /**
- * The visits as `FlowJourney` draws them: each one's domain and, once the flow has reached it, its status. This AV's
+ * The visits as `HandoffFlowJourney` draws them: each one's domain and, once the flow has reached it, its status. This AV's
  * visit, and any other whose AV the prototype has, read that AV's status, so they move with it; the others say what the
- * journey keeps. A visit past the one the flow is at has not been reached: no status. (FlowJourney has ignored a
+ * journey keeps. A visit past the one the flow is at has not been reached: no status. (HandoffFlowJourney has ignored a
  * visit's people, dates and link since DS 4.2.0, so none are passed.)
  */
-export function journeyVisits(av: AddedValue, journey: Journey, get: (id: string) => AddedValue | undefined): FlowJourneyVisit[] {
+export function journeyVisits(av: AddedValue, journey: Journey, get: (id: string) => AddedValue | undefined): HandoffFlowJourneyVisit[] {
   return journey.visits.map((visit, i) => {
     const id = String(i + 1);
     const own = i === journey.viewed ? av : visit.av ? get(visit.av) : undefined;
@@ -157,12 +157,12 @@ export const journeyAVs = (av: AddedValue, journey: Journey): string[] => [
 ];
 
 /**
- * The AVs that use `flow` (decided 7 Dec 2026), as FlowAVList lists them: proposed or under way, one entry for a flow
+ * The AVs that use `flow` (decided 7 Dec 2026), as HandoffFlowAVList lists them: proposed or under way, one entry for a flow
  * under way (`liveFlow`). Drafts, completed and stopped flows don't count.
  */
-export function flowUses(flow: FlowLibraryFlow, avs: readonly AddedValue[]): FlowAV[] {
+export function flowUses(flow: HandoffFlowLibraryFlow, avs: readonly AddedValue[]): HandoffFlowAV[] {
   const get = (id: string) => avs.find((a) => a.id === id);
-  const uses: FlowAV[] = [];
+  const uses: HandoffFlowAV[] = [];
   for (const av of avs) {
     const live = liveFlow(av);
     const j = av.journey;
@@ -183,7 +183,7 @@ export function flowUses(flow: FlowLibraryFlow, avs: readonly AddedValue[]): Flo
 }
 
 /**
- * The domains with an AV of a flow under way, each once, in route order (RemoveFromFlowModal's `domains`): every step
+ * The domains with an AV of a flow under way, each once, in route order (RemoveFromHandoffFlowModal's `domains`): every step
  * the flow has reached, and the domain of the AV that follows it from outside the route.
  */
 export function domainsWithAVs(av: AddedValue, journey: Journey): string[] {

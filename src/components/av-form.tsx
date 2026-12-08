@@ -18,11 +18,11 @@ import {
   discarded,
   Field,
   fileKind,
-  FlowChoice,
-  flowChoiceComplete,
-  type FlowChoiceValue,
+  HandoffFlowChoice,
+  handoffFlowChoiceComplete,
+  type HandoffFlowChoiceValue,
   focusFirstInvalid,
-  initialFlowChoice,
+  initialHandoffFlowChoice,
   InitiateToOtherDomain,
   Input,
   MIN_ACTION_TOAST_DURATION,
@@ -328,10 +328,10 @@ function Form({ editing }: { editing?: AddedValue }) {
   /* Admin · 07 (DS 4.4.0): a flow through a domain where Flows is off, or that is inactive, can't take new AVs. */
   const { flows, unavailableDomains } = useSettings();
   const domainFlows = flowsOf(flows, domainName(avDomain));
-  const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
-  const [flow, setFlow] = React.useState<FlowChoiceValue>(initialFlow);
+  const [initialFlow] = React.useState<HandoffFlowChoiceValue>(() => initialHandoffFlowChoice(editing?.flowChoice));
+  const [flow, setFlow] = React.useState<HandoffFlowChoiceValue>(initialFlow);
   const chosenFlow = flow.mode === "flow" ? domainFlows.find((f) => f.id === flow.flowId) : undefined;
-  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows, unavailableDomains);
+  const flowMissing = canChooseFlow && flow.mode === "flow" && !handoffFlowChoiceComplete(flow, domainFlows, unavailableDomains);
   const problems = React.useMemo(() => {
     const p = withCopies(check(draft), "submitting");
     if (flowMissing) {
@@ -720,11 +720,11 @@ function Form({ editing }: { editing?: AddedValue }) {
               </div>
             </section>
           ))}
-          {/* AV · 11 (DS FlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
+          {/* AV · 11 (DS HandoffFlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
               to each domain at once; a flow sends this AV through domains in turn. */}
           {lockedFlow && (
             <div data-case-step="flow">
-              <FlowChoice
+              <HandoffFlowChoice
                 variant="card"
                 domain={domainName(avDomain)}
                 flows={domainFlows}
@@ -748,7 +748,7 @@ function Form({ editing }: { editing?: AddedValue }) {
               const card = flowCard(editing, onFlow, get);
               return (
                 <div data-case-step="flow">
-                  <FlowChoice
+                  <HandoffFlowChoice
                     variant="card"
                     domain={domainName(avDomain)}
                     flows={domainFlows}
@@ -767,7 +767,7 @@ function Form({ editing }: { editing?: AddedValue }) {
             })()}
           {canChooseFlow && (
             <div data-case-step="flow">
-              <FlowChoice
+              <HandoffFlowChoice
                 variant="card"
                 domain={domainName(avDomain)}
                 flows={domainFlows}
