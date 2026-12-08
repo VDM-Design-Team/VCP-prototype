@@ -15,7 +15,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 - **The super admin**, from **Accounts** and **Domains** in their rail.
 
 ## Main steps and decision points
-1. **Settings** (Figma `806:102049`, DS `SettingsPage`): an admin's tabs are Personal Info, **Users**, **Admin Panel**, Announcements, Manuals, Password; a user's are Personal Info, Password, Changelog (the DS's lists, `SETTINGS_TABS`; *Eve, 2 Dec 2026*).
+1. **Settings** (Figma `806:102049`, DS `SettingsPage`): an admin's tabs are Personal Info, **Users**, **Admin Panel**, Announcements, Manuals, Password; a user's are Personal Info, Manuals, Changelog, Password (the DS's lists, `SETTINGS_TABS`, design system 5.0.0).
 2. **Users** (DS `UsersTable`, Figma `992:3002`): the domain's people, their status (DS `AccountStatusTag`) and when they were added; a search, sorting, pages.
    - **+ New User** (DS `UserAccountModal`, "Create New User"): Status, Name, Email, Roles. Submit: "User added" ("“<Name>” was added.", or "…was added and is awaiting approval." when pending).
    - **View** (the same dialog, filled): Status, Name, Email, **Capacity Points** with its own **Save** (it saves the points alone), Roles. Submit: "Changes saved".
@@ -28,7 +28,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 4. **Accounts** (super admin; DS `AccountsTable`, Figma `921:152559`): everyone, their domains, when they were added; **Edit** and **Delete** per row; **Add Account** in the top bar.
    - **Edit / Add** (DS `UserAccountModal` with DS `DomainAccessTable`, Figma `921:153865`): Status, Name, Email, Proficiency, Capacity Points, and **Domain Access & Admin Rights**, a row per domain: Access, Admin, and the Role they add up to.
    - **Delete** (DS `ConfirmDeleteModal`): "Are you sure you want to delete?" with the name.
-5. **Manuals** (Figma `1046:242262`, DS `ManualsTable`): the domain's manuals, who uploaded them, how many files, when. Admins only: a user's Settings has no Manuals tab (*Eve, 2 Dec 2026*, following the DS; it was every user's from 10 Nov 2026).
+5. **Manuals** (Figma `1046:242262`, DS `ManualsTable`): the domain's manuals, who uploaded them, how many files, when. Everyone reads them, and only admins manage them: a user's Manuals tab is the same table with no Add Manual (decided 10 Nov 2026, kept 7 Dec 2026; Figma's user Manuals tab `2316:23837`).
    - **Add Manual** (admins, in the top bar; DS `AddManualModal`, #367; decided 10 Nov 2026, Figma draws no dialog): a **Manual Name** and **one or more files** (DS `Attachments`, the shared drop area and file cards). Submit: "Manual added"; it's on top, uploaded by the admin, "Today".
 6. **Domains** (super admin; DS `DomainsPage`, its `TagManagement` owning the dialogs, Figma `808:104308`): **Domains** and **Projects**.
    - **Add New** on Domains: "Add a new Domain" (`984:376997`); on Projects: "Add a new Tag" (`984:376450`).
@@ -78,7 +78,7 @@ Keep each domain's people, lists and teams right (an admin), and everyone's acco
 - **Status steps: renamed or reordered, they show everywhere at once**, on every Added Value in the domain and on the AV page's progression.
 - **Deleting something in use is blocked, with why** ("Used by 1 Added Value"); the admin moves them first.
 - **Capacity Points are a per-person cap** for one cycle; the cycle's total stays separate; the Planning List warns when someone goes over.
-- **Manuals are the admins'**, and a user reads the System Changelog (the DS's tabs, *Eve, 2 Dec 2026*; until then everyone read Manuals).
+- **Everyone reads the manuals; only admins manage them** (decided 10 Nov 2026, kept 7 Dec 2026). A user also reads the System Changelog. Between 2 and 8 Dec 2026 the prototype followed the DS's user tabs, which had no Manuals.
 - **Add Manual asks for a name and one or more files**, with the shared attachments (DS #364); an admin of the domain sees it on Manuals. The dialog is DS `AddManualModal` (#367).
 
 ## Unresolved questions

@@ -151,7 +151,7 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
         action: true,
         enter: { "Manual Name": "Release checklist", "Upload a file": "release-checklist.pdf" },
       },
-      on("\"Manual added\": Release checklist is on top, uploaded by Eve Kestrel, Today, with its file count. Only admins have Manuals: a user's Settings has Personal Info, Password and Changelog (the DS's tabs, Eve 2 Dec 2026)."),
+      on("\"Manual added\": Release checklist is on top, uploaded by Eve Kestrel, Today, with its file count. Only admins add them: a user's Settings has Manuals too, the same table with no Add Manual (decided 10 Nov 2026)."),
     ],
     name: "Add a manual",
     demonstrates: "Add Manual's dialog: a name and one or more files, with the shared attachments (decided 10 Nov 2026).",
