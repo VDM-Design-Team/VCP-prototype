@@ -19,7 +19,7 @@ import {
   DetailCardMenu,
   EmptyState,
   fileKind,
-  FlowJourney,
+  HandoffFlowJourney,
   HANDOFF_REJECTION_REASONS,
   HandoffAVModal,
   Icon,
@@ -31,8 +31,8 @@ import {
   PENDING_REJECTION_REASONS,
   rejectedBanner,
   RejectPendingAVModal,
-  RemoveFromFlowModal,
-  removedFromFlow,
+  RemoveFromHandoffFlowModal,
+  removedFromHandoffFlow,
   ReviewAVModal,
   StatusHistory,
   StatusProgression,
@@ -435,7 +435,7 @@ export function AVScreen({ id }: { id: string }) {
               options={{ cycles: CYCLE_OPTIONS }}
             />
           </div>
-          {/* AV · 11 (DS FlowJourney): an AV on a flow, under its details. The Flow card redesign (DS #506, FigJam AV · 12,
+          {/* AV · 11 (DS HandoffFlowJourney): an AV on a flow, under its details. The Flow card redesign (DS #506, FigJam AV · 12,
               approved 3 Dec 2026): the route as steps, the one the flow is at selected, its AV's status in a tooltip on hover and focus. The
               same card on every AV of the flow, and the steps are plain, not links. */}
           {av.journey &&
@@ -443,7 +443,7 @@ export function AVScreen({ id }: { id: string }) {
               const card = flowCard(av, av.journey, get);
               return (
                 <div data-case-step="journey">
-                  <FlowJourney
+                  <HandoffFlowJourney
                     flowName={av.journey.flowName}
                     visits={card.visits}
                     activeId={card.activeId}
@@ -460,7 +460,7 @@ export function AVScreen({ id }: { id: string }) {
               a Draft's flow is only chosen; moved to the Backlog or rejected before it was accepted, it stays proposed. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">
-              <FlowJourney
+              <HandoffFlowJourney
                 flowName={proposedFlow.name}
                 visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
                 flowStatus={
@@ -599,7 +599,7 @@ export function AVScreen({ id }: { id: string }) {
             toast({
               tone: "success",
               title: "Added Value accepted",
-              /* What FlowChoice said before Confirm: the work goes to the Start domain first. */
+              /* What HandoffFlowChoice said before Confirm: the work goes to the Start domain first. */
               description: `${quoted(av.ref)} was accepted. It goes to ${flow.steps[0]} first${copy ? `, as ${quoted(copy.ref)}` : ""}.`,
             });
             return;
@@ -609,7 +609,7 @@ export function AVScreen({ id }: { id: string }) {
           toast({
             tone: "success",
             title: "Added Value accepted",
-            /* What FlowChoice said before Confirm: where it goes after this domain's part. */
+            /* What HandoffFlowChoice said before Confirm: where it goes after this domain's part. */
             description: flow
               ? `${quoted(av.ref)} was accepted. After ${ownDomain}’s part it goes to ${flow.steps[1]}.`
               : `${quoted(av.ref)} was accepted.`,
@@ -775,10 +775,10 @@ export function AVScreen({ id }: { id: string }) {
             toast({
               tone: "success",
               title: publish ? "Handed off and published" : "Handed off",
-              /* FlowJourney's own words for a part done while the flow carries on. */
+              /* HandoffFlowJourney's own words for a part done while the flow carries on. */
               description:
                 `${ownDomain}’s part is completed. The flow carries on in ${step.domain}${copy ? `, as ${quoted(copy.ref)}` : ""}.` +
-                /* FlowJourney's words for a flow at an inactive domain. */
+                /* HandoffFlowJourney's words for a flow at an inactive domain. */
                 (unavailableDomains[step.domain] === "inactive" ? ` ${step.domain} is inactive. The flow waits there until it is active again.` : ""),
             });
             return;
@@ -848,7 +848,7 @@ export function AVScreen({ id }: { id: string }) {
       />
       {/* Admin · 07 (DS 4.4.0, Figma 07b/07c): red when the flow is under way (it ends it for every AV of it, each staying
           where it is as an ordinary AV), blue when only proposed (the proposal is cleared). */}
-      <RemoveFromFlowModal
+      <RemoveFromHandoffFlowModal
         open={dialog === "remove-from-flow"}
         onClose={close}
         avTitle={av.title}
@@ -863,7 +863,7 @@ export function AVScreen({ id }: { id: string }) {
           if (j) for (const id of journeyAVs(av, j)) update(id, { journey: undefined });
           else update(av.id, { flowChoice: undefined });
           close();
-          toast(removedFromFlow());
+          toast(removedFromHandoffFlow());
         }}
       />
       <ConfirmDeleteAVModal

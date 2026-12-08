@@ -257,7 +257,7 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
     notifications: FLOW_NOTICES,
     steps: [
       {
-        text: "User view. The sidebar has no Flows: Admins and Super Admins keep the flows (Admin · 05). A user meets a flow in the AV form and on the AV page, and in these notifications.",
+        text: "User view. The sidebar has no Handoff Flows: Admins and Super Admins keep the flows (Admin · 05). A user meets a flow in the AV form and on the AV page, and in these notifications.",
         path: "/",
       },
       { text: "Press the bell, or Next.", target: BELL, path: "/", action: true },
@@ -271,10 +271,10 @@ export const FLOW_LIFE_CASES: readonly CaseDef[] = [
       at(DEV_ID, "Development's AV: rejected as a duplicate. On the Flow card Development is selected; hover it: Rejected, the flow stopped there. An Admin can reopen it (⋮ → Move to Pending), and the flow goes on.", "step:journey"),
     ],
     name: "Hear where your flow is",
-    demonstrates: "The initiator is told when a step hands on to the next and when a step is rejected and the flow stops; a user has no Flows page.",
+    demonstrates: "The initiator is told when a step hands on to the next and when a step is rejected and the flow stops; a user has no Handoff Flows page.",
     conditions: "Eve as a user, the initiator of the Domain Budget labels on Build in Development. Product handed off; Development's Admin rejected the step.",
     simulated: "The notifications are set up by the case; nothing is sent.",
-    expected: "No Flows in the sidebar; two flow notifications in the bell; the stopped one opens Development's AV with the flow stopped there.",
+    expected: "No Handoff Flows in the sidebar; two flow notifications in the bell; the stopped one opens Development's AV with the flow stopped there.",
     task: "Find out what happened to your Domain Budget labels after Product finished.",
   },
 ];

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ACCOUNTS, DOMAIN_LIST, MANUALS, PANEL, PROJECT_LIST, TEAMS, chainOf, type Account, type PanelItem, type Team } from "@/data/settings";
-import type { FlowLibraryFlow, FlowsPage, ManualRow } from "@vdm-design-team/vcp-design-system";
+import type { HandoffFlowLibraryFlow, HandoffFlowsPage, ManualRow } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, CHAINS_AS_SHIPPED, setChain } from "@/data/added-values";
 import { FLOWS } from "@/data/flows";
 
@@ -13,13 +13,13 @@ type PanelList = "roles" | "statuses" | "assigneeTypes";
 /**
  * Admin · 07 (DS 4.4.0): the domains that can't take new AVs, and why: `{ "Quality Assurance": "flows-off", Marketing:
  * "inactive" }`. The prototype has no Domain settings page yet (Admin · 06 is drawn, not built), so only a case sets
- * them (decided 7 Dec 2026). The DS exports the map's type with no name of its own: it is FlowsPage's prop.
+ * them (decided 7 Dec 2026). The DS exports the map's type with no name of its own: it is HandoffFlowsPage's prop.
  */
-export type UnavailableDomains = NonNullable<React.ComponentProps<typeof FlowsPage>["unavailableDomains"]>;
+export type UnavailableDomains = NonNullable<React.ComponentProps<typeof HandoffFlowsPage>["unavailableDomains"]>;
 
 /** What a case starts the settings with, over the samples. */
 export interface SettingsSetup {
-  flows?: readonly FlowLibraryFlow[];
+  flows?: readonly HandoffFlowLibraryFlow[];
   /** Every domain, for a case that needs one the samples don't have (Admin · 07's Marketing). */
   domains?: PanelItem[];
   unavailableDomains?: UnavailableDomains;
@@ -40,8 +40,8 @@ interface SettingsStore {
   manuals: ManualRow[];
   addManual: (manual: ManualRow) => void;
   /** Admin · 05: every domain's flows (V2 Flows). The Flows page shows an admin their domain's, the super admin all. */
-  flows: readonly FlowLibraryFlow[];
-  setFlows: (flows: readonly FlowLibraryFlow[]) => void;
+  flows: readonly HandoffFlowLibraryFlow[];
+  setFlows: (flows: readonly HandoffFlowLibraryFlow[]) => void;
   /** Admin · 07: domains where Flows is off or that are inactive. A case sets them; nothing in the app does yet. */
   unavailableDomains: UnavailableDomains;
   reset: (setup?: SettingsSetup) => void;
