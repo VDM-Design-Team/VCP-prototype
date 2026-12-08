@@ -44,9 +44,9 @@ Change an Added Value: finish a saved draft and submit it, or correct one alread
 - **Where an edit lands.** The prototype opens the AV's page after a save, and after a draft is submitted too (AV · 01's rule since 13 Nov 2026).
 - **May an admin edit someone else's AV?** The ⋮ menu gives an admin Edit; the prototype lets them.
 - **Past Draft, Save as draft and Submit both save.** Submit runs every check, Save as draft only the Title. Is a second button needed there?
-- **Which leave question?** The prototype now uses the design system's `confirmations.leavePage()` ("Are you sure you want to leave?", Cancel and Confirm) instead of its own "Leave without saving?" with Keep editing and Leave. The design system's Domain Budget edit page doc still describes the older one. Which is VCP's?
+- **Decided 25 Nov 2026:** the leave question is the design system's `confirmations.leavePage()` ("Are you sure you want to leave?", Cancel and a red Confirm), the same on every page. Domain Budget uses it too.
 - **"Initiate to other Domains"** checkboxes sit on Figma's edit pages: AV · 08 Initiate to another domain.
 - **The page title.** Figma strikes through "Added Value Creation" on its edit pages; the prototype says "Edit VCP-1199".
 - **Design system:** Figma's Discard is red text: DS `Button` `critical-tertiary` (built for AV · 02; `danger-tertiary` before 1.0.0).
 - **Projects is now checked on Submit** for new AVs too (AV · 01), since Figma's error says "before submitting".
-- **Tags:** at least one, of any kind (decided 26 Nov 2026). A Design AV offers the global tags and Design's own (placeholders: Design, Visual design, UX research).
+- **Tags:** at least one, of any kind (decided 26 Nov 2026). A Product AV offers the global tags and Product's own (placeholders: Design, Visual design, UX research).

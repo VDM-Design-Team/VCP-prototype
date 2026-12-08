@@ -2,13 +2,28 @@
 
 import * as React from "react";
 import { ACCOUNTS, DOMAIN_LIST, MANUALS, PANEL, PROJECT_LIST, TEAMS, chainOf, type Account, type PanelItem, type Team } from "@/data/settings";
-import type { FlowLibraryFlow, ManualRow } from "@vdm-design-team/vcp-design-system";
+import type { FlowLibraryFlow, FlowsPage, ManualRow } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, CHAINS_AS_SHIPPED, setChain } from "@/data/added-values";
 import { FLOWS } from "@/data/flows";
 
 /* Admin · 04: what Settings, Accounts and Domains edit, and Admin · 05's flows. In the root layout, so a change survives moving
    around the app (the dashboard's team filter reads the teams); a case starting puts the samples back. */
 type PanelList = "roles" | "statuses" | "assigneeTypes";
+
+/**
+ * Admin · 07 (DS 4.4.0): the domains that can't take new AVs, and why: `{ "Quality Assurance": "flows-off", Marketing:
+ * "inactive" }`. The prototype has no Domain settings page yet (Admin · 06 is drawn, not built), so only a case sets
+ * them (decided 7 Dec 2026). The DS exports the map's type with no name of its own: it is FlowsPage's prop.
+ */
+export type UnavailableDomains = NonNullable<React.ComponentProps<typeof FlowsPage>["unavailableDomains"]>;
+
+/** What a case starts the settings with, over the samples. */
+export interface SettingsSetup {
+  flows?: readonly FlowLibraryFlow[];
+  /** Every domain, for a case that needs one the samples don't have (Admin · 07's Marketing). */
+  domains?: PanelItem[];
+  unavailableDomains?: UnavailableDomains;
+}
 
 interface SettingsStore {
   accounts: Account[];
@@ -27,7 +42,9 @@ interface SettingsStore {
   /** Admin · 05: every domain's flows (V2 Flows). The Flows page shows an admin their domain's, the super admin all. */
   flows: readonly FlowLibraryFlow[];
   setFlows: (flows: readonly FlowLibraryFlow[]) => void;
-  reset: () => void;
+  /** Admin · 07: domains where Flows is off or that are inactive. A case sets them; nothing in the app does yet. */
+  unavailableDomains: UnavailableDomains;
+  reset: (setup?: SettingsSetup) => void;
   /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
@@ -43,6 +60,7 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
   const [projects, setProjects] = React.useState(PROJECT_LIST);
   const [manuals, setManuals] = React.useState(MANUALS);
   const [flows, setFlows] = React.useState(FLOWS);
+  const [unavailableDomains, setUnavailableDomains] = React.useState<UnavailableDomains>({});
   const store = React.useMemo<SettingsStore>(
     () => ({
       accounts,
@@ -65,10 +83,11 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
       addManual: (manual) => setManuals((all) => [manual, ...all]),
       flows,
       setFlows,
+      unavailableDomains,
       /* CHAINS is module state (every screen reads it when it draws), so it travels with the snapshot. */
-      snapshot: () => ({ accounts, panel, teams, domains, projects, manuals, flows, chains: { ...CHAINS } }),
+      snapshot: () => ({ accounts, panel, teams, domains, projects, manuals, flows, unavailableDomains, chains: { ...CHAINS } }),
       restore: (s) => {
-        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; manuals: typeof manuals; flows: typeof flows; chains: typeof CHAINS };
+        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; manuals: typeof manuals; flows: typeof flows; unavailableDomains: UnavailableDomains; chains: typeof CHAINS };
         setAccounts(snap.accounts);
         setChain("development", snap.chains.development);
         setChain("design", snap.chains.design);
@@ -78,20 +97,22 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setProjects(snap.projects);
         setManuals(snap.manuals);
         setFlows(snap.flows);
+        setUnavailableDomains(snap.unavailableDomains);
       },
-      reset: () => {
+      reset: (setup = {}) => {
         setAccounts(ACCOUNTS);
         setChain("development", CHAINS_AS_SHIPPED.development);
         setChain("design", CHAINS_AS_SHIPPED.design);
         setPanel(PANEL);
         setTeams(TEAMS);
-        setDomains(DOMAIN_LIST);
+        setDomains(setup.domains ?? DOMAIN_LIST);
         setProjects(PROJECT_LIST);
         setManuals(MANUALS);
-        setFlows(FLOWS);
+        setFlows(setup.flows ?? FLOWS);
+        setUnavailableDomains(setup.unavailableDomains ?? {});
       },
     }),
-    [accounts, panel, teams, domains, projects, manuals, flows],
+    [accounts, panel, teams, domains, projects, manuals, flows, unavailableDomains],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

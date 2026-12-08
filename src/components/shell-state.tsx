@@ -62,7 +62,7 @@ export function ShellStateProvider({ children }: { children: React.ReactNode }) 
 }
 
 /** The domains Eve is in, and looks after as the prototype's admin (Figma's admin rail has a switcher; the domain names are DOMAINS'). */
-export const ADMIN_DOMAINS = ["Development", "Design (BESA)", "Content"];
+export const ADMIN_DOMAINS = ["Development", "Product", "Content"];
 
 /**
  * The rail's domain switcher, for each role (decided 2 Dec 2026: not only an admin's). A user and an admin switch

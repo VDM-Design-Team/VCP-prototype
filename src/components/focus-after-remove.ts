@@ -5,7 +5,8 @@ import * as React from "react";
 /**
  * Never drop focus (CLAUDE.md): when a row is deleted its Delete button goes with it, and a dialog that
  * opened from it hands focus back to nothing. The page moves it on purpose, after the dialog has closed:
- * to the next row's Delete, else the previous one's, else a fallback (the search, or the list's Add New).
+ * to the next row's Delete (or its ⋯, where a row's actions are one menu), else the previous one's, else a
+ * fallback (the search, or the list's Add New).
  * `docs/accounts-table.md` "Focus after a delete" is the rule.
  *
  * Give it the area to look in; call the returned function with the accessible names to try, in order
@@ -43,8 +44,19 @@ export function useFocusAfterRemove(root: React.RefObject<HTMLElement | null>) {
   }, []);
 }
 
-/** The names to try after deleting `label` from `labels`: the next one's Delete, the previous one's, then the fallbacks. */
-export const neighbours = (labels: readonly string[], label: string, ...fallbacks: string[]) => {
+/** The rows either side of `label`: the next one first, then the previous one. */
+const around = (labels: readonly string[], label: string) => {
   const at = labels.indexOf(label);
-  return [labels[at + 1], labels[at - 1]].filter((l): l is string => !!l).map((l) => `Delete ${l}`).concat(fallbacks);
+  return [labels[at + 1], labels[at - 1]].filter((l): l is string => !!l);
 };
+
+/** The names to try after deleting `label` from `labels`: the next one's Delete, the previous one's, then the fallbacks. */
+export const neighbours = (labels: readonly string[], label: string, ...fallbacks: string[]) =>
+  around(labels, label).map((l) => `Delete ${l}`).concat(fallbacks);
+
+/** A row's ⋯ (DS `DomainCard` since 4.2.0: a row's Rename and Delete are one menu, "Actions for <name>"). */
+export const actionsFor = (label: string) => `Actions for ${label}`;
+
+/** As `neighbours`, for rows whose actions are one ⋯: the next one's ⋯, the previous one's, then the fallbacks. */
+export const neighbourMenus = (labels: readonly string[], label: string, ...fallbacks: string[]) =>
+  around(labels, label).map(actionsFor).concat(fallbacks);

@@ -29,7 +29,7 @@ Split an Added Value whose problem sets are separate pieces of work into parts t
 |---|---|---|
 | Adding a part to a **Completed** AV | "Status will change: … the AV will be returned to In Progress." Confirm moves it back to In Progress | — |
 | Not an editor | The section without Add Part or edit buttons | — |
-| A Design (or other) AV | No Multipart choice in the Accept dialog | — |
+| A Product (or other) AV | No Multipart choice in the Accept dialog | — |
 
 ## Completion or exit
 - **Done:** the parent tracks its parts; each part runs its own life (AV · 07 for its handoff).
