@@ -6,9 +6,8 @@ import { AVListScreen } from "@/components/av-list";
 export default function ArchiveRejectedScreen() {
   return (
     <AVListScreen
+      page="archive-rejected"
       active="archive/rejected"
-      title="Rejected"
-      omit={["status"]}
       include={(av) => av.status === "Rejected"}
       empty={{ title: "Nothing here yet", description: "Added Values rejected while Pending show here, with the reason." }}
     />

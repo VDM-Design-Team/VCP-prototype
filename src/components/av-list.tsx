@@ -3,10 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  AV_LIST_PAGES,
   AVListPage,
   EmptyState,
   Icon,
   PENDING_REJECTION_REASONS,
+  type AVListPageKind,
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
@@ -16,8 +18,10 @@ import { Screen } from "./screen";
 import { useBulkActions } from "./bulk-actions";
 import { useAVRowMenu } from "./av-row-menu";
 import { useAddedValues } from "./av-store";
+import { useSettings, type UnavailableDomains } from "./settings-store";
 import { PEOPLE, TODAY } from "@/data/gantt";
 import { VIEWER, daysOverdue, isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
+import { flowCard } from "@/data/flows";
 
 const DAY = 86_400_000;
 const dayOf = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
@@ -35,10 +39,9 @@ function multipartOf(av: AddedValue, all: readonly AddedValue[]): AVTableRow["mu
 
 /**
  * A person's home domain, for the members' tooltips (Admin · 03, Figma 2007:182516: "Jack (Development) —
- * Assignee"). The prototype's rule: the planning team (the Gantt's people) is Development's; anyone else is Design
- * (Figma writes "Design").
+ * Assignee"). The prototype's rule: the planning team (the Gantt's people) is Development's; anyone else is Product.
  */
-const homeDomain = (name: string) => (PEOPLE.some((p) => p.name === name) ? "Development" : "Design");
+const homeDomain = (name: string) => (PEOPLE.some((p) => p.name === name) ? "Development" : "Product");
 
 /** Members, as Figma's Manage table lists them: the initiators first, then the assignees; someone who is both says so. */
 function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {
@@ -51,8 +54,26 @@ function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {
   }));
 }
 
+/**
+ * AV · 12 (DS 4.3.0): an AV on a flow carries the flow's tag, the same on every AV of the flow, as the Flow card is
+ * (decided reviewing DS #506, 3 Dec 2026): the step the flow is at, not this AV's own; Paused while the AV at that step
+ * is in the Backlog; Stopped where a step was rejected; Completed at the last. None before the flow starts. The AV that
+ * follows the flow from outside its route carries it too (decided 7 Dec 2026). Admin · 07 (DS 4.4.0): Waiting while the
+ * step it is at is in an inactive domain, over Paused.
+ */
+function flowTag(av: AddedValue, all: readonly AddedValue[], unavailable: UnavailableDomains): AVTableRow["flow"] {
+  const journey = av.journey;
+  if (!journey) return undefined;
+  const of = journey.visits.length;
+  if (journey.completed) return { name: journey.flowName, step: of, of, state: "completed" };
+  if (journey.at === undefined) return undefined;
+  const { state } = flowCard(av, journey, (id) => all.find((a) => a.id === id));
+  const waiting = (state === "in-progress" || state === "paused") && unavailable[journey.visits[journey.at].domain] === "inactive";
+  return { name: journey.flowName, step: journey.at + 1, of, state: waiting ? "waiting" : state === "in-progress" ? undefined : state };
+}
+
 /** One AV as AVTable draws it. */
-function toRow(av: AddedValue, all: readonly AddedValue[] = []): AVTableRow {
+function toRow(av: AddedValue, all: readonly AddedValue[] = [], unavailable: UnavailableDomains = {}): AVTableRow {
   const left = av.dueDate ? dayOf(av.dueDate) - dayOf(TODAY) : undefined;
   return {
     id: av.id,
@@ -70,6 +91,7 @@ function toRow(av: AddedValue, all: readonly AddedValue[] = []): AVTableRow {
     members: membersOf(av),
     lastUpdated: updatedLabel(av),
     multipart: multipartOf(av, all),
+    flow: flowTag(av, all, unavailable),
     /* DS 2.0.0's row flags (Figma's Rejected_AV_Indicator and Backlogged_AV_Indicator): the reason in the tooltip. Backlogged is
        grey, not Figma's green (decided 17 Nov 2026). The prototype has no BESA data, so no seal. */
     rejected:
@@ -143,41 +165,29 @@ const compare: Record<string, (a: AddedValue, b: AddedValue) => number> = {
 };
 
 /**
- * A list screen of Added Values — Assigned, Manage, the Archive pages — as
- * Figma draws them: the page title, the filter row, and AVTable. Each row's
- * reference opens the AV's page.
+ * A list screen of Added Values — My Values, Assigned, Drafts, Manage, the Archive pages — on DS `AVListPage`'s preset for
+ * the page (`page`): the preset sets the title, which filter fields it has, whether it has the checkboxes and the bulk bar,
+ * and My Values' totals strip and row ⋯ menu, so
+ * the list follows the design system with each release. This screen passes the data and every handler; the preset keeps
+ * only what its page has. Each row's reference opens the AV's page.
  */
 export function AVListScreen({
   active,
-  title,
+  page: kind,
   include,
   empty,
   emptyAction,
-  bulk,
-  omit = [],
-  stats = false,
-  rowMenu = false,
 }: {
   active: string;
-  title: string;
+  /** Which list page this is: DS `AV_LIST_PAGES`. */
+  page: AVListPageKind;
   /** Which AVs this list shows. */
   include: (av: AddedValue) => boolean;
   empty: { title: string; description: string };
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
-  /** Row checkboxes and the bulk bar (AV · 09). */
-  bulk?: boolean;
-  /**
-   * Filters that make no sense on this list (decided 10 Nov 2026: every list has Manage's filters and pages,
-   * less these): Status where every row has one status, Assignee on your own Assigned list, Initiator on your
-   * Drafts.
-   */
-  omit?: readonly ("status" | "assignee" | "initiator")[];
-  /** My Values: the totals strip over the list, each stat a filter. */
-  stats?: boolean;
-  /** My Values: each row's ⋯ menu, the AV page's own (`useAVRowMenu`). */
-  rowMenu?: boolean;
 }) {
+  const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
   const { avs } = useAddedValues();
   const [search, setSearch] = React.useState("");
@@ -190,6 +200,7 @@ export function AVListScreen({
   const [assignee, setAssignee] = React.useState("");
   const [initiator, setInitiator] = React.useState("");
   const [page, setPage] = React.useState(1);
+  /* My Values: the stat picked in the totals strip, a filter like the others. */
   const [stat, setStat] = React.useState<string | null>(null);
   /* Real data starts at 50 a page (Figma, decided 10 Nov 2026); the prototype starts at 10 so its few AVs still show the pages. */
   const [pageSize, setPageSize] = React.useState(10);
@@ -204,6 +215,7 @@ export function AVListScreen({
       list?.querySelector<HTMLElement>('input[aria-label="Select all rows"]:not(:disabled)') ?? list?.querySelector<HTMLElement>('input[type="search"]') ?? null;
   });
 
+  const { unavailableDomains } = useSettings();
   const mine = avs.filter(include);
   const statusOptions = [...new Set(mine.map(stageLabel))];
   const q = search.trim().toLowerCase();
@@ -220,7 +232,7 @@ export function AVListScreen({
     .sort((a, b) => compare[sort.key](a, b) * (sort.direction === "asc" ? 1 : -1));
   const pageCount = Math.max(Math.ceil(all.length / pageSize), 1);
   const shownPage = Math.min(page, pageCount);
-  const rows = all.slice((shownPage - 1) * pageSize, shownPage * pageSize).map((av) => toRow(av, avs));
+  const rows = all.slice((shownPage - 1) * pageSize, shownPage * pageSize).map((av) => toRow(av, avs, unavailableDomains));
   const filtered = !!stat || !!q || statuses.length > 0 || (!!priority && priority !== ALL) || tags.length > 0 || !!period.start || !!assignee || !!initiator;
   /* Every filter change starts again from page 1. */
   const filter = <T,>(set: (v: T) => void) => (v: T) => {
@@ -233,7 +245,7 @@ export function AVListScreen({
   const filters: FilterBarProps = {
     search,
     onSearchChange: filter(setSearch),
-    ...(!omit.includes("status") && { status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) } }),
+    status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) },
         priority: {
           options: [{ value: ALL, label: "All priorities" }, ...["Urgent", "High", "Normal", "Low"].map((u) => ({ value: u, label: u }))],
           value: priority,
@@ -243,20 +255,14 @@ export function AVListScreen({
         tags: { options: [...new Set(mine.flatMap((av) => av.tags))].sort(), value: tags, onChange: filter(setTags), placeholder: "Select tags" },
         period: { value: period, onChange: filter(setPeriod), placeholder: "Select period", presets: PERIODS },
         users: [
-          ...(omit.includes("assignee")
-            ? []
-            : [
-                {
-                  label: "Assignee",
-                  placeholder: "Select User",
-                  options: [{ value: UNASSIGNED, label: "Unassigned" }, ...people((av) => av.assignees.map((a) => a.name))],
-                  value: assignee,
-                  onChange: filter(setAssignee),
-                },
-              ]),
-          ...(omit.includes("initiator")
-            ? []
-            : [{ label: "Initiator", placeholder: "Select User", options: people((av) => av.initiators), value: initiator, onChange: filter(setInitiator) }]),
+          {
+            label: "Assignee",
+            placeholder: "Select User",
+            options: [{ value: UNASSIGNED, label: "Unassigned" }, ...people((av) => av.assignees.map((a) => a.name))],
+            value: assignee,
+            onChange: filter(setAssignee),
+          },
+          { label: "Initiator", placeholder: "Select User", options: people((av) => av.initiators), value: initiator, onChange: filter(setInitiator) },
         ],
     onReset: () => {
         setSearch("");
@@ -286,20 +292,20 @@ export function AVListScreen({
         /* Where a guided case's step points: see src/scenarios/types.ts. */
         <div ref={listRef} data-case-step="av-list">
           <AVListPage
-            title={title}
-            {...(stats && {
-              stats: {
-                user: { name: VIEWER.name },
-                total: mine.length,
-                completed: mine.filter(STAT_MATCHES.completed).length,
-                segments: SEGMENTS.map((seg) => ({ ...seg, count: mine.filter(STAT_MATCHES[String(seg.id)]).length })),
-                selected: stat,
-                onSelectedChange: (next: string | number | null) => {
-                  setStat(next === null ? null : String(next));
-                  setPage(1);
-                },
+            page={kind}
+            /* Only My Values keeps these: the preset leaves out what its page doesn't have. */
+            stats={{
+              user: { name: VIEWER.name },
+              total: mine.length,
+              completed: mine.filter(STAT_MATCHES.completed).length,
+              segments: SEGMENTS.map((seg) => ({ ...seg, count: mine.filter(STAT_MATCHES[String(seg.id)]).length })),
+              selected: stat,
+              onSelectedChange: (next: string | number | null) => {
+                setStat(next === null ? null : String(next));
+                setPage(1);
               },
-            })}
+            }}
+            rowMenu={menu.rowMenu}
             filters={filters}
             table={{
               rows,
@@ -310,9 +316,9 @@ export function AVListScreen({
                 const parent = avs.find((x) => x.id === avs.find((a) => a.id === row.id)?.parent);
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
-              caption: title,
-              ...(rowMenu && { actions: menu.actions }),
-              ...(bulk ? { selectable: true, selected, onSelectedChange: setSelected } : {}),
+              caption: preset.title,
+              selected,
+              onSelectedChange: setSelected,
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -333,14 +339,14 @@ export function AVListScreen({
                 />
               ),
             }}
-            {...(bulk ? { bulk: bar } : {})}
+            bulk={bar}
           />
         </div>
       }
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
-      {bulk && dialogs}
-      {rowMenu && menu.dialogs}
+      {preset.bulk && dialogs}
+      {preset.rowMenu && menu.dialogs}
     </Screen>
   );
 }

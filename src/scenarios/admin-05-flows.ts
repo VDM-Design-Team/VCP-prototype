@@ -1,10 +1,12 @@
+import { ADDED_VALUES, type AddedValue } from "@/data/added-values";
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 /**
  * Admin · 05 Manage flows — the scenario doc is `scenarios/admin-05-flows.md`. V2 Flows (AV VCP-14289): an admin
- * manages the flows that start at their domain; the super admin every domain's, and can create one flow for several
- * starting domains at once. Built from the design system's FlowsPage (FlowLibrary, FlowEditorModal,
- * ConfirmDeleteModal). No FigJam page yet.
+ * manages the flows assigned to their domain; the super admin every domain's, and chooses the domain each new flow is
+ * assigned to. A route can start at any domain, and each step's stages can be customized (DS 4.0.0, 2 Dec 2026). A flow
+ * AVs use keeps its steps and can't be deleted; its name can always change (DS 4.4.0, 7 Dec 2026). Built from the design
+ * system's FlowsPage (FlowLibrary, FlowEditorModal, FlowStepsEditor, FlowAVList, ConfirmDeleteModal).
  */
 
 const FLOWS = "/flows";
@@ -13,42 +15,67 @@ const press = (text: string, button: string): CaseStep => ({ text, target: `butt
 
 const admin = { status: "Implemented", testing: "Not tested", role: "admin", start: FLOWS, setup: undefined } as const;
 
+const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
+const proposing = (id: string): AddedValue => {
+  const av = sample(id);
+  return { ...av, flowChoice: { flowId: "flow-design-dev", name: "Build in Development", by: av.initiators[0] } };
+};
+/**
+ * Build in Development in use on 3 AVs: VCP-1206 on it (the sample data's, at Product), and two of Product's AVs that
+ * proposed it and wait to be accepted, one Pending and one in the Backlog.
+ */
+const IN_USE: readonly AddedValue[] = [proposing("vcp-1202"), proposing("vcp-1210")];
+
 export const FLOWS_CASES: readonly CaseDef[] = [
   {
     ...admin,
     id: "admin-05-flows.add",
     steps: [
-      on("Admin view, Development: Flows sits in the rail after Task Log Trail (decided 2 Dec 2026). The card is Development's flows, each a name and its route; Build and check is in use on 3 AVs."),
+      on("Admin view, Development: Flows sits in the rail after Task Log Trail (decided 2 Dec 2026). The card is the flows assigned to Development, each a name and its route."),
       press("Press Add Flow, or Next.", "Add Flow"),
       {
-        text: "Add Flow: a name, Development locked as step 1 (a flow starts at its own domain), then the domains after it. Type “Release check”, or press Next.",
+        text: "Add Flow: first the name. Type “Release check”, or press Next.",
         path: FLOWS,
         target: "field:Name",
         enter: { Name: "Release check" },
       },
       {
-        text: "Choose Quality Assurance as the next domain and press Add step, or press Next. The last step is never offered again: a domain can come back later, never twice in a row.",
+        text: "Then the Steps card: a First step and a Last step, one domain each, with + between them to add more. Choose Development first and Quality Assurance last, or press Next.",
         path: FLOWS,
-        target: "button:Add step",
-        action: true,
-        enter: { "Domain to add": "Quality Assurance" },
+        target: "field:Last step",
+        enter: { "First step": "Development", "Last step": "Quality Assurance" },
       },
-      press("The preview reads Development → Quality Assurance. Press Add Flow, or Next.", "Add Flow"),
-      on("“Flow added”: Release check is last in Development's flows, with its route."),
+      {
+        text: "You're Development's Admin, so you can customize Development's step; Quality Assurance's Customize is greyed, and the line under Steps says why. Press Customize beside Development, or Next.",
+        path: FLOWS,
+        target: "button:Customize the stages of first step*",
+        action: true,
+      },
+      {
+        text: "Development's stages at this step: Draft (the first step only), Pending, In Progress, its own, Handoff, Completed. Untick For QA and In QA: quality is checked at the next step. Or press Next.",
+        path: FLOWS,
+        target: "field:In QA",
+        enter: { "For QA": false, "In QA": false },
+      },
+      on("Under the boxes, what the step keeps: Draft → Pending → In Progress → For review → Ready for deploy → Confirmed prod → Handoff → Completed. Completed can't be left out. Below the card: “This flow will be created only in Development.”", "field:In QA"),
+      press("Press Add Flow, or Next.", "Add Flow"),
+      on("“Flow added”: Release check is last in Development's flows, Development → Quality Assurance."),
     ],
     name: "Add a flow",
-    demonstrates: "Adding a flow: a name, the owner fixed as step 1, the steps after it and a preview of the route.",
+    demonstrates: "Adding a flow as an Admin: the name, the First and Last step, customizing the own domain's step, and the flow kept to that domain.",
     conditions: "Eve as Admin of Development, on Flows.",
     simulated: "Saved in the prototype only.",
-    expected: "Release check in Development's flows: Development → Quality Assurance.",
+    expected: "Release check in Development's flows: Development → Quality Assurance, with For QA and In QA left out at Development.",
     task: "Set up a route that sends Development's work to Quality Assurance.",
   },
   {
     ...admin,
-    domain: "Design (BESA)",
+    domain: "Product",
     id: "admin-05-flows.change",
+    /* No AV on Build in Development, so its steps can change. */
+    avs: [{ ...sample("vcp-1206"), journey: undefined }],
     steps: [
-      on("Admin view, Design (BESA)'s flows. Build in Development is in use on 4 AVs."),
+      on("Admin view, Product's flows. No AV uses Build in Development: its row says nothing about AVs."),
       {
         text: "Open ⋮ on Build in Development and press Edit, or press Next.",
         path: FLOWS,
@@ -57,28 +84,66 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         first: ["button:Actions for Build in Development"],
       },
       {
-        text: "Before anything changes, it says the AVs on it keep the route they started with; your change applies to AVs that choose it from now on (decided 2 Dec 2026). Add Quality Assurance after Development, or press Next.",
+        text: "No AV uses it, so all of it can change: the name, the steps and their stages. Press + to add a step before the last one, or press Next.",
         path: FLOWS,
-        target: "button:Add step",
+        target: "button:Add a step before the last step",
         action: true,
-        enter: { "Domain to add": "Quality Assurance" },
+      },
+      {
+        text: "Step 2 is new, and the Last step is still Development. Make Development step 2 and Quality Assurance the last, or press Next. A domain can't come twice in a row: try Development at both and it says so. Steps after the first can also be moved by the grip on their left.",
+        path: FLOWS,
+        target: "field:Last step",
+        enter: { "Step 2": "Development", "Last step": "Quality Assurance" },
       },
       press("Press Save Changes, or Next.", "Save Changes"),
-      on("“Changes saved”: the route is Design (BESA) → Development → Quality Assurance, and it's still in use on 4 AVs, which carry on along the old route. ⋮ also has Duplicate: the same route as a new flow, named “… (copy)”."),
+      on("“Changes saved”: the route is Product → Development → Quality Assurance. ⋮ also has Duplicate: the same steps as a new flow, named “… (copy)”."),
     ],
-    name: "Change a flow AVs are on",
-    demonstrates: "Editing a flow in use: the warning, and AVs on it keeping their route.",
-    conditions: "Eve as Admin of Design (BESA), on Flows. Build in Development has 4 AVs on it.",
-    simulated: "Saved in the prototype only; the 4 AVs are counted, not listed.",
-    expected: "Build in Development goes on to Quality Assurance for new AVs; the 4 on it keep the old route.",
-    task: "Make work built in Development go on to Quality Assurance from now on.",
+    name: "Change a flow's steps",
+    demonstrates: "Editing a flow no AV uses: adding a step before the last, and a domain that can't come twice in a row.",
+    conditions: "Eve as Admin of Product, on Flows. No AV uses Build in Development.",
+    simulated: "Saved in the prototype only.",
+    expected: "Build in Development goes on to Quality Assurance.",
+    task: "Make work built in Development go on to Quality Assurance.",
   },
   {
     ...admin,
-    domain: "Design (BESA)",
-    id: "admin-05-flows.delete",
+    domain: "Product",
+    id: "admin-05-flows.rename",
+    avs: IN_USE,
     steps: [
-      on("Admin view, Design (BESA)'s flows. Build in Development is in use on 4 AVs."),
+      on("Admin view, Product's flows. Build in Development is in use on 3 AVs: one on it, two that proposed it and wait to be accepted. Drafts, and flows completed or stopped, don't count."),
+      {
+        text: "Open ⋮ on Build in Development and press Edit, or press Next.",
+        path: FLOWS,
+        target: "button:Edit",
+        action: true,
+        first: ["button:Actions for Build in Development"],
+      },
+      press("The Name can change; the Steps can't (decided 7 Dec 2026): the route is read-only under “It’s in use on 3 AVs, so its steps can’t change.” Press 3 AVs to see which, or Next.", "3 AVs"),
+      on("The list: VCP-1206 under way, at Product, first; then VCP-1202 and VCP-1210, proposed. Each title opens that AV, and the line under it says how to take one off: Open an AV, then ⋮ → Remove from flow (Admin · 07).", "link:/added-values/vcp-1206"),
+      {
+        text: "Rename it “Build it in Development”, or press Next.",
+        path: FLOWS,
+        target: "field:Name",
+        enter: { Name: "Build it in Development" },
+      },
+      press("Press Save Changes, or Next.", "Save Changes"),
+      on("“Changes saved”: Build it in Development, the same route, still in use on 3 AVs. Their Flow cards and flow tags take the new name."),
+    ],
+    name: "Change a flow AVs use",
+    demonstrates: "Editing a flow in use: the steps locked, the AVs that use it listed, and the name changed.",
+    conditions: "Eve as Admin of Product, on Flows. Build in Development is in use on 3 AVs: VCP-1206 on it, VCP-1202 (Pending) and VCP-1210 (Backlog) proposing it.",
+    simulated: "Saved in the prototype only.",
+    expected: "The flow is renamed; its steps stay as they were.",
+    task: "Give the route your domain uses to have work built in Development a clearer name.",
+  },
+  {
+    ...admin,
+    domain: "Product",
+    id: "admin-05-flows.delete",
+    avs: IN_USE,
+    steps: [
+      on("Admin view, Product's flows. Build in Development is in use on 3 AVs; no AV uses Build and test."),
       {
         text: "Open ⋮ on Build in Development and press Delete, or press Next.",
         path: FLOWS,
@@ -87,63 +152,77 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         action: true,
         first: ["button:Actions for Build in Development"],
       },
-      press("“Delete this flow?” names it and what happens to the AVs on it: they keep their route and carry on; it's no longer offered for new AVs. It can't be undone. Press Delete, or Next.", "Delete"),
-      on("“Flow deleted”, and the 4 AVs keep their route. Focus is on ⋮ of the flow now in its place, so the keyboard carries on from there."),
+      press("“You can’t delete this flow” (decided 7 Dec 2026): it's in use on 3 AVs; remove them from the flow, then delete it. Press 3 AVs to see which, or Next.", "3 AVs"),
+      press("The same list as Edit's: each title opens the AV, where ⋮ → Remove from flow takes it off (Admin · 07). Nothing was deleted. Press Close, or Next.", "Close"),
+      {
+        text: "Now one no AV uses: open ⋮ on Build and test and press Delete, or press Next.",
+        path: FLOWS,
+        target: "button:Delete*",
+        action: true,
+        first: ["button:Actions for Build and test"],
+      },
+      press("“Delete this flow?” names it: it is no longer offered for new AVs, and it can't be undone. Press Delete, or Next.", "Delete"),
+      on("“Flow deleted”. Focus is on ⋮ of the flow now in its place, so the keyboard carries on from there. A Draft that had chosen it keeps “Send it through a flow” with none chosen, and picks again on Submit."),
     ],
-    name: "Delete a flow AVs are on",
-    demonstrates: "Deleting a flow in use: what happens to its AVs, said before and after.",
-    conditions: "Eve as Admin of Design (BESA), on Flows. Build in Development has 4 AVs on it.",
+    name: "Delete a flow",
+    demonstrates: "Deleting: refused for a flow in use, with the AVs that use it; asked, then done, for one no AV uses.",
+    conditions: "Eve as Admin of Product, on Flows. Build in Development is in use on 3 AVs; Build and test on none.",
     simulated: "Deleted in the prototype only.",
-    expected: "The flow is gone from the list and no longer offered; the AVs on it carry on.",
-    task: "Remove a route your domain no longer uses.",
+    expected: "Build in Development stays, with the AVs that use it listed; Build and test is gone from the list and no longer offered.",
+    task: "Remove the routes your domain no longer uses.",
   },
   {
     ...admin,
     role: "super-admin",
-    id: "admin-05-flows.several-domains",
+    id: "admin-05-flows.assign",
     steps: [
-      on("Super Admin view: All flows, every domain's, each with the domain it belongs to. Flows sits in the rail before Contact List, where V2 had it."),
+      on("Super Admin view: All flows, every domain's, each tagged with the domain it is assigned to. Flows sits in the rail before Contact List, where V2 had it."),
       {
-        text: "Filter by owning domain: choose Partners, or press Next. No flows start there, and the card says how to see every flow.",
+        text: "Filter by assigned domain: choose Partners, or press Next. No flows are assigned to Partners, and the card says how to see every flow.",
         path: FLOWS,
         target: "step:flows",
-        enter: { "Owning domain": "Partners" },
+        enter: { "Assigned domain": "Partners" },
       },
-      { ...press("Set the filter back to All domains and press Add Flow, or press Next.", "Add Flow"), enter: { "Owning domain": "All domains" } },
+      { ...press("Set the filter back to All domains and press Add Flow, or press Next.", "Add Flow"), enter: { "Assigned domain": "All domains" } },
       {
-        text: "Add Flow: the Super Admin chooses where it starts. Tick Create for several starting domains, or press Next.",
+        text: "Name it “Design, then build”, or press Next.",
         path: FLOWS,
-        target: "field:Create for several starting domains",
-        enter: { "Create for several starting domains": true },
+        target: "field:Name",
+        enter: { Name: "Design, then build" },
       },
       {
-        text: "Name it “Final review”, tick Content and Quality Assurance, then choose Development as the next step and press Add step. Or press Next.",
+        text: "A route can start at any domain (decided 2 Dec 2026). Choose Product first and Development last, or press Next.",
         path: FLOWS,
-        target: "button:Add step",
+        target: "field:Last step",
+        enter: { "First step": "Product", "Last step": "Development" },
+      },
+      {
+        text: "A Super Admin can customize every step. Press Customize beside Product, or Next.",
+        path: FLOWS,
+        target: "button:Customize the stages of first step*",
         action: true,
-        enter: { Name: "Final review", Content: true, "Quality Assurance": true, "Domain to add": "Development" },
       },
       {
-        text: "The preview: Will create 2 flows, one per starting domain. Tick Development as a starting domain too, or press Next.",
+        text: "Untick Design review: this step goes from In design straight to Handoff. Or press Next.",
         path: FLOWS,
-        target: "field:Development",
-        enter: { Development: true },
+        target: "field:Design review",
+        enter: { "Design review": false },
       },
       {
-        text: "Development can't start this route: its next step is Development too. V2 skipped it without saying; here it's named and Create is blocked. Untick it, or press Next.",
+        text: "Last, the domain it is for: only that domain's initiators and Admins can choose it for an AV. Choose Development, or press Next.",
         path: FLOWS,
-        target: "field:Development",
-        enter: { Development: false },
+        target: "field:Assign to",
+        enter: { "Assign to": "Development" },
       },
-      press("Press Create 2 Flows, or Next.", "Create 2 Flows"),
-      on("“2 flows added”: Final review now starts at Content and at Quality Assurance, each its own flow with its own owner."),
+      press("Press Add Flow, or Next.", "Add Flow"),
+      on("“Flow added”: “Design, then build” was added to Development. Its tag says Development while its route starts at Product: Development's AVs on it go to Product first."),
     ],
-    name: "One flow for several domains",
-    demonstrates: "The Super Admin's view: every domain's flows, the owner filter, and creating one flow per starting domain.",
+    name: "Add a flow for another domain",
+    demonstrates: "The Super Admin's view: every domain's flows, the assigned-domain filter, a route that starts elsewhere, customizing any step, and assigning the flow.",
     conditions: "Eve as Super Admin, on Flows.",
     simulated: "Saved in the prototype only.",
-    expected: "Two flows named Final review, Content → Development and Quality Assurance → Development; Development refused as a start.",
-    task: "Give Content and Quality Assurance the same route to Development.",
+    expected: "Design, then build, assigned to Development: Product → Development, Design review left out at Product.",
+    task: "Give Development a flow that has its work designed first.",
   },
 ];
 

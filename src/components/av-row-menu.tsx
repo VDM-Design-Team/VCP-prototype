@@ -4,11 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   ConfirmDeleteAVModal,
-  DetailCardMenu,
   MIN_ACTION_TOAST_DURATION,
   MoveToBacklogModal,
   useToast,
   type AVTableRow,
+  type DetailCardMenuProps,
 } from "@vdm-design-team/vcp-design-system";
 import { useAddedValues } from "./av-store";
 import { openingEditFrom } from "./edit-return";
@@ -20,10 +20,11 @@ import { quoted } from "./toast-copy";
 const BEFORE_ACCEPTANCE = { remarks: undefined, rejection: undefined, dateAccepted: undefined, handoff: undefined } as const;
 
 /**
- * A list row's ⋯ menu (My Values): the AV page's own DS DetailCardMenu, for that row's Added Value, with the same
+ * A list row's ⋯ menu (My Values): the AV page's own DS DetailCardMenu, which DS AVListPage's My Values preset draws from
+ * `rowMenu` (each row's menu props), for that row's Added Value, with the same
  * moves and dialogs (Edit, Delete after DS ConfirmDeleteAVModal, Backlog after DS MoveToBacklogModal's feedback, Draft,
  * Pending) and the same toasts. A delete stays on the list, and focus goes to the next row's ⋯ (else the previous one's,
- * else the search), never to the page. `actions` goes in the table; `dialogs` beside it. `area` is the list.
+ * else the search), never to the page. `rowMenu` goes to AVListPage; `dialogs` beside it. `area` is the list.
  */
 export function useAVRowMenu(area: React.RefObject<HTMLElement | null>) {
   const router = useRouter();
@@ -36,30 +37,27 @@ export function useAVRowMenu(area: React.RefObject<HTMLElement | null>) {
   const close = () => setDialog(null);
   const focusAfter = useFocusAfterRemove(area);
 
-  const actions = (row: AVTableRow) => {
+  const rowMenu = (row: AVTableRow): Omit<DetailCardMenuProps, "trigger" | "label"> => {
     const av = get(String(row.id));
-    if (!av) return null;
-    return (
-      <DetailCardMenu
-        role={admin ? "admin" : "user"}
-        status={av.status}
-        label={`Actions for ${av.ref}`}
-        onEdit={() => {
-          openingEditFrom(av.id);
-          router.push(`/added-values/${av.id}/edit`);
-        }}
-        onDelete={() => setDialog({ kind: "delete", id: av.id })}
-        onMoveToBacklog={() => setDialog({ kind: "backlog", id: av.id })}
-        onMoveToDraft={() => {
-          moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
-          toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
-        }}
-        onMoveToPending={() => {
-          moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
-          toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
-        }}
-      />
-    );
+    if (!av) return { role: admin ? "admin" : "user", status: row.status?.status ?? "Draft" };
+    return {
+      role: admin ? "admin" : "user",
+      status: av.status,
+      onEdit: () => {
+        openingEditFrom(av.id);
+        router.push(`/added-values/${av.id}/edit`);
+      },
+      onDelete: () => setDialog({ kind: "delete", id: av.id }),
+      onMoveToBacklog: () => setDialog({ kind: "backlog", id: av.id }),
+      onMoveToDraft: () => {
+        moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
+        toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
+      },
+      onMoveToPending: () => {
+        moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
+        toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
+      },
+    };
   };
 
   const dialogs = (
@@ -102,5 +100,5 @@ export function useAVRowMenu(area: React.RefObject<HTMLElement | null>) {
     </>
   );
 
-  return { actions, dialogs };
+  return { rowMenu, dialogs };
 }

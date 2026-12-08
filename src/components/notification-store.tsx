@@ -20,7 +20,8 @@ interface NotificationStore {
   dismissed: readonly { id: string; key: string }[];
   dismiss: (id: string, key: string) => void;
   undoDismiss: (id: string) => void;
-  reset: () => void;
+  /** Back to the samples; a case's own notifications (`CaseDef.notifications`) go on top. */
+  reset: (extra?: readonly AppNotification[]) => void;
   /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
   restore: (snapshot: unknown) => void;
@@ -54,8 +55,8 @@ export function NotificationStoreProvider({ children }: { children: React.ReactN
         setNotifications(snap.notifications);
         setDismissed(snap.dismissed);
       },
-      reset: () => {
-        setNotifications(NOTIFICATIONS);
+      reset: (extra = []) => {
+        setNotifications([...extra, ...NOTIFICATIONS]);
         setDismissed([]);
       },
     }),
