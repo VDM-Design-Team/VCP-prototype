@@ -1,0 +1,55 @@
+# Admin · 06 Domain settings
+
+**ID:** `admin-06-domain-settings` (stable; never reused)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 4.2.0: the Domains list with status, address and search (#509), and the domain's own page (`DomainSettingsPage`, #510)
+**FigJam:** [Admin · 06 Domain settings](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=168-296) (approved 3 Dec 2026; its screens are exported from Figma)
+**Figma:** [VCP Pages - Flows → Domain Page, section 2188:2118](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2188-2118), screens 01–11 and 08b, final 3 Dec 2026
+**Sources:** V2 Domains, AV VCP-14294 (audit briefs SA-D01, D02, D03, D05, D09, D14, D15, D21–D23, D25, D33–D37, D39).
+**Cases:** [`src/scenarios/admin-06-domain-settings.ts`](../src/scenarios/admin-06-domain-settings.ts), runnable from the Scenarios catalogue (`/scenarios`)
+
+## User goal
+Find a domain and set what it has, who opens which of its pages, and whether it is in use.
+
+## Actor, entry points and starting conditions
+- **The Super Admin**, from **Domains** in the rail, then a row's **⋯ → Settings**. Admins and Users have no Domains page.
+- The domain's page is `/domains/settings?domain=product`. Every domain starts Active, with its defaults (below).
+
+## Main steps and decision points
+1. **Find a domain** (Figma A1, A2). Each row shows the name, **Active** or **Inactive** in words, and the address under it. Inactive domains stay in the list. The search in the Domains card matches a name, an address or a pasted URL. When nothing matches: "No domains match your search", and **Clear search**. The search is kept while a domain's page is open.
+2. **Add a domain** (Figma A3). **Add New** → "Add a new Domain": the name, and under it the address it makes, read-only. While you type it says Checking, then **Available**, **Taken** ("Product already has this address. Choose another name.") or **Invalid**. Submit stays on whatever the check says, and checks again: a taken or invalid name keeps the dialog open. Then "Domain added", and the domain is at the end, Active.
+3. **The domain's page** (Figma B1). ← its name, its status and address, **Deactivate domain** (red outlined), then the tabs **Modules**, **Page access** and **Settings** under one save bar (Cancel, Save Changes). Nothing changes until Save Changes, and switching tabs keeps the edits.
+4. **Modules** (Figma B1–B3). Seven areas, each on or off; nothing in one is deleted. Test Script Queue only on Quality Assurance (where the others have Send completed AVs to QA), Kanban only on Development. Turning **Handoff Flows** off asks first, in blue: "Turn off Handoff Flows for Product?", with the domain's own flows and the other domains' flows through it counted. **Turn off Handoff Flows** saves; Cancel goes back with the change still unsaved.
+5. **Page access** (Figma C1). Admin and User columns for each page. A module's pages wait while it is off, with a line saying where to turn it on. The Handoff Flows page is Admins only, locked like Admin Panel.
+6. **Settings** (Figma C2, C3). The cycle length (14 days, for new cycles only), off while Cycles is off. **Announcements to other domains**: when on, which domains, none ticked to begin with, or **All domains**, which ticks and locks every one. Save Changes stays off until one is ticked.
+7. **Deactivate and activate** (Figma D1, D2). **Deactivate domain** asks in red, "Deactivate Product?", counting the AVs on a flow waiting at its step, and applies at once, not with Save Changes. The page then reads Inactive, with a banner; its settings can still be changed. **Activate domain** (blue) applies at once, with no question.
+
+## Alternatives, failures and recovery
+| Condition | What the user sees | How they recover |
+|---|---|---|
+| The search matches nothing | "No domains match your search", Clear search | Clear search, or type another |
+| The name's address is taken | Taken, naming the domain that has it; Submit keeps the dialog open | Choose another name |
+| The name makes no address | Invalid, with the rule; Submit keeps the dialog open | Use a letter or a number |
+| Leaving with changes unsaved (Cancel, ←, the sidebar) | "Are you sure you want to leave?" | Cancel stays, with the changes; Confirm drops them and goes |
+| Handoff Flows turned off | The blue question, with the counts | Turn off Handoff Flows saves; Cancel keeps the change unsaved |
+| Announcements on, no domain ticked | Save Changes off | Tick a domain, or All domains |
+| Deactivate | The red question | Cancel, or Deactivate |
+
+## Completion or exit
+- **Done:** the domain's modules, page access and settings saved ("Changes saved"); or the domain inactive or active again.
+- **Exits:** a flow through a domain where Handoff Flows is off, or that is inactive, can't take new AVs, and the AVs at an inactive step wait there (Admin · 07). Rename and Delete a domain are Admin · 04's.
+
+## The prototype's own rules
+- **One store for every page.** What is saved here is what the other pages read: Handoff Flows off or an inactive domain tags the flows through it on the Handoff Flows page, and keeps them from being chosen on an AV (Admin · 07). Admin · 07's and AV · 09's cases still start with their domains off or inactive, as if set here.
+- **An inactive domain leaves the Admins' and Users' domain switcher**; the Super Admin's keeps it. One that was picked gives way to the first they still have.
+- **Page access and the other modules are kept, but the rails don't follow them yet.**
+- **Each domain's defaults:** Product's are Figma's (Cycles, Holiday Registry and Multipart off); the others have every area on. Send completed AVs to QA is on for Development only. Kanban Board is open to Admins and Users in Development; Test Script Queue to Admins in Quality Assurance.
+- **The address** is `name.valuechainplus.com`, made when the domain is added and kept when it is renamed. The pattern and the Invalid rule ("it needs at least one letter or number") are placeholders until engineering confirms how domains are provisioned.
+- **The counts are the prototype's:** the flows come from the Handoff Flows page (a flow's own domain is the one it is assigned to); the waiting AVs are those on a flow at the domain's step.
+- **The page is one path with the domain in its query**, so the static export has it for every domain, one added in the prototype too.
+
+## Decided (3 Dec 2026)
+- Domains list: a search in the card; each row's status in words and its address; one ⋯ per row (Settings, Rename, Delete). Inactive domains stay.
+- The domain's settings are a page, not a dialog, with one save bar and the system's leave question.
+- Handoff Flows off stops new AVs on every flow with the domain on its route, other domains' too; AVs on a flow finish. It asks first, in blue.
+- The Handoff Flows page stays Admins only.
+- Deactivate asks in red and applies at once; AVs on a flow wait at an inactive domain's step until it is active again. Activate applies at once.

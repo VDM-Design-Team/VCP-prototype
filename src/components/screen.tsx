@@ -4,6 +4,7 @@ import * as React from "react";
 import { useTheme } from "next-themes";
 import { AppShell, NotificationPopover, ReportProblemModal, Sidebar, TopBar, useToast } from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
+import { useSettings } from "./settings-store";
 import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railFor } from "./roles";
@@ -91,6 +92,16 @@ export function Screen({
   const push = useGuardedPush();
   const { resolvedTheme, setTheme } = useTheme();
   const { collapsed, setCollapsed, role, domain, setDomain } = useShellState();
+  /* Admin · 06: an inactive domain leaves the Admins' and Users' switcher (the Super Admin's keeps it, to set it up), and
+     one of theirs that becomes inactive gives way to the first they still have. */
+  const { unavailableDomains } = useSettings();
+  const switchable = React.useMemo(
+    () => domainsFor(role).filter((d) => role === "super-admin" || unavailableDomains[d] !== "inactive"),
+    [role, unavailableDomains],
+  );
+  React.useEffect(() => {
+    if (switchable.length && !switchable.includes(domain)) setDomain(switchable[0]);
+  }, [switchable, domain, setDomain]);
   /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning. */
   const userType = role === "admin" ? (domain === "Development" ? "admin-dev" : "admin") : railFor(role);
   const mounted = useMounted();
@@ -112,7 +123,7 @@ export function Screen({
               /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
               showDomainSelector
               domain={domain}
-              domains={domainsFor(role)}
+              domains={switchable}
               onDomainChange={setDomain}
               collapsed={collapsed}
               onToggleCollapse={() => setCollapsed(!collapsed)}
