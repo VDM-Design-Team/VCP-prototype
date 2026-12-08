@@ -9,9 +9,8 @@ import { VIEWER, isInitiator } from "@/data/added-values";
 export default function DraftsScreen() {
   return (
     <AVListScreen
+      page="drafts"
       active="drafts"
-      title="Drafts"
-      omit={["status", "initiator"]}
       include={(av) => av.status === "Draft" && isInitiator(av, VIEWER.name)}
       empty={{ title: "No drafts", description: "An Added Value you start and don't submit waits here." }}
       emptyAction={<CreateAVButton />}

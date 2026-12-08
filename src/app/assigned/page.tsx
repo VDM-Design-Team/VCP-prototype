@@ -7,10 +7,8 @@ import { ARCHIVED, VIEWER } from "@/data/added-values";
 export default function AssignedScreen() {
   return (
     <AVListScreen
+      page="assigned"
       active="assigned"
-      title="Assigned"
-      bulk
-      omit={["assignee"]}
       include={(av) => av.status !== "Draft" && av.assignees.some((a) => a.name === VIEWER.name) && !ARCHIVED.includes(av.status)}
       empty={{ title: "Nothing assigned to you", description: "Added Values assigned to you show here until they're done." }}
     />

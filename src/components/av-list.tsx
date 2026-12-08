@@ -3,10 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  AV_LIST_PAGES,
   AVListPage,
   EmptyState,
   Icon,
   PENDING_REJECTION_REASONS,
+  type AVListPageKind,
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
@@ -140,35 +142,28 @@ const compare: Record<string, (a: AddedValue, b: AddedValue) => number> = {
 };
 
 /**
- * A list screen of Added Values — Assigned, Manage, the Archive pages — as
- * Figma draws them: the page title, the filter row, and AVTable. Each row's
- * reference opens the AV's page.
+ * A list screen of Added Values — Assigned, Drafts, Manage, the Archive pages — on DS `AVListPage`'s preset for the page
+ * (`page`): the preset sets the title, which filter fields it has and whether it has the checkboxes and the bulk bar, so
+ * the list follows the design system with each release. This screen passes the data and every handler; the preset keeps
+ * only what its page has. Each row's reference opens the AV's page.
  */
 export function AVListScreen({
   active,
-  title,
+  page: kind,
   include,
   empty,
   emptyAction,
-  bulk,
-  omit = [],
 }: {
   active: string;
-  title: string;
+  /** Which list page this is: DS `AV_LIST_PAGES`. */
+  page: AVListPageKind;
   /** Which AVs this list shows. */
   include: (av: AddedValue) => boolean;
   empty: { title: string; description: string };
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
-  /** Row checkboxes and the bulk bar (AV · 09). */
-  bulk?: boolean;
-  /**
-   * Filters that make no sense on this list (decided 10 Nov 2026: every list has Manage's filters and pages,
-   * less these): Status where every row has one status, Assignee on your own Assigned list, Initiator on your
-   * Drafts.
-   */
-  omit?: readonly ("status" | "assignee" | "initiator")[];
 }) {
+  const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
   const { avs } = useAddedValues();
   const [search, setSearch] = React.useState("");
@@ -223,7 +218,7 @@ export function AVListScreen({
   const filters: FilterBarProps = {
     search,
     onSearchChange: filter(setSearch),
-    ...(!omit.includes("status") && { status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) } }),
+    status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) },
         priority: {
           options: [{ value: ALL, label: "All priorities" }, ...["Urgent", "High", "Normal", "Low"].map((u) => ({ value: u, label: u }))],
           value: priority,
@@ -233,20 +228,14 @@ export function AVListScreen({
         tags: { options: [...new Set(mine.flatMap((av) => av.tags))].sort(), value: tags, onChange: filter(setTags), placeholder: "Select tags" },
         period: { value: period, onChange: filter(setPeriod), placeholder: "Select period", presets: PERIODS },
         users: [
-          ...(omit.includes("assignee")
-            ? []
-            : [
-                {
-                  label: "Assignee",
-                  placeholder: "Select User",
-                  options: [{ value: UNASSIGNED, label: "Unassigned" }, ...people((av) => av.assignees.map((a) => a.name))],
-                  value: assignee,
-                  onChange: filter(setAssignee),
-                },
-              ]),
-          ...(omit.includes("initiator")
-            ? []
-            : [{ label: "Initiator", placeholder: "Select User", options: people((av) => av.initiators), value: initiator, onChange: filter(setInitiator) }]),
+          {
+            label: "Assignee",
+            placeholder: "Select User",
+            options: [{ value: UNASSIGNED, label: "Unassigned" }, ...people((av) => av.assignees.map((a) => a.name))],
+            value: assignee,
+            onChange: filter(setAssignee),
+          },
+          { label: "Initiator", placeholder: "Select User", options: people((av) => av.initiators), value: initiator, onChange: filter(setInitiator) },
         ],
     onReset: () => {
         setSearch("");
@@ -274,7 +263,7 @@ export function AVListScreen({
         /* Where a guided case's step points: see src/scenarios/types.ts. */
         <div ref={listRef} data-case-step="av-list">
           <AVListPage
-            title={title}
+            page={kind}
             filters={filters}
             table={{
               rows,
@@ -285,8 +274,9 @@ export function AVListScreen({
                 const parent = avs.find((x) => x.id === avs.find((a) => a.id === row.id)?.parent);
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
-              caption: title,
-              ...(bulk ? { selectable: true, selected, onSelectedChange: setSelected } : {}),
+              caption: preset.title,
+              selected,
+              onSelectedChange: setSelected,
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -307,13 +297,13 @@ export function AVListScreen({
                 />
               ),
             }}
-            {...(bulk ? { bulk: bar } : {})}
+            bulk={bar}
           />
         </div>
       }
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
-      {bulk && dialogs}
+      {preset.bulk && dialogs}
     </Screen>
   );
 }

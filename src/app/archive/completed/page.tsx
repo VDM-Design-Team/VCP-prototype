@@ -6,9 +6,8 @@ import { AVListScreen } from "@/components/av-list";
 export default function ArchiveCompletedScreen() {
   return (
     <AVListScreen
+      page="archive-completed"
       active="archive/completed"
-      title="Completed"
-      omit={["status"]}
       include={(av) => av.status === "Completed"}
       empty={{ title: "Nothing here yet", description: "Added Values that were handed off and accepted show here." }}
     />
