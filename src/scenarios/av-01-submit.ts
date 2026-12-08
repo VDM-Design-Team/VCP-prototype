@@ -32,7 +32,7 @@ export const DOMAIN_TAG_SETS: Record<AVDomain, readonly string[]> = {
   development: DOMAIN_TAGS,
   design: ["Design", "Visual design", "UX research"],
 };
-export const DOMAIN_NAMES: Record<AVDomain, string> = { development: "Development", design: "Design" };
+export const DOMAIN_NAMES: Record<AVDomain, string> = { development: "Development", design: "Product" };
 /** The tags an AV of `domain` can take: the global ones and its domain's. */
 export const tagOptions = (domain: AVDomain): SearchSelectOption[] => [
   ...GLOBAL_TAGS.map((t) => ({ value: t, label: t, group: "Global" })),

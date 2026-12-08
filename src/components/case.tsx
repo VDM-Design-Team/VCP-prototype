@@ -254,9 +254,9 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
         /* Isolation: nothing carries over from what ran before, shell state included. */
         reset(found.case.avs);
         resetHolidays();
-        resetNotifications();
+        resetNotifications(found.case.notifications);
         resetBudgets();
-        resetSettings();
+        resetSettings(found.case.settings);
         dismissAll();
         setRole(found.case.role);
         setDomain(found.case.domain ?? ADMIN_DOMAINS[0]);

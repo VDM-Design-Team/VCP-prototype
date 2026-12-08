@@ -15,8 +15,10 @@ import {
 import { Screen } from "./screen";
 import { BulkActions } from "./bulk-actions";
 import { useAddedValues } from "./av-store";
+import { useSettings, type UnavailableDomains } from "./settings-store";
 import { PEOPLE, TODAY } from "@/data/gantt";
 import { isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
+import { flowCard } from "@/data/flows";
 
 const DAY = 86_400_000;
 const dayOf = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
@@ -34,10 +36,9 @@ function multipartOf(av: AddedValue, all: readonly AddedValue[]): AVTableRow["mu
 
 /**
  * A person's home domain, for the members' tooltips (Admin · 03, Figma 2007:182516: "Jack (Development) —
- * Assignee"). The prototype's rule: the planning team (the Gantt's people) is Development's; anyone else is Design
- * (Figma writes "Design").
+ * Assignee"). The prototype's rule: the planning team (the Gantt's people) is Development's; anyone else is Product.
  */
-const homeDomain = (name: string) => (PEOPLE.some((p) => p.name === name) ? "Development" : "Design");
+const homeDomain = (name: string) => (PEOPLE.some((p) => p.name === name) ? "Development" : "Product");
 
 /** Members, as Figma's Manage table lists them: the initiators first, then the assignees; someone who is both says so. */
 function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {
@@ -50,8 +51,26 @@ function membersOf(av: AddedValue): NonNullable<AVTableRow["members"]> {
   }));
 }
 
+/**
+ * AV · 12 (DS 4.3.0): an AV on a flow carries the flow's tag, the same on every AV of the flow, as the Flow card is
+ * (decided reviewing DS #506, 3 Dec 2026): the step the flow is at, not this AV's own; Paused while the AV at that step
+ * is in the Backlog; Stopped where a step was rejected; Completed at the last. None before the flow starts. The AV that
+ * follows the flow from outside its route carries it too (decided 7 Dec 2026). Admin · 07 (DS 4.4.0): Waiting while the
+ * step it is at is in an inactive domain, over Paused.
+ */
+function flowTag(av: AddedValue, all: readonly AddedValue[], unavailable: UnavailableDomains): AVTableRow["flow"] {
+  const journey = av.journey;
+  if (!journey) return undefined;
+  const of = journey.visits.length;
+  if (journey.completed) return { name: journey.flowName, step: of, of, state: "completed" };
+  if (journey.at === undefined) return undefined;
+  const { state } = flowCard(av, journey, (id) => all.find((a) => a.id === id));
+  const waiting = (state === "in-progress" || state === "paused") && unavailable[journey.visits[journey.at].domain] === "inactive";
+  return { name: journey.flowName, step: journey.at + 1, of, state: waiting ? "waiting" : state === "in-progress" ? undefined : state };
+}
+
 /** One AV as AVTable draws it. */
-function toRow(av: AddedValue, all: readonly AddedValue[] = []): AVTableRow {
+function toRow(av: AddedValue, all: readonly AddedValue[] = [], unavailable: UnavailableDomains = {}): AVTableRow {
   const left = av.dueDate ? dayOf(av.dueDate) - dayOf(TODAY) : undefined;
   return {
     id: av.id,
@@ -69,6 +88,7 @@ function toRow(av: AddedValue, all: readonly AddedValue[] = []): AVTableRow {
     members: membersOf(av),
     lastUpdated: updatedLabel(av),
     multipart: multipartOf(av, all),
+    flow: flowTag(av, all, unavailable),
     /* DS 2.0.0's row flags (Figma's Rejected_AV_Indicator and Backlogged_AV_Indicator): the reason in the tooltip. Backlogged is
        grey, not Figma's green (decided 17 Nov 2026). The prototype has no BESA data, so no seal. */
     rejected:
@@ -175,6 +195,7 @@ export function AVListScreen({
       list?.querySelector<HTMLElement>('input[aria-label="Select all rows"]:not(:disabled)') ?? list?.querySelector<HTMLElement>('input[type="search"]') ?? null;
   });
 
+  const { unavailableDomains } = useSettings();
   const mine = avs.filter(include);
   const statusOptions = [...new Set(mine.map(stageLabel))];
   const q = search.trim().toLowerCase();
@@ -190,7 +211,7 @@ export function AVListScreen({
     .sort((a, b) => compare[sort.key](a, b) * (sort.direction === "asc" ? 1 : -1));
   const pageCount = Math.max(Math.ceil(all.length / pageSize), 1);
   const shownPage = Math.min(page, pageCount);
-  const rows = all.slice((shownPage - 1) * pageSize, shownPage * pageSize).map((av) => toRow(av, avs));
+  const rows = all.slice((shownPage - 1) * pageSize, shownPage * pageSize).map((av) => toRow(av, avs, unavailableDomains));
   const filtered = !!q || statuses.length > 0 || (!!priority && priority !== ALL) || tags.length > 0 || !!period.start || !!assignee || !!initiator;
   /* Every filter change starts again from page 1. */
   const filter = <T,>(set: (v: T) => void) => (v: T) => {

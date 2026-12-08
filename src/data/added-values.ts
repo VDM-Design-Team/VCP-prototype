@@ -46,10 +46,10 @@ export const CHAINS: Record<AVDomain, readonly AVChainStep[]> = {
 
 /**
  * Every domain an AV can be initiated to (AV · 08), by `DuplicateToOtherDomain`'s
- * names. Only Design and Development run their own work in the prototype.
+ * names. Only Product and Development run their own work in the prototype.
  */
 export const DOMAINS = [
-  { value: "design", name: "Design (BESA)" },
+  { value: "design", name: "Product" },
   { value: "development", name: "Development" },
   { value: "content", name: "Content" },
   { value: "governance", name: "Governance" },
@@ -59,7 +59,7 @@ export const DOMAINS = [
 
 /** A copy of an AV initiated to another domain (AV · 08), as its original shows it. */
 export interface Duplicate {
-  /** The domain's name: "Design (BESA)". */
+  /** The domain's name: "Product". */
   domain: string;
   /** Its status there; it moves on its own, the original's doesn't. */
   status: string;
@@ -85,18 +85,15 @@ export interface Handoff {
 
 /**
  * V2 Flows (AV VCP-14289, AV · 11): one visit of a flow's route, a domain's own piece of work. A visit whose AV the
- * prototype has names it, and its status, people and dates come from that AV. A visit in a domain the prototype
- * doesn't run (Quality Assurance, Content…) carries them here; one the flow hasn't reached carries nothing.
+ * prototype has names it, and its status comes from that AV. A visit in a domain the prototype doesn't run (Quality
+ * Assurance, Content…) carries its status here; one the flow hasn't reached carries nothing. The Flow card shows no
+ * people or dates (DS 4.2.0), so a visit keeps none.
  */
 export interface JourneyVisit {
-  /** The domain's name, as the flow names it: "Design (BESA)". */
+  /** The domain's name, as the flow names it: "Product". */
   domain: string;
   av?: string;
   status?: AVStatus;
-  assignee?: string;
-  start?: string;
-  due?: string;
-  points?: number;
 }
 
 /** The flow an AV goes through, set when an Admin accepts it with one (AV · 11). */
@@ -126,6 +123,10 @@ export interface Journey {
    */
   initiator?: string;
 }
+
+/** The parts of an Added Value's description that take attached files (not Desired outcome). */
+export type DescribedPart = "problems" | "solutions" | "deliverables";
+export type DescriptionFiles = Partial<Record<DescribedPart, DeliverableFile[]>>;
 
 export interface AddedValue {
   /** The route segment: /added-values/vcp-1203. */
@@ -161,6 +162,12 @@ export interface AddedValue {
   deliverables: string[];
   desiredOutcome: string;
   files: DeliverableFile[];
+  /**
+   * Files attached to the description, by part: Figma's "Attached" under Problems, Solution and Acceptance Criteria /
+   * Deliverables, added with each part's paperclip in edit mode (DS AttachmentsModal). Not the Deliverables card's
+   * `files`, which are the work handed over.
+   */
+  descriptionFiles?: DescriptionFiles;
   links: DeliverableLinkItem[];
   /** Development's Video Links, a section of their own in the deliverables. */
   videoLinks?: DeliverableLinkItem[];
@@ -522,7 +529,7 @@ const SAMPLE_AVS: AddedValue[] = [
     journey: {
       flowId: "flow-design-dev",
       flowName: "Build in Development",
-      visits: [{ domain: "Design (BESA)" }, { domain: "Development" }],
+      visits: [{ domain: "Product" }, { domain: "Development" }],
       viewed: 0,
       at: 0,
     },
