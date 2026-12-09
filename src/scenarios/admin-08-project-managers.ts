@@ -44,7 +44,7 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
       },
       press(
         ACCOUNTS,
-        "Projects they manage appears, from the Super Admin's Projects list. Its helper says where they count: the domains Alice can open, Development and Product (Figma 02). Press Submit before choosing one, or Next.",
+        "Projects they manage appears, from the Super Admin's Projects list. Its helper says where they count: the domains Alice can open, Product and Development (Figma 02). Press Submit before choosing one, or Next.",
         "Submit",
       ),
       {
@@ -100,7 +100,7 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     steps: [
       press(ACCOUNTS, "Press Edit on Marvin Ode, a Project Manager of WHU, or Next.", "Edit Marvin Ode"),
       inDialog(
-        "He is a User in Development and Product. The helper under Projects they manage: “In the domains Marvin Ode can open: Development and Product.”",
+        "He is a User in Product and Development. The helper under Projects they manage: “In the domains Marvin Ode can open: Product and Development.”",
         "field:Projects they manage",
       ),
       {
@@ -116,7 +116,7 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     ],
     name: "A Project Manager who is also an Admin",
     demonstrates: "Admin wins: where someone is an Admin they already have every right on every AV, and the helper says where the projects count (Figma 09).",
-    conditions: "Eve as Super Admin on Accounts. Marvin Ode manages WHU, as a User in Development and Product.",
+    conditions: "Eve as Super Admin on Accounts. Marvin Ode manages WHU, as a User in Product and Development.",
     simulated: "Saving always succeeds.",
     expected: "The helper changes as Admin is ticked; Marvin is saved as Product's Admin, still managing WHU.",
     task: "Make Marvin Ode an Admin of Product, and check what his projects still give him.",
