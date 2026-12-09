@@ -8,6 +8,8 @@ import { INITIATE_SCENARIO } from "./av-08-initiate";
 import { BULK_SCENARIO } from "./av-09-bulk-actions";
 import { MULTIPART_SCENARIO } from "./av-10-multipart";
 import { FLOW_JOURNEY_SCENARIO } from "./av-11-flows";
+import { FLOW_LIFE_SCENARIO } from "./av-12-flow-life";
+import { PROJECT_TAGS_SCENARIO } from "./av-13-project-and-tags";
 import { GANTT_SCENARIO } from "./planning-01-gantt";
 import { CYCLES_SCENARIO } from "./planning-02-cycles";
 import { HOLIDAYS_SCENARIO } from "./planning-03-holidays";
@@ -19,6 +21,8 @@ import { DASHBOARD_SCENARIO } from "./admin-02-dashboard";
 import { MANAGE_SCENARIO } from "./admin-03-manage";
 import { SETTINGS_SCENARIO } from "./admin-04-settings";
 import { FLOWS_SCENARIO } from "./admin-05-flows";
+import { DOMAIN_SETTINGS_SCENARIO } from "./admin-06-domain-settings";
+import { FLOWS_OFF_SCENARIO } from "./admin-07-flows-off";
 import { DISCARD_SCENARIO } from "./av-02-discard";
 import type { ScenarioDef } from "./types";
 
@@ -37,6 +41,8 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   BULK_SCENARIO,
   MULTIPART_SCENARIO,
   FLOW_JOURNEY_SCENARIO,
+  FLOW_LIFE_SCENARIO,
+  PROJECT_TAGS_SCENARIO,
   GANTT_SCENARIO,
   CYCLES_SCENARIO,
   HOLIDAYS_SCENARIO,
@@ -48,6 +54,8 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   MANAGE_SCENARIO,
   SETTINGS_SCENARIO,
   FLOWS_SCENARIO,
+  DOMAIN_SETTINGS_SCENARIO,
+  FLOWS_OFF_SCENARIO,
 ];
 
 export const AREAS = ["AV", "Planning", "Activity", "Admin"] as const;

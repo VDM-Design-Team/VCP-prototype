@@ -247,8 +247,9 @@ export function Catalogue() {
       <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-10">
         {/* Contents: every scenario by area, a jump to each, and the way out. Sticky beside the list on a wide window;
             above it on a narrow one. It scrolls on its own, which clips at its edges: 4 inside (offset outside) keeps
-            the fields' focus rings whole. */}
-        <nav aria-label="Scenarios" className="flex shrink-0 flex-col gap-4 lg:sticky lg:top-10 lg:-mx-1 lg:-mt-1 lg:max-h-screen lg:w-66 lg:overflow-y-auto lg:px-1 lg:pb-10 lg:pt-1">
+            the fields' focus rings whole. Its children never shrink: on a window shorter than the list, the column
+            scrolls instead of squeezing them (Explore the prototype fell to 20 high). */}
+        <nav aria-label="Scenarios" className="flex shrink-0 flex-col gap-4 *:shrink-0 lg:sticky lg:top-10 lg:-mx-1 lg:-mt-1 lg:max-h-screen lg:w-66 lg:overflow-y-auto lg:px-1 lg:pb-10 lg:pt-1">
           <Button
             size="sm"
             variant="secondary"

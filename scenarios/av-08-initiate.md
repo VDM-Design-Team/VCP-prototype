@@ -11,15 +11,15 @@ Send a copy of an Added Value to another domain that has to do its part, and fol
 
 ## Actor, entry points and starting conditions
 - Whoever can edit the AV (AV · 04). Starts on its **edit page**, at any status (decided 9 Nov 2026 for AV · 04).
-- The domains are Design (BESA), Development, Content, Governance, Partners and Quality Assurance; the AV's own domain isn't offered.
+- The domains are Product, Development, Content, Governance, Partners and Quality Assurance; the AV's own domain isn't offered.
 
 ## Main steps and decision points
-1. On the edit page, under the cards: **"Initiate to other Domains"** (DS `InitiateToOtherDomain`; "Duplicate" until DS 2.0.0), one checkbox per other domain: "Initiate to Design (BESA) assignment".
-2. Tick a domain: **"The copy in Design (BESA) domain"** appears under it, a copy of the AV's Title, Problems, Solutions, Acceptance Criteria and Desired Outcome, each editable for that domain (Figma `1141:139495`). Untick it and the copy goes.
+1. On the edit page, under the cards: **"Initiate to other Domains"** (DS `InitiateToOtherDomain`; "Duplicate" until DS 2.0.0), one checkbox per other domain: "Initiate to Product assignment".
+2. Tick a domain: **"The copy in Product domain"** appears under it, a copy of the AV's Title, Problems, Solutions, Acceptance Criteria and Desired Outcome, each editable for that domain (Figma `1141:139495`). Untick it and the copy goes.
 3. **Submit** (the AV's own checks) or **Save as draft** (its title) *(decided 9 Nov 2026: both send the copies)*, plus a **Title for each copy**. It saves the AV and initiates each copy, **"Initiated"** in its domain. The AV keeps its own status; the toast says where it was initiated.
 4. The AV's page then uses the details card's **Initiated to** view: one box per copy with its domain and its status there (Figma `1142:144122`).
 5. **The copy moves on its own:** its status in Initiated to follows its domain ("In design", "For QA"…); the original's stays the same (Figma `1144:46123`).
-6. **Endpoints:** a copy **rejected** in its domain shows a red banner on the original, "This Added Value was rejected in Design (BESA) Domain" (DS 2.0.0's banner; Figma writes "This Task was rejected…"), with that domain's reason. A **backlogged** copy shows a yellow one, "This Task was backlogged in …", with the feedback (Figma `1146:65944`, `1146:65362`).
+6. **Endpoints:** a copy **rejected** in its domain shows a red banner on the original, "This Added Value was rejected in Product Domain" (DS 2.0.0's banner; Figma writes "This Task was rejected…"), with that domain's reason. A **backlogged** copy shows a yellow one, "This Task was backlogged in …", with the feedback (Figma `1146:65944`, `1146:65362`).
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |

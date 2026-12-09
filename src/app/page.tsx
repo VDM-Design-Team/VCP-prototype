@@ -127,7 +127,7 @@ export default function DashboardScreen() {
 
   if (role === "admin") {
     /* Only Development plans in cycles (Planning · 02); another domain's dashboard is its budget, its Value
-       Cards and the strip (Figma's Design Admin dashboard page is empty: the prototype's rule). */
+       Cards and the strip (Figma's Product Admin dashboard page is empty: the prototype's rule). */
     const dev = domainValue === "development";
     const view = dev ? dashboardView : "quarter";
     const budget = (
