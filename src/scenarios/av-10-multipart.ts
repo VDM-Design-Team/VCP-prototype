@@ -169,7 +169,7 @@ export const MULTIPART_CASES: readonly CaseDef[] = [
       press(PART_IDS[2], "A part's page. Open ⋮, or press Next.", "step:av-menu"),
       press(PART_IDS[2], "Choose Edit, or press Next.", "button:Edit"),
       {
-        text: "Projects, AV Category, Type and Urgency are greyed: the part takes them from its parent (Figma 1404:132644; DS #333). The rest can change.",
+        text: "Project, Tags, Type and Urgency are greyed: the part takes them from its parent (Figma 1404:132644; DS #333). Tags is greyed as a whole, since the category is in it (DS 6.0.0). The rest can change.",
         target: "step:details",
         path: "/added-values/*/edit",
       },
@@ -178,7 +178,7 @@ export const MULTIPART_CASES: readonly CaseDef[] = [
     demonstrates: "A part's inherited fields are locked on its edit page.",
     conditions: "Eve as Admin on part 3 of VCP-1203.",
     simulated: "Nothing is saved unless you save.",
-    expected: "The four fields shown but disabled; Assignee, dates, Cycle, Tags and Capacity Points still editable.",
+    expected: "The four fields shown but disabled; Assignee, dates, Cycle and Capacity Points still editable.",
     task: "As an admin, see what you can change on a part of the collapsible sidebar.",
   },
   {

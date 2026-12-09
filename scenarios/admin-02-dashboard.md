@@ -3,14 +3,14 @@
 **ID:** `admin-02-dashboard` (stable; never reused)
 **Status:** Implemented in the prototype · Not approved as product behaviour yet · **Depends on DS #354** (`ValueCards` exported from the package) and **#362** (the amber Carried Over dot), not merged. The prototype runs a local DS build on current `main` (which has the dashboard pieces), with the open PRs it uses merged in.
 **FigJam:** [Admin · 02 Admin dashboard](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=80-245) (decision diagram, then screen by screen, drawn from the prototype's screens)
-**Figma sources:** VCP Pages - Flows, Dashboard Page `947:304368`: Cycle view `951:370905`, Quarter view `961:372017`, tooltips and dropdowns `964:375279`, Swapping Views `964:374002`, Cycle Summary States `964:375278`. Design Admin's Dashboard page `996:14932` is empty.
+**Figma sources:** VCP Pages - Flows, Dashboard Page `947:304368`: Cycle view `951:370905`, Quarter view `961:372017`, tooltips and dropdowns `964:375279`, Swapping Views `964:374002`, Cycle Summary States `964:375278`. Product Admin's Dashboard page `996:14932` is empty.
 **Cases:** [`src/scenarios/admin-02-dashboard.ts`](../src/scenarios/admin-02-dashboard.ts), runnable from the Scenarios catalogue (`/scenarios`); the rules are in [`src/data/dashboard.ts`](../src/data/dashboard.ts)
 
 ## User goal
 See how the domain's cycle and quarter are going: points, capacity, budget and what's waiting.
 
 ## Actor, entry points and starting conditions
-- **An admin**, on the **Dashboard** (first in the rail). The prototype's admin looks after Development, Design (BESA) and Content (Admin · 01), and the rail's switcher picks which.
+- **An admin**, on the **Dashboard** (first in the rail). The prototype's admin looks after Development, Product and Content (Admin · 01), and the rail's switcher picks which.
 - **Development** plans in fortnightly cycles (Planning · 02), so its dashboard has two views, **Cycle** and **Quarter** (Figma). Today is 05/11/2026, in C44 (27 Oct – 9 Nov).
 - **A user** sees only their own figures: their **Value Cards**, then **In Case You Missed it**. No team figures, no switch and no filters (Figma's `ICYMI_Dashboard`, `1552:13939`; *decided by CDL, 1 Dec 2026 on #52*). The super admin's dashboard is not part of this scenario.
 
@@ -28,7 +28,7 @@ The whole page is DS `DashboardPage`: the header and the cards in Figma's order,
    - **Cycle Burndown** (DS `CycleBurndown`): what's left each working day, against an even burn; Completed, Remaining, Off-track under it.
 3. **Quarter view** (Figma `961:372017`): **Domain Budget** (Admin · 01), **Value Cards**, and **Cycle Performance** (DS `CyclePerformance`), each cycle of the quarter as Available, Overdue and Completed, with its own filters (All or a team, quarter, year). No header filters.
 4. **The view is kept** while the admin moves around the app, and a guided case can start on either.
-5. **Another domain** (Design (BESA), Content) plans no cycles: no switch, and its dashboard is the Quarter view alone, its **Domain Budget** and its **Value Cards** (DS `DashboardPage`'s `QuarterOnly`). No Cycle Performance. **In Case You Missed it stays**, after the Value Cards: it's about your own late work, not cycles *(decided by CDL, 1 Dec 2026 on #52)*. Its DS section is VCP-design-system#470; until that's released, the prototype shows no strip here.
+5. **Another domain** (Product, Content) plans no cycles: no switch, and its dashboard is the Quarter view alone, its **Domain Budget** and its **Value Cards** (DS `DashboardPage`, `audience="admin-without-cycles"`). No Cycle Performance. **In Case You Missed it stays**, after the Value Cards: it's about your own late work, not cycles *(decided by CDL, 1 Dec 2026 on #52; DS VCP-design-system#470)*.
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
