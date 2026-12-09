@@ -685,6 +685,9 @@ function Form({ editing }: { editing?: AddedValue }) {
                   name: d.name,
                   /* Already initiated there: it can't go twice. */
                   disabled: editing.duplicates?.some((x) => x.domain === d.name),
+                  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12d): an inactive domain stays listed, greyed, with
+                     Inactive beside it, and can't be ticked. Copies sent there before wait for it. */
+                  status: unavailableDomains[d.name] === "inactive" ? ("inactive" as const) : undefined,
                 }))}
                 value={initiate}
                 onChange={(value, change) => {

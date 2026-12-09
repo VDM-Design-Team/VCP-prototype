@@ -19,6 +19,12 @@ interface ShellState {
    */
   domain: string;
   setDomain: (domain: string) => void;
+  /**
+   * The domains Eve is in as a User or an Admin: Development, Product and Content, unless a case starts her with others
+   * (Admin · 06: Product as her only domain, Figma 12b). The Super Admin's switcher lists every domain whatever this is.
+   */
+  myDomains: readonly string[];
+  setMyDomains: (domains: readonly string[]) => void;
   /** Admin · 02: the Development admin's dashboard view, Cycle or Quarter (Figma's switch); kept between screens. */
   dashboardView: DashboardView;
   setDashboardView: (view: DashboardView) => void;
@@ -41,12 +47,16 @@ export function ShellStateProvider({ children }: { children: React.ReactNode }) 
   /* A page opened directly starts in a role whose rail has it. */
   const [role, setRoleState] = React.useState<Role>(() => roleForPath(pathname));
   const [domain, setDomain] = React.useState(ADMIN_DOMAINS[0]);
+  const [myDomains, setMyDomains] = React.useState<readonly string[]>(ADMIN_DOMAINS);
   /* A new role keeps the domain if its switcher lists it, and otherwise starts on its first: the super admin's
      Governance isn't one of Eve's as a user. */
-  const setRole = React.useCallback((next: Role) => {
-    setRoleState(next);
-    setDomain((current) => (domainsFor(next).includes(current) ? current : domainsFor(next)[0]));
-  }, []);
+  const setRole = React.useCallback(
+    (next: Role) => {
+      setRoleState(next);
+      setDomain((current) => (domainsFor(next, myDomains).includes(current) ? current : domainsFor(next, myDomains)[0]));
+    },
+    [myDomains],
+  );
   const [dashboardView, setDashboardView] = React.useState<DashboardView>("cycle");
   const leaveGuard = React.useRef<((go: () => void) => boolean) | null>(null);
   const setLeaveGuard = React.useCallback((guard: ((go: () => void) => boolean) | null) => {
@@ -54,7 +64,7 @@ export function ShellStateProvider({ children }: { children: React.ReactNode }) 
   }, []);
   return (
     <ShellStateContext.Provider
-      value={{ collapsed, setCollapsed, role, setRole, domain, setDomain, dashboardView, setDashboardView, leaveGuard, setLeaveGuard }}
+      value={{ collapsed, setCollapsed, role, setRole, domain, setDomain, myDomains, setMyDomains, dashboardView, setDashboardView, leaveGuard, setLeaveGuard }}
     >
       {children}
     </ShellStateContext.Provider>
@@ -66,11 +76,11 @@ export const ADMIN_DOMAINS = ["Development", "Product", "Content"];
 
 /**
  * The rail's domain switcher, for each role (decided 2 Dec 2026: not only an admin's). A user and an admin switch
- * between Eve's three domains, the super admin between every domain. The switcher keeps its own list, not the
- * Domains page's (Admin · 04).
+ * between Eve's domains (`mine`: her three, unless a case says otherwise), the super admin between every domain. The
+ * switcher keeps its own list, not the Domains page's (Admin · 04).
  */
-export const domainsFor = (role: Role): readonly string[] =>
-  role === "super-admin" ? DOMAINS.map((d) => d.name) : ADMIN_DOMAINS;
+export const domainsFor = (role: Role, mine: readonly string[] = ADMIN_DOMAINS): readonly string[] =>
+  role === "super-admin" ? DOMAINS.map((d) => d.name) : mine;
 
 /** Navigate in the app, unless the page asks first (unsaved edits): then it decides. */
 export function useGuardedPush() {

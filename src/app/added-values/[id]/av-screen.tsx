@@ -30,6 +30,7 @@ import {
   PageTitle,
   PENDING_REJECTION_REASONS,
   rejectedBanner,
+  inactiveDomainBanner,
   RejectPendingAVModal,
   RemoveFromHandoffFlowModal,
   removedFromHandoffFlow,
@@ -224,6 +225,9 @@ export function AVScreen({ id }: { id: string }) {
   const rejection = av.rejection && PENDING_REJECTION_REASONS.find((r) => r.value === av.rejection!.reason);
   /* AV · 11: only the flows assigned to the AV's own domain are offered, wherever their routes start (DS 4.0.0). */
   const ownDomain = domainName(av.domain);
+  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12c): a Super Admin opening an AV of an inactive domain only looks. A
+     banner says so; no status buttons, no ⋮, no comment box, and the Deliverables can't be changed. */
+  const lookOnly = role === "super-admin" && unavailableDomains[ownDomain] === "inactive";
   const domainFlows = flowsOf(flows, ownDomain);
   /* The flow the initiator chose, while the AV waits to be accepted. One deleted since isn't shown: the accept dialog
      says it has gone. */
@@ -248,7 +252,7 @@ export function AVScreen({ id }: { id: string }) {
                   submitted from its edit page (AV · 04). Neither has an AV that follows its flow from outside the route
                   while the flow is under way (Figma 09, decided 7 Dec 2026): the flow's steps move it, and it is
                   Completed with the flow. Its ⋮ stays. */}
-              {viewer && av.status !== "Draft" && !followsFlow(av) && (
+              {viewer && !lookOnly && av.status !== "Draft" && !followsFlow(av) && (
                 <StatusProgression
                   role={viewer}
                   {...(av.step ? { step: av.step } : { status: av.status })}
@@ -257,42 +261,50 @@ export function AVScreen({ id }: { id: string }) {
                 />
               )}
               {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts. */}
-              <div data-case-step="av-menu" className="flex">
-                <DetailCardMenu
-                  role={admin ? "admin" : "user"}
-                  status={av.status}
-                  /* Decided 9 Nov 2026: the same edit page at every status (AV · 04). */
-                  onEdit={() => {
-                    openingEditFrom(av.id);
-                    router.push(`/added-values/${av.id}/edit`);
-                  }}
-                  onDelete={() => setDialog("delete")}
-                  /* `DetailCardMenu` owns which moves a role and a status get. Decided
-                     13 Nov 2026: an admin also gets them on a Rejected AV (Backlog,
-                     Pending, Draft) and on one that is accepted, on a domain step or in
-                     Review (Backlog, Draft). Every move is the same whatever it leaves. */
-                  /* AV · 05: the Feedback dialog first. */
-                  onMoveToBacklog={() => setDialog("backlog")}
-                  onMoveToDraft={() => {
-                    moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
-                    toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
-                  }}
-                  onMoveToPending={() => {
-                    moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
-                    toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
-                  }}
-                  /* Admin · 07 (DS 4.4.0, decided 7 Dec 2026): Remove from flow, on the flow's own domain's AV of it,
-                     while the flow is proposed or under way. The menu gives it to admins only, never on a Draft. */
-                  flow={liveFlow(av)}
-                  onRemoveFromFlow={() => setDialog("remove-from-flow")}
-                />
-              </div>
+              {!lookOnly && (
+                <div data-case-step="av-menu" className="flex">
+                  <DetailCardMenu
+                    role={admin ? "admin" : "user"}
+                    status={av.status}
+                    /* Decided 9 Nov 2026: the same edit page at every status (AV · 04). */
+                    onEdit={() => {
+                      openingEditFrom(av.id);
+                      router.push(`/added-values/${av.id}/edit`);
+                    }}
+                    onDelete={() => setDialog("delete")}
+                    /* `DetailCardMenu` owns which moves a role and a status get. Decided
+                       13 Nov 2026: an admin also gets them on a Rejected AV (Backlog,
+                       Pending, Draft) and on one that is accepted, on a domain step or in
+                       Review (Backlog, Draft). Every move is the same whatever it leaves. */
+                    /* AV · 05: the Feedback dialog first. */
+                    onMoveToBacklog={() => setDialog("backlog")}
+                    onMoveToDraft={() => {
+                      moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
+                      toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
+                    }}
+                    onMoveToPending={() => {
+                      moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
+                      toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
+                    }}
+                    /* Admin · 07 (DS 4.4.0, decided 7 Dec 2026): Remove from flow, on the flow's own domain's AV of it,
+                       while the flow is proposed or under way. The menu gives it to admins only, never on a Draft. */
+                    flow={liveFlow(av)}
+                    onRemoveFromFlow={() => setDialog("remove-from-flow")}
+                  />
+                </div>
+              )}
             </>
           }
         />
       }
     >
       <div className="grid grid-cols-3 items-start gap-4 py-6">
+        {/* About the page, not the AV: across both columns, as AVPage's `notice` (DS 6.1.0). */}
+        {lookOnly && (
+          <div data-case-step="look-only" className="col-span-3">
+            <Banner {...inactiveDomainBanner({ domain: ownDomain })} />
+          </div>
+        )}
         <div className="col-span-2 flex min-w-0 flex-col gap-4">
           {/* The headlines are DS 2.0.0's (rejectedBanner, backloggedBanner; decided 17 Nov 2026), not Figma's
               "This Task was rejected" and "Remarks". */}
@@ -386,6 +398,8 @@ export function AVScreen({ id }: { id: string }) {
           {/* Where a guided case's step points (Activity · 01): see src/scenarios/types.ts. */}
           <div data-case-step="comments">
             <CommentSection
+              /* Figma 12c: read, never written, while the domain is inactive (DS 6.1.0). */
+              readOnly={lookOnly}
               currentUser={VIEWER}
               members={MEMBERS}
               comments={forViewer(av.comments)}
@@ -474,7 +488,7 @@ export function AVScreen({ id }: { id: string }) {
           {/* The Deliverables card: the work handed over. Only once the AV has been accepted (a Backlog AV, only if it was),
               and only here, never on the edit page. Its assignees add and change it; everyone else reads it. */}
           {(ACCEPTED.includes(av.status) || (av.status === "Backlog" && (!!av.dateAccepted || av.history.some((h) => h.to === "Accepted")))) &&
-            (av.assignees.some((a) => a.name === VIEWER.name) ? (
+            (!lookOnly && av.assignees.some((a) => a.name === VIEWER.name) ? (
               <DeliverablesCard
                 data-case-step="deliverables"
                 domain={av.domain}

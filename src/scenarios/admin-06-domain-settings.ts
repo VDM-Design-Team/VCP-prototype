@@ -1,4 +1,5 @@
 import { DOMAIN_SETTINGS_PATH, settingsPathOf } from "@/data/domain-settings";
+import { ADDED_VALUES } from "@/data/added-values";
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 /**
@@ -26,6 +27,11 @@ const onPage = (text: string, target = "step:domain-settings", path = PAGE): Cas
 const pressOnPage = (text: string, target: string, path = PAGE): CaseStep => ({ text, target, path, action: true });
 
 const base = { status: "Implemented", testing: "Not tested", role: "super-admin", setup: undefined } as const;
+
+/* Row E, while a domain is inactive (Figma 12a–12d, decided 8 Dec 2026, DS 6.1.0): each case starts with Product already
+   inactive, as the Super Admin's Deactivate leaves it. */
+const PRODUCT_INACTIVE = { unavailableDomains: { Product: "inactive" } } as const;
+const sample = (id: string) => ADDED_VALUES.find((av) => av.id === id)!;
 
 export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
   {
@@ -200,6 +206,134 @@ export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
     simulated: "Nothing is sent. The AVs on a flow waiting at Product's step are counted from the prototype's AVs.",
     expected: "Product inactive, out of the Admin's switcher, then active again.",
     task: "Take Product out of use for a while, then bring it back.",
+  },
+  {
+    ...base,
+    id: "admin-06-domain-settings.access-denied",
+    role: "user",
+    domain: "Product",
+    settings: PRODUCT_INACTIVE,
+    start: "/assigned",
+    steps: [
+      {
+        text: "User view. Eve was in Product when a Super Admin deactivated it, and her next click there was Assigned: Access Denied, “Domain: Product”, why, and what to do (Figma 12a). No Go Back: every page in Product would refuse it too.",
+        target: "step:access-denied",
+        path: "/assigned",
+      },
+      {
+        text: "Product has left her domain menu, so it says “Choose a domain”, and there's no Create Added Value. Press Dashboard in the rail, or Next.",
+        target: "button:Dashboard",
+        path: "/assigned",
+        action: true,
+      },
+      {
+        text: "The same on every page until she picks a domain. Open the domain menu and pick Development, or press Next.",
+        target: "button:Development",
+        path: "/",
+        action: true,
+        first: ["button:Choose a domain. No domain chosen"],
+      },
+      { text: "Development's Dashboard. Her AVs in Product are kept: they come back when a Super Admin activates it.", path: "/" },
+    ],
+    name: "In a domain when it's deactivated",
+    demonstrates: "Access Denied on the next page in a domain that was deactivated (Figma 12a), the domain menu's “Choose a domain”, and picking another domain.",
+    conditions: "Eve as User in Product, which a Super Admin has just deactivated.",
+    simulated: "The case starts on the page she opened next; in the product it's the first request after the change, wherever she clicks.",
+    expected: "Access Denied on every page until she picks Development, then Development's pages.",
+    task: "Carry on working after your domain is switched off.",
+  },
+  {
+    ...base,
+    id: "admin-06-domain-settings.only-domain",
+    role: "user",
+    domain: "Product",
+    myDomains: ["Product"],
+    settings: PRODUCT_INACTIVE,
+    start: "/assigned",
+    steps: [
+      {
+        text: "User view. Product was Eve's only domain: Access Denied, and the box says to contact a Super Admin if she needs it sooner (Figma 12b).",
+        target: "step:access-denied",
+        path: "/assigned",
+      },
+      {
+        text: "No domain menu: she has no other domain to pick. Press Dashboard in the rail, or Next.",
+        target: "button:Dashboard",
+        path: "/assigned",
+        action: true,
+      },
+      { text: "The same, until a Super Admin activates Product.", target: "step:access-denied", path: "/" },
+    ],
+    name: "The only domain is deactivated",
+    demonstrates: "Access Denied when the deactivated domain was someone's only one: no domain menu, and who to contact (Figma 12b).",
+    conditions: "Eve as User, in Product only, which a Super Admin has just deactivated.",
+    simulated: "Eve is in Product only for this case; elsewhere she has Development, Product and Content.",
+    expected: "Access Denied on every page, with no domain to switch to.",
+    task: "Find out why VCP won't open.",
+  },
+  {
+    ...base,
+    id: "admin-06-domain-settings.look-only",
+    domain: "Product",
+    settings: PRODUCT_INACTIVE,
+    /* Figma 12c draws a Pending AV with a comment: Lena's VCP-1202, with one. */
+    avs: [{ ...sample("vcp-1202"), comments: sample("vcp-1201").comments }],
+    start: "/added-values/vcp-1202",
+    steps: [
+      {
+        text: "Super Admin view, in Product while it's inactive: Lena's VCP-1202. A banner across the page says Product is inactive and what can't be done (Figma 12c).",
+        target: "step:look-only",
+        path: "/added-values/vcp-1202",
+      },
+      {
+        text: "No Accept, no Reject and no ⋮ beside the title, and Create Added Value is off.",
+        target: "button:Create Added Value",
+        path: "/added-values/vcp-1202",
+      },
+      {
+        text: "The comments can be read, not written: no box, and no Reply, Edit, Delete or reactions. The sort stays.",
+        target: "step:comments",
+        path: "/added-values/vcp-1202",
+      },
+      { text: "To work here again, activate Product on its page (Deactivate and activate a domain).", path: "/added-values/vcp-1202" },
+    ],
+    name: "A Super Admin in an inactive domain",
+    demonstrates: "A Super Admin looks only in an inactive domain: the banner, no status buttons or ⋮, read-only comments, Create Added Value off (Figma 12c).",
+    conditions: "Eve as Super Admin in Product, which is inactive, on a Pending AV.",
+    simulated: "Only the AV page and Create Added Value look only so far; the lists' bulk actions don't yet.",
+    expected: "The AV can be read, nothing on it changed.",
+    task: "Check an AV in a domain that's switched off.",
+  },
+  {
+    ...base,
+    id: "admin-06-domain-settings.initiate",
+    role: "user",
+    settings: PRODUCT_INACTIVE,
+    start: "/added-values/vcp-1200/edit",
+    steps: [
+      {
+        text: "User view, in Development: Eve's Pending AV, open for editing. Under the cards, Initiate to other Domains: Product stays listed, greyed, with Inactive beside it, and can't be ticked (Figma 12d).",
+        target: "step:duplicate",
+        path: "/added-values/*/edit",
+      },
+      {
+        text: "The other domains work as usual. Tick Initiate to Content assignment, or press Next.",
+        target: "step:duplicate",
+        path: "/added-values/*/edit",
+        enter: { "Initiate to Content": true },
+      },
+      {
+        text: "Content's copy opens under it. Copies sent to Product before it was deactivated wait there until it's active again.",
+        target: "step:copy-content",
+        path: "/added-values/*/edit",
+      },
+    ],
+    name: "Initiate while a domain is inactive",
+    demonstrates: "Initiate to other Domains with an inactive domain: listed, greyed, Inactive beside it, can't be ticked (Figma 12d).",
+    conditions: "Eve as User in Development, editing her Pending VCP-1200; Product is inactive.",
+    simulated: "Figma 12d draws it on a new AV; the prototype has Initiate on the edit page, as AV · 08 does.",
+    expected: "Product can't be ticked; Content can.",
+    task: "Send an AV to another domain while Product is switched off.",
   },
 ];
 
