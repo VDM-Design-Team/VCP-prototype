@@ -32,6 +32,8 @@ Find a domain and set what it has, who opens which of its pages, and whether it 
    - **A page whose module is off** leaves everyone's rail. A saved link says **"The Dashboard is off"**, not Access Denied; a Super Admin's has **Open Domain settings** (13b). With the Dashboard off, switching to the domain opens its first row, My Values.
    - **A sub-page** goes on its own, and its group keeps the rest: Gantt Chart off for Admins leaves Planning with Planning List and Holiday Registry, and on the refused page Planning starts open to show them. A group with nothing left goes (13c).
    - **A part of a page that's off** (Export cycle report) isn't there, and nothing says why (13d).
+   - **An Admins' page turned on for Users** joins the User's rail where the Admin rail has it: given Manage AVs and Planning List in Development, Planning comes after Kanban Board, then Manage. Planning holds what was given and Holiday Registry, which moves in from the User's own row (13e).
+   - **On a page she's given, a User looks only** (13f): Manage AVs has no checkbox column and no bulk bar, and the Planning List is read only, with no edits in place or moves, its hints without "This column is editable".
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
@@ -81,10 +83,12 @@ What a deactivated domain does (Figma note 12, screens 12a–12d; FigJam row E):
 - **No new cycles start**, and **no reminders, emails or bell notifications** go out about its AVs.
 
 ## Decided (9 Dec 2026)
-Who opens what (Figma note 13, screens 13a–13d; FigJam row F):
+Who opens what (Figma note 13, screens 13a–13f; FigJam row F):
 - **The rail shows only what the person can open.** A row goes when its page is off for their role or its module is off, and a group with no rows left goes too.
 - **A saved link to a page that's off for their role** shows Access Denied with the page and the domain, and Go Back.
 - **A page whose module is off** says "The … is off", not Access Denied. A Super Admin gets Open Domain settings.
 - **With the Dashboard off**, signing in, switching to the domain and the logo open My Values, its first row.
 - **A part of a page that's off** (Export AVs, Export cycle report) isn't there, and nothing says why.
 - **A change shows at the person's next request**: nothing moves under them while they read.
+- **A page turned on for Users adds its row** where the Admin rail has it, and a Planning page brings Holiday Registry into Planning (13e). A page that's also off isn't given.
+- **A User given an Admins' page looks only** (13f): changing other people's Added Values stays with Admins and Project Managers.

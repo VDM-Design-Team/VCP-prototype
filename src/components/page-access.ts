@@ -62,6 +62,14 @@ export const hiddenRowsFor = (role: Role, settings: Settings | undefined): strin
   [...new Set([...Object.values(ROWS_OF_MODULE).flat(), ...Object.keys(PAGE_OF_ROW)])].filter((key) => refusalOf(key, role, settings));
 
 /**
+ * The Admins' pages Page access gives this domain's Users, for the Sidebar's `givenRows` (Figma 13e, decided 9 Dec 2026):
+ * each row goes where the Admin rail has it, and a Planning page brings Holiday Registry into Planning. The DS leaves out
+ * a row the User rail has already, and one that's also hidden.
+ */
+export const givenRowsFor = (role: Role, settings: Settings | undefined): string[] =>
+  role === "user" && settings ? Object.keys(PAGE_OF_ROW).filter((key) => settings.pageAccess[PAGE_OF_ROW[key]]?.user === true) : [];
+
+/**
  * Whether a part of a page is on for this role (Export cycle report, Export AVs): Figma 13d, rule 5. Off, its button
  * isn't there, and nothing says why.
  */

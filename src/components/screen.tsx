@@ -21,7 +21,7 @@ import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railIn } from "./roles";
 import { settingsPathOf } from "@/data/domain-settings";
-import { PAGE_NAMES, hiddenRowsFor, refusalOf } from "./page-access";
+import { PAGE_NAMES, givenRowsFor, hiddenRowsFor, refusalOf } from "./page-access";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
 import { quoted } from "./toast-copy";
@@ -160,6 +160,8 @@ export function Screen({
             <Sidebar
               userType={userType}
               hiddenRows={hiddenRows}
+              /* Figma 13e: the Admins' pages Page access gives Users come in where the Admin rail has them. */
+              givenRows={givenRowsFor(role, settings)}
               active={active}
               /* A refused sub-page's group starts open, so the rail shows what it still has (Figma 13c, decided 9 Dec 2026);
                  not in the narrow rail, where the group is a flyout that mustn't pop open over the page. */

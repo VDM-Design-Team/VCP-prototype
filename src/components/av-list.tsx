@@ -155,6 +155,7 @@ export function AVListScreen({
   include,
   noun,
   emptyAction,
+  lookOnly = false,
 }: {
   active: string;
   /** Which list page this is: DS `AV_LIST_PAGES`. */
@@ -165,6 +166,11 @@ export function AVListScreen({
   noun: string;
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
+  /**
+   * The list to look at only: no checkbox column and no bulk bar, for a User given an Admins' page (Figma 13f-1,
+   * decided 9 Dec 2026). Changing other people's Added Values stays with Admins and Project Managers.
+   */
+  lookOnly?: boolean;
 }) {
   const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
@@ -281,8 +287,7 @@ export function AVListScreen({
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
               caption: preset.title,
-              selected,
-              onSelectedChange: setSelected,
+              ...(lookOnly ? { selectable: false } : { selected, onSelectedChange: setSelected }),
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -310,13 +315,13 @@ export function AVListScreen({
                 />
               ),
             }}
-            bulk={bar}
+            bulk={lookOnly ? undefined : bar}
           />
         </div>
       }
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
-      {preset.bulk && dialogs}
+      {preset.bulk && !lookOnly && dialogs}
     </Screen>
   );
 }

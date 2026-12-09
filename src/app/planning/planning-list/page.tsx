@@ -18,6 +18,7 @@ import {
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
+import { useShellState } from "@/components/shell-state";
 import { useAddedValues } from "@/components/av-store";
 import { useHolidays } from "@/components/holiday-store";
 import { useSettings } from "@/components/settings-store";
@@ -50,6 +51,13 @@ import { quoted, unavailableLine } from "@/components/toast-copy";
 const NO_FILTERS: PlanningFiltersValue = { search: "", status: "", priority: "" };
 /* A data attribute isn't in the table's props type, so it rides in as a spread; the table passes it to its root. */
 const PLANNING_STEP = { "data-case-step": "planning" };
+
+/* For a User given the page, every cell is read only, so the hints don't say "This column is editable" (Figma 13f-2). */
+const LOOK_ONLY_HINTS = {
+  start: "Start Date affects Due Date.",
+  points: "Points affect Due Date.",
+  due: "Due Date = Approx. Start Date + Approx. Working Days + Buffer",
+};
 type Field = "start" | "due";
 const key = (id: string, field: Field) => `${id}:${field}`;
 /** The assignee pill's date, dd/mm/yyyy as every date. */
@@ -57,6 +65,7 @@ const shortDate = (iso: string) => formatDate(iso);
 
 export default function PlanningListScreen() {
   const router = useRouter();
+  const lookOnly = useShellState().role === "user";
   const { avs, get, moveTo, update } = useAddedValues();
   const { toast } = useToast();
   /* Leave and holidays come from the Holiday Registry (Planning · 03). */
@@ -336,12 +345,19 @@ export default function PlanningListScreen() {
             sort,
             onSortChange: setSort,
             onOpen: (row) => router.push(`/added-values/${row.id}`),
-            onMoveRow,
-            moves: "anywhere",
-            canMove: (row) => get(row.id)?.status !== "Completed",
-            onStartChange,
-            onDueChange,
-            onPointsChange,
+            /* A User here was given the page on Page access: she looks only, with no edits in place and no moves
+               (Figma 13f-2, decided 9 Dec 2026). Changing other people's Added Values stays with Admins. */
+            ...(lookOnly
+              ? /* Nothing moves: without this a Backlog row would still drag (DS: a drop with no handler does nothing). */
+                { hints: LOOK_ONLY_HINTS, canMove: () => false }
+              : {
+                  onMoveRow,
+                  moves: "anywhere" as const,
+                  canMove: (row: PlanningRow) => get(row.id)?.status !== "Completed",
+                  onStartChange,
+                  onDueChange,
+                  onPointsChange,
+                }),
             onAnimationDismiss: (row, field) => setAnimated((s) => new Set([...s].filter((k) => k !== key(row.id, field)))),
             empty: "No Added Values here.",
             /* Where a guided case's step points (Planning · 02): see src/scenarios/types.ts. */
