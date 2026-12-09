@@ -441,11 +441,10 @@ export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
         path: "/planning/gantt-chart",
       },
       {
-        text: "Open Planning in the rail: it keeps Planning List and Holiday Registry. Press Planning List, or Next.",
+        text: "Planning is open in the rail, so she sees what it still has: Planning List and Holiday Registry. Press Planning List, or Next.",
         target: "button:Planning List",
         path: "/planning/gantt-chart",
         action: true,
-        first: ["button:Planning"],
       },
       { text: "The Planning List, as usual. A group with none of its pages left would leave the rail too.", path: "/planning/planning-list" },
     ],
@@ -453,7 +452,7 @@ export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
     demonstrates: "A page under Planning off for the Admin column: its sub-row goes and Planning keeps the rest; a saved link shows Access Denied (Figma 13c; FigJam F3).",
     conditions: "Eve as Admin in Development, where Page access has Gantt Chart off for Admins.",
     simulated: "Gantt Chart is off from the start, as if saved on Development's Page access.",
-    expected: "Planning holds Planning List and Holiday Registry; the Gantt Chart link shows Access Denied.",
+    expected: "The Gantt Chart link shows Access Denied, with Planning open in the rail holding Planning List and Holiday Registry.",
     task: "Open the Gantt Chart from a link a teammate sent.",
   },
   {

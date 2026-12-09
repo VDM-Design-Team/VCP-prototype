@@ -163,6 +163,9 @@ export function Screen({
               /* Figma 13e: the Admins' pages Page access gives Users come in where the Admin rail has them. */
               givenRows={givenRowsFor(role, settings)}
               active={active}
+              /* A refused sub-page's group starts open, so the rail shows what it still has (Figma 13c, decided 9 Dec 2026);
+                 not in the narrow rail, where the group is a flyout that mustn't pop open over the page. */
+              defaultOpen={refusal && active.includes("/") && !collapsed ? [active.split("/")[0]] : undefined}
               onNavigate={(key) => (key === "report" ? setReporting(true) : push(routeFor(key)))}
               /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
               showDomainSelector={switchable.length > 0}

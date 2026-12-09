@@ -30,7 +30,7 @@ Find a domain and set what it has, who opens which of its pages, and whether it 
 9. **Who opens what** (Figma 13a–13d, FigJam row F). What Modules and Page access save is what each person's rail and pages follow.
    - **A page Page access turns off** for their column leaves their rail. A saved link to it shows **Access Denied**: "Page: Task Log Trail", the page and the domain, who to ask, and **Go Back** (13a).
    - **A page whose module is off** leaves everyone's rail. A saved link says **"The Dashboard is off"**, not Access Denied; a Super Admin's has **Open Domain settings** (13b). With the Dashboard off, switching to the domain opens its first row, My Values.
-   - **A sub-page** goes on its own, and its group keeps the rest: Gantt Chart off for Admins leaves Planning with Planning List and Holiday Registry. A group with nothing left goes (13c).
+   - **A sub-page** goes on its own, and its group keeps the rest: Gantt Chart off for Admins leaves Planning with Planning List and Holiday Registry, and on the refused page Planning starts open to show them. A group with nothing left goes (13c).
    - **A part of a page that's off** (Export cycle report) isn't there, and nothing says why (13d).
    - **An Admins' page turned on for Users** joins the User's rail where the Admin rail has it: given Manage AVs and Planning List in Development, Planning comes after Kanban Board, then Manage. Planning holds what was given and Holiday Registry, which moves in from the User's own row (13e).
 
