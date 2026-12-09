@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ACCOUNTS, CATEGORY_LIST, DOMAIN_LIST, MANUALS, PANEL, PROJECT_LIST, TEAMS, chainOf, type Account, type PanelItem, type Team } from "@/data/settings";
+import { ACCOUNTS, ANNOUNCEMENTS, CATEGORY_LIST, DOMAIN_LIST, MANUALS, PANEL, PROJECT_LIST, TEAMS, chainOf, type Account, type Announcement, type PanelItem, type Team } from "@/data/settings";
 import type { HandoffFlowLibraryFlow, HandoffFlowsPage, ManualRow } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, CHAINS_AS_SHIPPED, setChain } from "@/data/added-values";
 import { FLOWS } from "@/data/flows";
@@ -44,6 +44,9 @@ interface SettingsStore {
   setCategories: (items: PanelItem[]) => void;
   manuals: ManualRow[];
   addManual: (manual: ManualRow) => void;
+  /** Admin · 04's announcements, newest first: the admin's Announcements tab and everyone's System Changelog. */
+  announcements: Announcement[];
+  setAnnouncements: (announcements: Announcement[]) => void;
   /** Admin · 05: every domain's flows (V2 Flows). The Flows page shows an admin their domain's, the super admin all. */
   flows: readonly HandoffFlowLibraryFlow[];
   setFlows: (flows: readonly HandoffFlowLibraryFlow[]) => void;
@@ -72,6 +75,7 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
   const [categories, setCategories] = React.useState(CATEGORY_LIST);
   const [manuals, setManuals] = React.useState(MANUALS);
   const [flows, setFlows] = React.useState(FLOWS);
+  const [announcements, setAnnouncements] = React.useState(ANNOUNCEMENTS);
   /* Only domains whose page changed them, or a case set; the rest are their defaults. */
   const [domainStates, setDomainStates] = React.useState<Record<string, DomainState>>({});
   const [domainQuery, setDomainQuery] = React.useState("");
@@ -107,6 +111,8 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
       setCategories,
       manuals,
       addManual: (manual) => setManuals((all) => [manual, ...all]),
+      announcements,
+      setAnnouncements,
       flows,
       setFlows,
       unavailableDomains,
@@ -115,9 +121,9 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
       domainQuery,
       setDomainQuery,
       /* CHAINS is module state (every screen reads it when it draws), so it travels with the snapshot. */
-      snapshot: () => ({ accounts, panel, teams, domains, projects, categories, manuals, flows, domainStates, domainQuery, chains: { ...CHAINS } }),
+      snapshot: () => ({ accounts, panel, teams, domains, projects, categories, manuals, announcements, flows, domainStates, domainQuery, chains: { ...CHAINS } }),
       restore: (s) => {
-        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; categories: typeof categories; manuals: typeof manuals; flows: typeof flows; domainStates: Record<string, DomainState>; domainQuery: string; chains: typeof CHAINS };
+        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; categories: typeof categories; manuals: typeof manuals; announcements: typeof announcements; flows: typeof flows; domainStates: Record<string, DomainState>; domainQuery: string; chains: typeof CHAINS };
         setAccounts(snap.accounts);
         setChain("development", snap.chains.development);
         setChain("design", snap.chains.design);
@@ -127,6 +133,7 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setProjects(snap.projects);
         setCategories(snap.categories);
         setManuals(snap.manuals);
+        setAnnouncements(snap.announcements);
         setFlows(snap.flows);
         setDomainStates(snap.domainStates);
         setDomainQuery(snap.domainQuery);
@@ -141,12 +148,13 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setProjects(PROJECT_LIST);
         setCategories(CATEGORY_LIST);
         setManuals(MANUALS);
+        setAnnouncements(ANNOUNCEMENTS);
         setFlows(setup.flows ?? FLOWS);
         setDomainStates(statesFrom(setup.domains ?? DOMAIN_LIST, setup.unavailableDomains));
         setDomainQuery("");
       },
     }),
-    [accounts, panel, teams, domains, projects, categories, manuals, flows, unavailableDomains, stateOf, domainStates, domainQuery],
+    [accounts, panel, teams, domains, projects, categories, manuals, announcements, flows, unavailableDomains, stateOf, domainStates, domainQuery],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

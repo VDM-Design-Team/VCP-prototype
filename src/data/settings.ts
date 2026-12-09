@@ -1,4 +1,4 @@
-import type { DomainAccessRow, ManualRow } from "@vdm-design-team/vcp-design-system";
+import type { AnnouncementsPanelProps, DomainAccessRow, ManualRow } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, DOMAINS } from "./added-values";
 import { PEOPLE, PROJECTS } from "./gantt";
 
@@ -128,3 +128,13 @@ export function ago(iso: string, today: string) {
   const years = Math.round(days / 365);
   return years === 1 ? "1 year ago" : `${years} years ago`;
 }
+
+/** Admin · 04: the releases an admin announces (DS AnnouncementsPanel, Figma's Announcement Tab), newest first. A user reads the
+    same list as the System Changelog (their Changelog tab), and so does an admin's View Changelog. Sample data. */
+/** One of DS AnnouncementsPanel's announcements (the package exports the panel's props, not the record's own name). */
+export type Announcement = AnnouncementsPanelProps["announcements"][number];
+export const ANNOUNCEMENTS: Announcement[] = [
+  { id: "r3", title: "Domain budgets", version: "v1.20.0", kind: "feature", date: "2026-11-02", description: "A super admin sets each domain's points for a quarter; an admin sees what's left.", features: ["Domain Budget page", "The budget card on the dashboard"] },
+  { id: "r2", title: "Bulk actions on lists", version: "v1.19.2", kind: "update", date: "2026-10-19", description: "Change the status, urgency or cycle of several Added Values at once.", features: ["The bulk bar on Assigned and Manage", "A summary of what couldn't change"] },
+  { id: "r1", title: "Gantt chart", version: "v1.19.0", kind: "experimental", date: "2026-10-05", description: "Planned work over time, by person.", features: ["Cycle, month and year views"] },
+];

@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   ACCOUNT_STATUS_OPTIONS,
+  AnnouncementsPanel,
   ChangePasswordForm,
   DomainCard,
-  EmptyState,
   Field,
-  Icon,
   Input,
   AddManualModal,
   ManualsTable,
@@ -46,11 +46,6 @@ import { quoted } from "@/components/toast-copy";
    kept 7 Dec 2026), so a user's Manuals is the same table with no Add Manual. Users and Admin Panel are the
    domain picked in the rail's switcher. The Admin Panel's Teams card is decided, not drawn (Admin · 02, 10 Nov 2026). */
 
-const RELEASES = [
-  { id: "r3", title: "Domain budgets", version: "v1.20.0", kind: "feature" as const, date: "2026-11-02", description: "A super admin sets each domain's points for a quarter; an admin sees what's left.", features: ["Domain Budget page", "The budget card on the dashboard"] },
-  { id: "r2", title: "Bulk actions on lists", version: "v1.19.2", kind: "update" as const, date: "2026-10-19", description: "Change the status, urgency or cycle of several Added Values at once.", features: ["The bulk bar on Assigned and Manage", "A summary of what couldn't change"] },
-  { id: "r1", title: "Gantt chart", version: "v1.19.0", kind: "experimental" as const, date: "2026-10-05", description: "Planned work over time, by person.", features: ["Cycle, month and year views"] },
-];
 const PAGE_SIZE = 10;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -61,7 +56,8 @@ export default function SettingsScreen() {
   const [tab, setTab] = React.useState<SettingsTabKey>("personal-info");
   const shown = SETTINGS_TABS[admin ? "admin" : "user"].includes(tab) ? tab : "personal-info";
   const { toast } = useToast();
-  const { manuals, addManual: saveManual } = useSettings();
+  const { manuals, addManual: saveManual, announcements } = useSettings();
+  const router = useRouter();
   const [addManual, setAddManual] = React.useState(false);
 
   /* Where a guided case's step points (Admin · 04): see src/scenarios/types.ts. */
@@ -87,18 +83,11 @@ export default function SettingsScreen() {
             ...(admin && {
               users: panel(<UsersTab domainValue={domainValue} />),
               "admin-panel": panel(<AdminPanel domainValue={domainValue} />),
-              announcements: panel(
-                <EmptyState
-                  headingLevel={2}
-                  icon={<Icon name="megaphone" size="lg" />}
-                  title="Announcements"
-                  description="Not in the prototype yet: the announcements table and its dialog are still being built."
-                />,
-              ),
+              announcements: panel(<AnnouncementsTab onViewChangelog={() => router.push("/settings/changelog")} />),
             }),
             /* Everyone's: a user reads the same table; only an admin gets Add Manual (below). */
             manuals: panel(<ManualsTab rows={manuals} />),
-            ...(!admin && { changelog: panel(<SystemChangelog releases={RELEASES} />) }),
+            ...(!admin && { changelog: panel(<SystemChangelog releases={announcements} />) }),
             password: panel(
               <ChangePasswordForm onSubmit={() => toast({ tone: "success", title: "Password changed", description: "Your new password has been set." })} />,
             ),
@@ -129,6 +118,37 @@ export default function SettingsScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * Admin · 04's Announcements tab: DS AnnouncementsPanel, which runs its own dialogs (create, edit, the delete question). The
+ * prototype keeps the list (newest first) and says what happened; nothing reaches users beyond the changelog.
+ */
+function AnnouncementsTab({ onViewChangelog }: { onViewChangelog: () => void }) {
+  const { announcements, setAnnouncements } = useSettings();
+  const { toast } = useToast();
+  const latest = announcements[0];
+  return (
+    <AnnouncementsPanel
+      announcements={announcements}
+      overview={{ total: announcements.length, latestVersion: latest?.version ?? "None yet", lastUpdated: latest?.date ?? TODAY }}
+      onCreate={(draft) => {
+        setAnnouncements([{ ...draft, id: `a-${Date.now()}`, date: TODAY }, ...announcements]);
+        toast({ tone: "success", title: "Announcement created", description: `${quoted(draft.title)} was announced.` });
+      }}
+      onUpdate={(announcement, draft) => {
+        setAnnouncements(announcements.map((a) => (a.id === announcement.id ? { ...a, ...draft } : a)));
+        toast(changesSaved({ description: `Changes to ${quoted(draft.title)} were saved.` }));
+      }}
+      onDelete={(announcement) => {
+        setAnnouncements(announcements.filter((a) => a.id !== announcement.id));
+        toast({ tone: "success", title: "Announcement deleted", description: `${quoted(announcement.title)} was deleted.` });
+      }}
+      onViewChangelog={onViewChangelog}
+      /* Nothing to fetch in the prototype: the list is already the latest. */
+      onRefresh={() => setAnnouncements([...announcements])}
+    />
   );
 }
 
