@@ -477,6 +477,34 @@ export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
     expected: "No Export Cycle Report button for the Admin.",
     task: "Export this cycle's report for your team.",
   },
+  {
+    ...base,
+    id: "admin-06-domain-settings.page-given",
+    role: "user",
+    domain: "Development",
+    settings: { pagesOpened: { Development: { "manage-avs": ["user"], "planning-list": ["user"] } } },
+    start: "/planning/planning-list",
+    steps: [
+      {
+        text: "User view, in Development. Page access gives Development's Users two Admins' pages, Manage AVs and Planning List. Each row comes in where the Admins' rail has it: Planning after Kanban Board, then Manage (Figma 13e).",
+        target: "step:planning",
+        path: "/planning/planning-list",
+      },
+      {
+        text: "Planning holds Planning List and Holiday Registry, which moved in from her own row, so it isn't listed twice. Gantt Chart wasn't given. Press Manage, or Next.",
+        target: "button:Manage",
+        path: "/planning/planning-list",
+        action: true,
+      },
+      { text: "Manage AVs opens for her, as for Development's Admins.", path: "/manage" },
+    ],
+    name: "Users given Admins' pages",
+    demonstrates: "Page access On in the User column for Admins' pages: their rows join the User's rail where the Admin rail has them, and Holiday Registry moves into Planning (Figma 13e; FigJam F5).",
+    conditions: "Eve as User in Development, where Page access gives Users Manage AVs and Planning List.",
+    simulated: "Both are on from the start, as if saved on Development's Page access.",
+    expected: "Dashboard, My Values, Kanban Board, Planning (Planning List, Holiday Registry), Manage, Assigned, Drafts, Task Log Trail, Archive.",
+    task: "Check this cycle's plan, then the domain's open AVs.",
+  },
 ];
 
 export const DOMAIN_SETTINGS_SCENARIO: ScenarioDef = {

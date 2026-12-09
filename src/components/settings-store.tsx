@@ -29,6 +29,8 @@ export interface SettingsSetup {
   modulesOff?: Readonly<Record<string, readonly string[]>>;
   /** Pages a case starts closed to a role, by domain, as if saved on Page access: `{ Development: { "kanban-board": ["user"] } }`. */
   pagesClosed?: Readonly<Record<string, Readonly<Record<string, readonly ("admin" | "user")[]>>>>;
+  /** Pages a case starts open to a role, by domain, as if saved on Page access: `{ Development: { "manage-avs": ["user"] } }` (Figma 13e). */
+  pagesOpened?: Readonly<Record<string, Readonly<Record<string, readonly ("admin" | "user")[]>>>>;
 }
 
 interface SettingsStore {
@@ -157,18 +159,20 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
 
 /** A case's unavailable domains, as their pages would have saved them: inactive, or Handoff Flows off in Modules. */
 function statesFrom(domains: readonly PanelItem[], setup: SettingsSetup = {}): Record<string, DomainState> {
-  const { unavailableDomains: unavailable = {}, modulesOff = {}, pagesClosed = {} } = setup;
+  const { unavailableDomains: unavailable = {}, modulesOff = {}, pagesClosed = {}, pagesOpened = {} } = setup;
   const out: Record<string, DomainState> = {};
   for (const d of domains) {
     const why = unavailable[d.label];
     const off = modulesOff[d.label] ?? [];
     const closed = Object.entries(pagesClosed[d.label] ?? {});
-    if (!why && !off.length && !closed.length) continue;
+    const opened = Object.entries(pagesOpened[d.label] ?? {});
+    if (!why && !off.length && !closed.length && !opened.length) continue;
     const st = defaultStateFor(d.label);
     const modules: Record<string, boolean> = { ...st.settings.modules, ...(why === "flows-off" ? { flows: false } : {}) };
     for (const m of off) modules[m] = false;
     const pageAccess = { ...st.settings.pageAccess };
     for (const [page, roles] of closed) pageAccess[page] = { ...pageAccess[page], ...Object.fromEntries(roles.map((r) => [r, false])) };
+    for (const [page, roles] of opened) pageAccess[page] = { ...pageAccess[page], ...Object.fromEntries(roles.map((r) => [r, true])) };
     out[d.id] = { ...st, ...(why === "inactive" ? { status: "inactive" as const } : {}), settings: { ...st.settings, modules, pageAccess } };
   }
   return out;

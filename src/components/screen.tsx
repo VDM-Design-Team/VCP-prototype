@@ -21,7 +21,7 @@ import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railIn } from "./roles";
 import { settingsPathOf } from "@/data/domain-settings";
-import { PAGE_NAMES, hiddenRowsFor, refusalOf } from "./page-access";
+import { PAGE_NAMES, givenRowsFor, hiddenRowsFor, refusalOf } from "./page-access";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
 import { quoted } from "./toast-copy";
@@ -160,6 +160,8 @@ export function Screen({
             <Sidebar
               userType={userType}
               hiddenRows={hiddenRows}
+              /* Figma 13e: the Admins' pages Page access gives Users come in where the Admin rail has them. */
+              givenRows={givenRowsFor(role, settings)}
               active={active}
               onNavigate={(key) => (key === "report" ? setReporting(true) : push(routeFor(key)))}
               /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
