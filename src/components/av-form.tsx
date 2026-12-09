@@ -3,12 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  AttachmentsModal,
+  type AttachmentsModalProps,
   Button,
   confirmations,
   ConfirmModal,
   type DeliverableFile,
-  type DeliverableLinkItem,
-  DeliverablesCard,
   DescriptionCard,
   DescriptionCardTitle,
   DescriptionSection,
@@ -18,11 +18,11 @@ import {
   discarded,
   Field,
   fileKind,
-  FlowChoice,
-  flowChoiceComplete,
-  type FlowChoiceValue,
+  HandoffFlowChoice,
+  handoffFlowChoiceComplete,
+  type HandoffFlowChoiceValue,
   focusFirstInvalid,
-  initialFlowChoice,
+  initialHandoffFlowChoice,
   InitiateToOtherDomain,
   Input,
   MIN_ACTION_TOAST_DURATION,
@@ -31,10 +31,10 @@ import {
   type ToastOptions,
   unavailableAssignee,
   undoDeletion,
-  useAttachmentFiles,
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
+import { AttachedFiles } from "@/components/attached-files";
 import { cameFromAV, forgetEditOrigin } from "@/components/edit-return";
 import { NO_FREE_REFERENCE, useAddedValues } from "@/components/av-store";
 import { quoted, unavailableLine } from "@/components/toast-copy";
@@ -44,8 +44,18 @@ import { useShellState } from "@/components/shell-state";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
 import { useSettings } from "@/components/settings-store";
-import { domainName, flowsOf } from "@/data/flows";
-import { CYCLE_OPTIONS, DOMAINS, VIEWER, isInitiator, type AddedValue, type AVDomain, type Duplicate } from "@/data/added-values";
+import { domainName, flowCard, flowsOf } from "@/data/flows";
+import {
+  CYCLE_OPTIONS,
+  DOMAINS,
+  VIEWER,
+  isInitiator,
+  type AddedValue,
+  type AVDomain,
+  type DescribedPart,
+  type DescriptionFiles,
+  type Duplicate,
+} from "@/data/added-values";
 import {
   availabilityClash,
   EMPTY_DRAFT,
@@ -55,6 +65,7 @@ import {
   type SubmitDraft,
 } from "@/scenarios/av-01-submit";
 import { DRAFT_SCENARIO } from "@/scenarios/av-03-save-as-draft";
+import { PROJECT_TAGS_SCENARIO } from "@/scenarios/av-13-project-and-tags";
 
 type ListKey = "problems" | "solutions" | "deliverables";
 
@@ -116,17 +127,15 @@ function check(d: SubmitDraft): Problems {
     p.toasts.push(missingInput("Desired Outcome"));
   }
 
-  /* Projects: Figma "“Projects” Field Error" (1026:166742). */
-  if (!d.details.projects?.length) {
-    p.details.projects = "Please select a project tag before submitting";
-    /* The field as its label writes it, as Figma's toasts do ("at least one Tag"). */
+  /* AV VCP-14316 (Figma 05, 2357:23789; DS 6.0.0): the Project and the category in Tags are required, each with its
+     field's message and a Missing input toast. A domain tag never is. */
+  if (!d.details.project) {
+    p.details.project = "Please select a project before submitting.";
     p.toasts.push(missingInput("Project", "select"));
   }
-
-  /* The tag rule (decided 26 Nov 2026): at least one tag, of any kind, global or the domain's (Figma's message). */
-  if (!d.details.tags?.length) {
-    p.details.tags = "Please select at least one tag before submitting";
-    p.toasts.push(missingInput("Tag", "select-any"));
+  if (!d.details.category) {
+    p.details.category = "Please select a category before submitting.";
+    p.toasts.push(missingInput("Category", "select"));
   }
 
   /* An assignee away during the AV's dates blocks it; a busy one only warns. */
@@ -176,8 +185,8 @@ function fromAV(av: AddedValue): SubmitDraft {
       cycle: av.cycle,
       urgency: av.urgency,
       type: av.type,
-      projects: av.project ? [av.project] : [],
-      category: av.category,
+      project: av.project || undefined,
+      category: av.category || undefined,
       tags: [...av.tags],
       capacityPoints: av.capacityPoints,
     },
@@ -189,11 +198,6 @@ const initiatorsOf = (d: SubmitDraft) => {
   const names = [...new Set((d.details.initiators ?? []).map((p) => p.name))];
   return names.length ? names : [VIEWER.name];
 };
-
-type Link = { id: string; title: string; url: string; domain: "design" | "development" };
-type LinkSection = "links" | "video";
-const asLinks = (list: readonly DeliverableLinkItem[] = []): Link[] =>
-  list.map((l) => ({ ...l, domain: (l.domain ?? "development") as Link["domain"] }));
 
 /** A free id for each of `count` new items, after the ones `taken`: one counted from a list's length can repeat one after a
     removal, and removing either would then remove both. */
@@ -238,8 +242,8 @@ export function AVForm({ editing }: { editing?: AddedValue }) {
 function Form({ editing }: { editing?: AddedValue }) {
   const router = useRouter();
   const { toast, dismissAll } = useToast();
-  const { create, update, moveTo, remove } = useAddedValues();
-  const setup = useCaseSetup<SubmitDraft>([SUBMIT_SCENARIO.id, DRAFT_SCENARIO.id]);
+  const { create, update, moveTo, remove, get } = useAddedValues();
+  const setup = useCaseSetup<SubmitDraft>([SUBMIT_SCENARIO.id, DRAFT_SCENARIO.id, PROJECT_TAGS_SCENARIO.id]);
   const [initial] = React.useState<SubmitDraft>(() => structuredClone(editing ? fromAV(editing) : (setup ?? EMPTY_DRAFT)));
   const [draft, setDraft] = React.useState<SubmitDraft>(() => structuredClone(initial));
   /* A case's fill steps change the form: Next fills a field in, or the walk moves on once you have. */
@@ -270,12 +274,24 @@ function Form({ editing }: { editing?: AddedValue }) {
      its field is fixed. Which one was pressed last decides which checks show. */
   const [attempted, setAttempted] = React.useState<"submit" | "draft">();
   /* Deliverables: Links, and Development's Video Links, each kept in its own list. */
-  const [links, setLinks] = React.useState<Link[]>(() => asLinks(editing?.links));
-  const [videoLinks, setVideoLinks] = React.useState<Link[]>(() => asLinks(editing?.videoLinks));
-  const setSection = (section: LinkSection) => (section === "video" ? setVideoLinks : setLinks);
-  /* Attachments: the AV's own files (a ✕ takes one off when the form is saved), and the ones picked here. */
-  const [attached, setAttached] = React.useState<DeliverableFile[]>(() => [...(editing?.files ?? [])]);
-  const picked = useAttachmentFiles();
+  /* Each part's attached files (Figma's "Attached", "Editing Existing AV" 1026:166675): its paperclip opens the DS
+     AttachmentsModal, whose Upload (or Save) changes them here, and saving the form keeps them. */
+  const [describedFiles, setDescribedFiles] = React.useState<DescriptionFiles>(() => ({ ...editing?.descriptionFiles }));
+  const [attachingTo, setAttachingTo] = React.useState<DescribedPart>();
+  const attach = (part: DescribedPart, { files, removed }: Parameters<AttachmentsModalProps["onUpload"]>[0]) => {
+    setDescribedFiles((all) => {
+      const kept = (all[part] ?? []).filter((f) => !removed.some((r) => r.id === f.id));
+      const ids = freeIds(kept, `${part}-file`, files.length);
+      /* The prototype's upload, as the Deliverables card's: kept for the session under an address of its own. */
+      const added = files.map((file, i): DeliverableFile => {
+        const kind = fileKind(file);
+        const src = URL.createObjectURL(file);
+        return { id: ids[i], name: file.name, kind, src, thumb: kind === "image" ? src : undefined };
+      });
+      return { ...all, [part]: [...kept, ...added] };
+    });
+    setAttachingTo(undefined);
+  };
   /* A new AV is Development's for now (the prototype's viewer is a developer). */
   const avDomain: AVDomain = editing?.domain ?? "development";
   /* AV · 08: the domains ticked in "Initiate to other Domains", and each one's copy. */
@@ -302,13 +318,19 @@ function Form({ editing }: { editing?: AddedValue }) {
   /* V2 Flows (AV · 11, decided 2 Dec 2026): the initiator can choose a flow while the AV waits to be accepted; the
      Admin sees it in the accept dialog and decides. Only the AV's own domain's flows are offered. A part has no
      choice of its own: it goes through the flow its parent was accepted with. */
-  const canChooseFlow = !editing?.parent && (!editing || ["Draft", "Pending", "Backlog", "Rejected"].includes(editing.status));
-  const { flows } = useSettings();
+  /* AV · 12 (decided 3 Dec 2026): a flow can't be changed when editing. It is chosen while creating, a Draft
+     included; after Submit only the Admin's accept dialog changes it, and the card shows it read-only (DS 4.3.0
+     `locked`): proposed, or where the flow is now. */
+  const onFlow = editing?.journey;
+  const canChooseFlow = !onFlow && !editing?.parent && (!editing || editing.status === "Draft");
+  const lockedFlow = !onFlow && editing && editing.status !== "Draft" && editing.flowChoice;
+  /* Admin · 07 (DS 4.4.0): a flow through a domain where Flows is off, or that is inactive, can't take new AVs. */
+  const { flows, unavailableDomains, projects, categories } = useSettings();
   const domainFlows = flowsOf(flows, domainName(avDomain));
-  const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
-  const [flow, setFlow] = React.useState<FlowChoiceValue>(initialFlow);
+  const [initialFlow] = React.useState<HandoffFlowChoiceValue>(() => initialHandoffFlowChoice(editing?.flowChoice));
+  const [flow, setFlow] = React.useState<HandoffFlowChoiceValue>(initialFlow);
   const chosenFlow = flow.mode === "flow" ? domainFlows.find((f) => f.id === flow.flowId) : undefined;
-  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows);
+  const flowMissing = canChooseFlow && flow.mode === "flow" && !handoffFlowChoiceComplete(flow, domainFlows, unavailableDomains);
   const problems = React.useMemo(() => {
     const p = withCopies(check(draft), "submitting");
     if (flowMissing) {
@@ -408,25 +430,14 @@ function Form({ editing }: { editing?: AddedValue }) {
     return false;
   };
 
-  /* The prototype's upload: each picked file is kept for the session under an address of its own (the
-     picker's goes when the form closes), so the AV's page can still show and open it. */
-  const uploaded = (): DeliverableFile[] => {
-    const ids = freeIds(attached, "f", picked.files.length);
-    return picked.files.map((file, i) => {
-      const kind = fileKind(file);
-      const src = URL.createObjectURL(file);
-      return { id: ids[i], name: file.name, kind, src, thumb: kind === "image" ? src : undefined };
-    });
-  };
-
-  /** What the form holds, as the AV's fields. Call it once per save: it uploads the picked files. */
+  /** What the form holds, as the AV's fields. */
   const content = () => ({
     /* Submit needs a title; a draft saved without one gets "Draft - <date and time>". */
     title: draft.title.trim() || untitledDraft(),
     urgency: draft.details.urgency ?? "Normal",
     type: draft.details.type ?? "Type 3",
-    project: draft.details.projects?.[0] ?? "",
-    category: draft.details.category ?? "Improvement",
+    project: draft.details.project ?? "",
+    category: draft.details.category ?? "",
     tags: [...(draft.details.tags ?? [])],
     /* Every initiator, all equal (decided 12 Nov 2026). With none left, whoever saves it is its initiator. */
     initiators: initiatorsOf(draft),
@@ -439,9 +450,12 @@ function Form({ editing }: { editing?: AddedValue }) {
     solutions: draft.solutions.filter((s) => !blank(s)),
     deliverables: draft.deliverables.filter((s) => !blank(s)),
     desiredOutcome: draft.desiredOutcome.trim(),
-    links: links.map((l) => ({ ...l })),
-    videoLinks: videoLinks.map((l) => ({ ...l })),
-    files: [...attached, ...uploaded()],
+    /* No Deliverables card on an edit page (Figma's edit frames, AVPage's edit mode): its links and files are the work
+       handed over, added from the AV's page, so the form keeps what the AV has. */
+    links: (editing?.links ?? []).map((l) => ({ ...l })),
+    videoLinks: editing?.videoLinks?.map((l) => ({ ...l })),
+    files: [...(editing?.files ?? [])],
+    descriptionFiles: describedFiles,
     /* AV · 11: the flow chosen here, kept as a proposal for the Admin. Whoever chose it first stays its chooser. A
        draft saved on "Send it through a flow" with none picked keeps none. */
     ...(canChooseFlow && {
@@ -557,10 +571,7 @@ function Form({ editing }: { editing?: AddedValue }) {
   /** Edits not saved yet: what the back arrow asks about. */
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(initial) ||
-    JSON.stringify(links) !== JSON.stringify(asLinks(editing?.links)) ||
-    JSON.stringify(videoLinks) !== JSON.stringify(asLinks(editing?.videoLinks)) ||
-    attached.length !== (editing?.files.length ?? 0) ||
-    picked.files.length > 0 ||
+    JSON.stringify(describedFiles) !== JSON.stringify({ ...editing?.descriptionFiles }) ||
     initiate.length > 0 ||
     JSON.stringify(flow) !== JSON.stringify(initialFlow);
   /* AV · 04, decided 9 Nov 2026: leaving with unsaved changes asks first, now however you leave (the back
@@ -597,11 +608,15 @@ function Form({ editing }: { editing?: AddedValue }) {
     </DescriptionSection>
   );
 
-  const section = (key: ListKey, type: "problem" | "solution" | "deliverable", noun: string) => (
+  const section = (key: ListKey, type: "problem" | "solution" | "deliverable", noun: string, part: string) => (
     <DescriptionSection
       type={type}
       onAdd={type === "problem" ? () => setDraft((d) => withSetAdded(d)) : undefined}
       addLabel={`Add ${noun}`}
+      /* The paperclip: the DS AttachmentsModal, with the files already attached here. */
+      onAttach={() => setAttachingTo(key)}
+      attachLabel={`Attach files to ${part}`}
+      attachments={<AttachedFiles files={describedFiles[key] ?? []} />}
       /* Where a guided case's step points: see src/scenarios/types.ts. */
       data-case-step={key}
     >
@@ -647,9 +662,9 @@ function Form({ editing }: { editing?: AddedValue }) {
               error={shown?.title}
             />
           </div>
-          {section("problems", "problem", "problem")}
-          {section("solutions", "solution", "solution")}
-          {section("deliverables", "deliverable", "acceptance criterion")}
+          {section("problems", "problem", "problem", "Problems")}
+          {section("solutions", "solution", "solution", "Solution")}
+          {section("deliverables", "deliverable", "acceptance criterion", "Acceptance Criteria / Deliverables")}
           <DescriptionSection type="desired-outcome" data-case-step="desired-outcome">
             <DescriptionCard
               editing
@@ -670,6 +685,9 @@ function Form({ editing }: { editing?: AddedValue }) {
                   name: d.name,
                   /* Already initiated there: it can't go twice. */
                   disabled: editing.duplicates?.some((x) => x.domain === d.name),
+                  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12d): an inactive domain stays listed, greyed, with
+                     Inactive beside it, and can't be ticked. Copies sent there before wait for it. */
+                  status: unavailableDomains[d.name] === "inactive" ? ("inactive" as const) : undefined,
                 }))}
                 value={initiate}
                 onChange={(value, change) => {
@@ -704,18 +722,63 @@ function Form({ editing }: { editing?: AddedValue }) {
               </div>
             </section>
           ))}
-          {/* AV · 11 (DS FlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
+          {/* AV · 11 (DS HandoffFlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
               to each domain at once; a flow sends this AV through domains in turn. */}
+          {lockedFlow && (
+            <div data-case-step="flow">
+              <HandoffFlowChoice
+                variant="card"
+                domain={domainName(avDomain)}
+                flows={domainFlows}
+                value={flow}
+                onChange={setFlow}
+                locked={{
+                  name: lockedFlow.name,
+                  steps: flows.find((f) => f.id === lockedFlow.flowId)?.steps ?? [],
+                  state: "proposed",
+                  /* The AV's own step is selected, at its status: Pending, or Backlog/Rejected before acceptance. */
+                  status: editing?.status,
+                }}
+              />
+            </div>
+          )}
+          {onFlow &&
+            editing &&
+            (() => {
+              /* The same card as on the AV page (flowCard): the step the flow is at, that step's AV's status, and Paused
+                 on every AV of the flow while that step is in the Backlog. */
+              const card = flowCard(editing, onFlow, get);
+              return (
+                <div data-case-step="flow">
+                  <HandoffFlowChoice
+                    variant="card"
+                    domain={domainName(avDomain)}
+                    flows={domainFlows}
+                    value={flow}
+                    onChange={setFlow}
+                    locked={{
+                      name: onFlow.flowName,
+                      steps: onFlow.visits.map((v) => v.domain),
+                      at: onFlow.at,
+                      status: card.status,
+                      state: card.state,
+                    }}
+                  />
+                </div>
+              );
+            })()}
           {canChooseFlow && (
             <div data-case-step="flow">
-              <FlowChoice
+              <HandoffFlowChoice
                 variant="card"
                 domain={domainName(avDomain)}
                 flows={domainFlows}
                 value={flow}
                 onChange={setFlow}
                 showRequired={!!shown?.flow}
-                flowHint={`${domainName(avDomain)} works on it first, then the flow’s other domains, one after another. The Admin sees your choice when accepting it, and can change it.`}
+                unavailableDomains={unavailableDomains}
+                /* The DS default, which holds wherever the route starts (decided 7 Dec 2026), and what the Admin can do. */
+                flowHint="The flow’s domains work on it, one after another. The Admin sees your choice when accepting it, and can change it."
               />
             </div>
           )}
@@ -735,39 +798,17 @@ function Form({ editing }: { editing?: AddedValue }) {
               options={{
                 people,
                 cycles: CYCLE_OPTIONS,
-                projects: ["VCP"],
-                categories: ["Improvement", "New feature", "Fix"],
+                /* AV VCP-14316: the Super Admin's Projects and Categories (the same in every domain), and the domain's own tags. */
+                projects: projects.map((p) => p.label),
+                categories: categories.map((c) => c.label),
                 tags: tagOptions(avDomain),
               }}
               errors={shown?.details}
               /* AV · 10 (DS #333): a part takes these from its parent, so they're
                  locked on its edit page, as Figma 1404:132644 greys them. */
-              readOnly={editing?.parent ? ["projects", "category", "type", "urgency"] : undefined}
+              readOnly={editing?.parent ? ["project", "tags", "type", "urgency"] : undefined}
             />
           </div>
-          <DeliverablesCard
-            domain={avDomain}
-            mode="edit"
-            /* DS 2.0.0: removing a link or a file asks first. */
-            confirmRemove
-            links={links}
-            videoLinks={videoLinks}
-            onAddLinks={(section, added) =>
-              setSection(section)((list) => {
-                const ids = freeIds(list, section === "video" ? "video" : "link", added.length);
-                return [...list, ...added.map((l, i) => ({ ...l, id: ids[i], domain: avDomain }))];
-              })
-            }
-            onEditLink={(section, id, edited) =>
-              setSection(section)((list) => list.map((l) => (l.id === id ? { ...l, title: edited.title, url: edited.url } : l)))
-            }
-            onRemoveLink={(section, id) => setSection(section)((list) => list.filter((l) => l.id !== id))}
-            files={[...attached, ...picked.items]}
-            onFiles={picked.add}
-            onRemoveFile={(id) =>
-              attached.some((f) => f.id === id) ? setAttached((list) => list.filter((f) => f.id !== id)) : picked.remove(id)
-            }
-          />
           <div data-case-step="actions" className="flex justify-end gap-3">
             {/* AV · 02: Discard, in red text (DS critical-tertiary), while the AV is a Draft or Pending. */}
             {canDiscard && (
@@ -784,6 +825,12 @@ function Form({ editing }: { editing?: AddedValue }) {
       </div>
       {/* AV · 02: the plain confirm question (DS 2.0.0's ConfirmModal with the discardAV recipe, Figma's copy). */}
       <ConfirmModal open={askDiscard} onClose={() => setAskDiscard(false)} onConfirm={discard} {...confirmations.discardAV()} />
+      <AttachmentsModal
+        open={attachingTo !== undefined}
+        onClose={() => setAttachingTo(undefined)}
+        attachments={attachingTo ? (describedFiles[attachingTo] ?? []) : []}
+        onUpload={(change) => attachingTo && attach(attachingTo, change)}
+      />
       {/* Leaving with unsaved changes: DS ConfirmModal, confirmations.leavePage(). */}
       {leaveDialog}
     </Screen>

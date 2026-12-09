@@ -42,7 +42,7 @@ export const MANAGE_CASES: readonly CaseDef[] = [
     name: "Find an Added Value",
     demonstrates: "Manage's card: search, the filter fields, Reset Filters and Filters (Figma 940:167946); filtering by assignee and clearing it (940:171256); the members' tooltip (2007:182514); and the pagination.",
     conditions,
-    simulated: "An AV's life runs from initiated to completed or rejected; open ones are still live (the scenario doc). Home domains are the prototype's: the planning team is Development's, anyone else Design's. Ten a page in the prototype; real data starts at 50 (decided).",
+    simulated: "An AV's life runs from initiated to completed or rejected; open ones are still live (the scenario doc). Home domains are the prototype's: the planning team is Development's, anyone else Product's. Ten a page in the prototype; real data starts at 50 (decided).",
     expected: "High: 1 (VCP-1201). Last month: 13. Jack Morgan: 4 (VCP-1207, VCP-1204, VCP-1109, VCP-1110). Cleared: 18. Page 2: 11-18 of 18.",
     task: "Find the high-priority Added Values in Development, then what Jack is working on and who else is on it.",
   },

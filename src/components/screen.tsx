@@ -2,16 +2,18 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { AppShell, NotificationPopover, Sidebar, TopBar } from "@vdm-design-team/vcp-design-system";
+import { AccessDenied, AppShell, NotificationPopover, ReportProblemModal, Sidebar, TopBar, inactiveDomainAccess, useToast } from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
+import { useSettings } from "./settings-store";
 import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railFor } from "./roles";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
+import { quoted } from "./toast-copy";
 
 /** The rail reports a row's key — `drafts`, or a sub-row's `planning/gantt-chart` —
-    and every key is a route of the same name, except Dashboard. */
+    and every key is a route of the same name, except Dashboard (and "report", the Report a problem row, which opens a dialog). */
 export const routeFor = (key: string) => (key === "dashboard" ? "/" : `/${key}`);
 
 /* The theme is only known in the browser, so the server renders the switch as light. */
@@ -89,60 +91,99 @@ export function Screen({
 }) {
   const push = useGuardedPush();
   const { resolvedTheme, setTheme } = useTheme();
-  const { collapsed, setCollapsed, role, domain, setDomain } = useShellState();
+  const { collapsed, setCollapsed, role, domain, setDomain, myDomains } = useShellState();
+  /* Admin · 06: an inactive domain leaves the Admins' and Users' switcher (the Super Admin's keeps it, to set it up). */
+  const { unavailableDomains } = useSettings();
+  const switchable = React.useMemo(
+    () => domainsFor(role, myDomains).filter((d) => role === "super-admin" || unavailableDomains[d] !== "inactive"),
+    [role, myDomains, unavailableDomains],
+  );
+  const inactive = unavailableDomains[domain] === "inactive";
+  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12a and 12b): a User or an Admin whose domain is deactivated while
+     they are in it gets Access Denied on their next page there, and on every page after, until they pick another of
+     their domains. Their switcher says "Choose a domain" meanwhile; with no other domain, there is no switcher. */
+  const refused = inactive && role !== "super-admin";
+  /* Figma 12c: a Super Admin in an inactive domain only looks, so Create Added Value is off. */
+  const lookOnly = inactive && role === "super-admin";
   /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning. */
   const userType = role === "admin" ? (domain === "Development" ? "admin-dev" : "admin") : railFor(role);
   const mounted = useMounted();
   const { active: openCase, view } = useCase();
+  /* The rail's "Report a problem" row (key "report") opens DS ReportProblemModal, the form the DS docs give that row and
+     nothing else. Nothing is sent in the prototype. */
+  const [reporting, setReporting] = React.useState(false);
+  const { toast } = useToast();
 
   return (
-    <AppShell
-      sidebar={
-        rail && (
-          <Sidebar
-            userType={userType}
-            active={active}
-            onNavigate={(key) => push(routeFor(key))}
-            /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
-            showDomainSelector
-            domain={domain}
-            domains={domainsFor(role)}
-            onDomainChange={setDomain}
-            collapsed={collapsed}
-            onToggleCollapse={() => setCollapsed(!collapsed)}
-          />
-        )
-      }
-      topBar={
-        /* The logo is a real link home; a plain click stays in the app, so the prototype keeps its state. */
-        <div
-          onClick={(e) => {
-            const a = (e.target as Element).closest("a[href='/']");
-            if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            push("/");
-          }}
-        >
-          <TopBar
-            primaryAction={primaryAction ?? (rail ? <CreateAVButton /> : undefined)}
-            homeHref={rail ? undefined : "/"}
-            notificationPopover={<Bell />}
-            theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
-            onThemeChange={setTheme}
-            user={{ name: "Eve Kestrel" }}
-            /* The user menu: Settings opens Admin · 04's page; Logout has nowhere to go in the prototype. */
-            onUserMenuSelect={(key) => {
-              if (key === "settings") push("/settings");
+    <>
+      <AppShell
+        sidebar={
+          rail && (
+            <Sidebar
+              userType={userType}
+              active={active}
+              onNavigate={(key) => (key === "report" ? setReporting(true) : push(routeFor(key)))}
+              /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
+              showDomainSelector={switchable.length > 0}
+              domain={refused ? undefined : domain}
+              domains={switchable}
+              onDomainChange={setDomain}
+              collapsed={collapsed}
+              onToggleCollapse={() => setCollapsed(!collapsed)}
+            />
+          )
+        }
+        topBar={
+          /* The logo is a real link home; a plain click stays in the app, so the prototype keeps its state. */
+          <div
+            onClick={(e) => {
+              const a = (e.target as Element).closest("a[href='/']");
+              if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              push("/");
             }}
-          />
-        </div>
-      }
-      header={header}
-    >
-      {children}
-      {/* Room under the content for the prototype's floating controls (the role
-          switch, and a case's card), so the last field can scroll clear of them. */}
-      <div aria-hidden="true" className={openCase && view === "reviewer" ? "h-64 shrink-0" : "h-20 shrink-0"} />
-    </AppShell>
+          >
+            <TopBar
+              primaryAction={primaryAction ?? (rail ? <CreateAVButton disabled={lookOnly} /> : undefined)}
+              /* Figma 12a and 12b draw the left side empty: no Create Added Value, which would have no domain to go to. */
+              showLeftSide={!refused}
+              homeHref={rail ? undefined : "/"}
+              notificationPopover={<Bell />}
+              theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
+              onThemeChange={setTheme}
+              user={{ name: "Eve Kestrel" }}
+              /* The user menu: Settings opens Admin · 04's page; Logout has nowhere to go in the prototype. */
+              onUserMenuSelect={(key) => {
+                if (key === "settings") push("/settings");
+              }}
+            />
+          </div>
+        }
+        header={header}
+        /* In place of the title band and the page, centred in it as Figma 12a and 12b draw it (AppShell's `page`, as the DS
+           doc says). No Go Back: every page in the domain would refuse it too (FigJam Admin · 06, pin 23). The title takes
+           focus, so a screen reader hears why the page they asked for isn't there. */
+        page={
+          refused ? (
+            <AccessDenied data-case-step="access-denied" autoFocus {...inactiveDomainAccess({ domain, otherDomains: switchable.length > 0 })} />
+          ) : undefined
+        }
+      >
+        {children}
+        {/* Room under the content for the prototype's floating controls (the role
+            switch, and a case's card), so the last field can scroll clear of them. */}
+        <div aria-hidden="true" className={openCase && view === "reviewer" ? "h-64 shrink-0" : "h-20 shrink-0"} />
+      </AppShell>
+      <ReportProblemModal
+        open={reporting}
+        onClose={() => setReporting(false)}
+        onSubmit={(report) => {
+          setReporting(false);
+          /* The DS form asks for nothing, so a report can come with no problem typed (a question for the DS). */
+          const what = report.problem.trim();
+          toast({ tone: "success", title: "Problem reported", description: what ? `${quoted(what)} was sent to the team.` : "Your report was sent to the team." });
+        }}
+      />
+    </>
   );
 }

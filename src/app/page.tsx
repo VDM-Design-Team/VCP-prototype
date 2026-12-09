@@ -110,15 +110,17 @@ export default function DashboardScreen() {
     },
   };
 
-  /* Only Development plans in cycles (Planning · 02); another domain's dashboard is the Quarter view alone (the DS
-     pattern's QuarterOnly): its budget and its Value Cards. A user sees only their own figures (CDL, 1 Dec 2026 on #52;
-     Figma 1552:13939): Value Cards and the strip, no team figures, no switch, no filters (the DS pattern's DevelopmentUser). */
+  /* Whose dashboard it is: the DS pattern's `audience` preset decides its views, cards and filters (DS 6.1.0).
+     Only Development plans in cycles (Planning · 02): an admin of another domain gets the Quarter view alone, its budget,
+     its Value Cards and the strip ("admin-without-cycles"). A user sees only their own figures (CDL, 1 Dec 2026 on #52;
+     Figma 1552:13939): Value Cards and the strip, no team figures, no switch, no filters ("user"). */
   const admin = role === "admin";
   const dev = domainValue === "development";
+  const audience = !admin ? "user" : dev ? "admin" : "admin-without-cycles";
   const people = admin ? peopleFor(team) : ALL_PEOPLE;
   const valueCardsSection = {
     items: valueCards(avs, domainValue, whose, teams),
-    filter: { label: "Whose Added Values", value: whose, options: [...WHOSE], onChange: (v: string) => setWhose(v as Whose) },
+    filter: { label: "Whose Added Values", value: whose, options: admin ? [...WHOSE] : WHOSE.filter((w) => w !== "Team"), onChange: (v: string) => setWhose(v as Whose) },
   };
   const summary = cycleSummary(avs, cycleId, people, holidays);
   const capacity = teamCapacity(avs, cycleId, people);
@@ -174,6 +176,8 @@ export default function DashboardScreen() {
           onGoToCurrent: () => setBudgetQ(CURRENT),
         },
         valueCards: valueCardsSection,
+        /* The strip, for a domain with no Cycle view; the "admin" preset leaves it out here. */
+        missed: missedSection,
         ...(dev && {
           performance: {
             data: cyclePerformance(avs, perf.year, perf.quarter, peopleFor(perf.team)),
@@ -262,6 +266,7 @@ export default function DashboardScreen() {
       header={
         <DashboardPage
           data-case-step="dashboard"
+          audience={audience}
           cycle={cycle}
           quarter={quarter}
           filters={admin ? filters : undefined}
