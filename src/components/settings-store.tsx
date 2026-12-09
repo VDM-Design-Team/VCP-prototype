@@ -25,6 +25,10 @@ export interface SettingsSetup {
   domains?: PanelItem[];
   /** Domains a case starts inactive, or with Handoff Flows off: set on their pages (Admin · 06) as if saved there. */
   unavailableDomains?: UnavailableDomains;
+  /** Modules a case starts switched off, by domain, as if saved on its page: `{ Development: ["cycles"] }` (Kanban K17). */
+  modulesOff?: Readonly<Record<string, readonly string[]>>;
+  /** Pages a case starts closed to a role, by domain, as if saved on Page access: `{ Development: { "kanban-board": ["user"] } }`. */
+  pagesClosed?: Readonly<Record<string, Readonly<Record<string, readonly ("admin" | "user")[]>>>>;
 }
 
 interface SettingsStore {
@@ -142,7 +146,7 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setCategories(CATEGORY_LIST);
         setManuals(MANUALS);
         setFlows(setup.flows ?? FLOWS);
-        setDomainStates(statesFrom(setup.domains ?? DOMAIN_LIST, setup.unavailableDomains));
+        setDomainStates(statesFrom(setup.domains ?? DOMAIN_LIST, setup));
         setDomainQuery("");
       },
     }),
@@ -152,14 +156,20 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
 }
 
 /** A case's unavailable domains, as their pages would have saved them: inactive, or Handoff Flows off in Modules. */
-function statesFrom(domains: readonly PanelItem[], unavailable: UnavailableDomains = {}): Record<string, DomainState> {
+function statesFrom(domains: readonly PanelItem[], setup: SettingsSetup = {}): Record<string, DomainState> {
+  const { unavailableDomains: unavailable = {}, modulesOff = {}, pagesClosed = {} } = setup;
   const out: Record<string, DomainState> = {};
   for (const d of domains) {
     const why = unavailable[d.label];
-    if (!why) continue;
+    const off = modulesOff[d.label] ?? [];
+    const closed = Object.entries(pagesClosed[d.label] ?? {});
+    if (!why && !off.length && !closed.length) continue;
     const st = defaultStateFor(d.label);
-    out[d.id] =
-      why === "inactive" ? { ...st, status: "inactive" } : { ...st, settings: { ...st.settings, modules: { ...st.settings.modules, flows: false } } };
+    const modules: Record<string, boolean> = { ...st.settings.modules, ...(why === "flows-off" ? { flows: false } : {}) };
+    for (const m of off) modules[m] = false;
+    const pageAccess = { ...st.settings.pageAccess };
+    for (const [page, roles] of closed) pageAccess[page] = { ...pageAccess[page], ...Object.fromEntries(roles.map((r) => [r, false])) };
+    out[d.id] = { ...st, ...(why === "inactive" ? { status: "inactive" as const } : {}), settings: { ...st.settings, modules, pageAccess } };
   }
   return out;
 }

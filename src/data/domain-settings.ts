@@ -69,13 +69,14 @@ export function pageAccessGroupsFor(name: string): DomainPageAccessGroup[] {
       module: "cycles",
       pages: [
         { id: "planning-list", title: "Planning List" },
+        /* Kanban K15 (decided 3 Dec 2026; DS 6.2.0's DomainSettingsPage stories): Development's board sits in Cycles, right
+           after Planning List, as in V2, and locks with it while Cycles is off (K16). No other domain has the row. */
+        ...(name === "Development" ? [{ id: "kanban-board", title: "Kanban Board" }] : []),
         { id: "gantt-chart", title: "Gantt Chart" },
         { id: "cycle-settings", title: "Cycle Settings" },
       ],
     },
     { id: "dashboard", title: "Dashboard", module: "dashboard", pages: [{ id: "export-cycle-report", title: "Export cycle report" }] },
-    /* Kanban (VCP-14299, decided 2 Dec 2026): Development's only, and its Admins and Users both open it by default. */
-    ...(name === "Development" ? [{ id: "kanban", title: "Kanban", module: "kanban", pages: [{ id: "kanban-board", title: "Kanban Board" }] }] : []),
     ...(name === "Quality Assurance"
       ? [{ id: "test-script-queue", title: "Test Script Queue", module: "test-script-queue", pages: [{ id: "test-script-queue-page", title: "Test Script Queue" }] }]
       : []),
@@ -107,6 +108,7 @@ export function defaultSettingsFor(name: string): DomainSettings {
       "gantt-chart": { admin: true, user: false },
       "cycle-settings": { admin: true, user: false },
       "export-cycle-report": { admin: true, user: true },
+      /* K15: the board's Admin and User switches are both On until a choice is saved (the table shows a page with no value as Off). */
       ...(name === "Development" ? { "kanban-board": { admin: true, user: true } } : {}),
       ...(name === "Quality Assurance" ? { "test-script-queue-page": { admin: true, user: false } } : {}),
       "flows-page": { admin: true, user: false },

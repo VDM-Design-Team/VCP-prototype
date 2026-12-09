@@ -13,6 +13,7 @@ import { PROJECT_TAGS_SCENARIO } from "./av-13-project-and-tags";
 import { GANTT_SCENARIO } from "./planning-01-gantt";
 import { CYCLES_SCENARIO } from "./planning-02-cycles";
 import { HOLIDAYS_SCENARIO } from "./planning-03-holidays";
+import { KANBAN_SCENARIO } from "./planning-04-kanban";
 import { REACTIONS_SCENARIO } from "./activity-01-reactions";
 import { NOTIFICATIONS_SCENARIO } from "./activity-02-notifications";
 import { ICYMI_SCENARIO } from "./activity-03-icymi";
@@ -46,6 +47,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   GANTT_SCENARIO,
   CYCLES_SCENARIO,
   HOLIDAYS_SCENARIO,
+  KANBAN_SCENARIO,
   REACTIONS_SCENARIO,
   NOTIFICATIONS_SCENARIO,
   ICYMI_SCENARIO,
