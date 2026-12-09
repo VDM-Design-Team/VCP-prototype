@@ -32,6 +32,7 @@ import { useBudgets } from "@/components/budget-store";
 import { CURRENT, YEARS, consumedFor, periodOf, quarterKey } from "@/data/budgets";
 import { useHolidays } from "@/components/holiday-store";
 import { useSettings } from "@/components/settings-store";
+import { partIsOn } from "@/components/page-access";
 import { CYCLES } from "@/data/gantt";
 import { CURRENT_CYCLE } from "@/data/planning";
 import {
@@ -93,7 +94,10 @@ export default function DashboardScreen() {
   const [cycleId, setCycleId] = React.useState(CURRENT_CYCLE.id);
   const [team, setTeam] = React.useState("all");
   /* Teams are the admin's, from Settings (Admin · 04); All Teams is the whole planning team. */
-  const { teams, accounts } = useSettings();
+  const { teams, accounts, domains, stateOf } = useSettings();
+  /* Admin · 06, Figma 13d (rule 5): Export cycle report off for this role on Page access, so the button isn't there. */
+  const here = domains.find((d) => d.label === domain);
+  const canExport = partIsOn("export-cycle-report", role, here ? stateOf(here).settings : undefined);
   /* Each person's cap, from Settings (Admin · 04). */
   const caps = Object.fromEntries(accounts.map((a) => [a.name, a.capacityPoints]));
   const teamOptions = [{ value: "all", label: "All Teams" }, ...teams.map((t) => ({ value: t.id, label: t.name }))];
@@ -195,7 +199,7 @@ export default function DashboardScreen() {
                       setCycleId(CURRENT_CYCLE.id);
                       setTeam("all");
                     }}
-                    exportLabel="Export Cycle Report"
+                    exportLabel={canExport ? "Export Cycle Report" : undefined}
                     exportOptions={[
                       { key: "pdf", label: "PDF (.pdf)" },
                       { key: "csv", label: "CSV (.csv)" },

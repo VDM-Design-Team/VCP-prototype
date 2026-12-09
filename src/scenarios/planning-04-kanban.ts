@@ -173,7 +173,7 @@ export const KANBAN_CASES: readonly CaseDef<KanbanSetup>[] = [
     id: `${KANBAN_SCENARIO_ID}.cycles-off`,
     settings: CYCLES_OFF,
     steps: [
-      on("Cycles is off for Development, so the board is off: it says why and who can turn it on. No button: an Admin has nothing to do here. Planning and Kanban Board have left the rail; this page is reached from a saved link."),
+      on("Cycles is off for Development, so the board is off: it says why and who can turn it on. No button: an Admin has nothing to do here. Kanban Board has left the rail, and Planning keeps only Holiday Registry, which isn't Cycles' (Admin · 06, Figma 13c); this page is reached from a saved link."),
       on("Nothing is lost: the AVs, the cycles and the board's saved access stay. Turning Cycles on brings the board back as it was."),
     ],
     name: "Cycles off",
@@ -193,7 +193,7 @@ export const KANBAN_CASES: readonly CaseDef<KanbanSetup>[] = [
       on("A Super Admin sees the same page, with the way back: Open Domain settings. Her rail never has Kanban Board."),
       press("Press Open Domain settings, or Next.", "button:Open Domain settings"),
       {
-        text: "Development's Domain settings, on Modules: Cycles is off. Turning it on and saving brings Planning and the board back as they were.",
+        text: "Development's Domain settings, on Modules: Cycles is off. Turning it on and saving brings the board and Planning's pages back as they were.",
         target: "step:domain-settings",
         path: DOMAIN_SETTINGS_PATH,
       },
