@@ -67,8 +67,8 @@ Let someone run their projects' Added Values without making them an Admin of the
 - Their rail is a User's plus Manage, Holiday Registry kept (decided in the review of DS #576).
 - A Project Manager whose last project is deleted stays one, with none.
 - They get an Admin's notifications for their projects' AVs only, and only for what their rights allow (FigJam sticky). Not built in the prototype yet.
+- **Accepting without *Choose or change an AV's Handoff Flow*** (the review of VCP-prototype#108, Figma Note · 12): the accept dialog has no flow question, and the AV is accepted as its initiator proposed: onto their flow while it can take AVs, otherwise kept in the domain.
+- **Assigning without *Assign and remove people*** (the review of VCP-prototype#108, Figma Note · 12): on an AV they didn't raise, the edit page's Assignee + is dimmed, as for an initiated AV, with “Project Managers can't add or remove assignees here. Ask an Admin.”, and the chips can't be removed. It needs the design system's lock to take its own words and to stop removing too; until then the prototype leaves Assignee open.
 
 ## Open questions
-- **Accepting without *Choose or change an AV's Handoff Flow*.** The prototype doesn't ask them about a flow, and accepts it as its initiator proposed: onto their flow while every domain on it can take AVs, otherwise kept in the domain. Not drawn.
-- **Assigning without *Assign and remove people*.** The edit page still lets them add and remove assignees: the design system's lock on Assignee (`lockAssignees`) speaks of an initiated AV ("Assign them on its domain copy instead"), so it needs its own words first.
 - **The Kanban Board**: whether a Project Manager moves their projects' cards with an Admin's moves (*Move stages*). They move them as a User for now.

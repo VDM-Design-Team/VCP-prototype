@@ -567,7 +567,7 @@ export function AVScreen({ id }: { id: string }) {
            initiator's choice from the form, if they made one, and never picks one for the Admin. */
         /* A step a flow brought here is on its flow already: no flow question. */
         /* Admin · 08: without Choose or change an AV's Handoff Flow, a Project Manager isn't asked; it is accepted as its initiator
-           proposed (onto their flow while it can take AVs, otherwise kept in the domain). Open question, raised in the PR. */
+           proposed (onto their flow while it can take AVs, otherwise kept in the domain). Decided in the review of #108 (Figma Note · 12). */
         flow={av.journey || !may("flow") ? undefined : { domain: ownDomain, flows: domainFlows, suggested: av.flowChoice, unavailableDomains }}
         onConfirm={({ multipart: split, titles, flowId: chosen }) => {
           const flowId = may("flow") ? chosen : asProposed;

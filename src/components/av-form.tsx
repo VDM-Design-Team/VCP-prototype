@@ -817,7 +817,8 @@ function Form({ editing }: { editing?: AddedValue }) {
               readOnly={[
                 ...(editing?.parent ? (["project", "tags", "type", "urgency"] as const) : []),
                 /* Admin · 08: on an AV they didn't raise, a Project Manager moves it into a cycle only with Move AVs into a
-                   cycle (DS PROJECT_MANAGER_AV_RIGHTS.page.cycle). Assignees have no lock with the right words yet (open). */
+                   cycle (DS PROJECT_MANAGER_AV_RIGHTS.page.cycle). Without Assign and remove people, Assignee locks too (decided in the
+                   review of #108, Figma Note · 12): it waits on the DS lock taking its own words and stopping removal. */
                 ...(pmRights && !initiator && !pmRights[PROJECT_MANAGER_AV_RIGHTS.page.cycle] ? (["cycle"] as const) : []),
               ]}
             />
