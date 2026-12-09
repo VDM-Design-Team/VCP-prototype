@@ -22,7 +22,6 @@ import { useFlowMoves } from "@/components/flow-moves";
 import { useSettings } from "@/components/settings-store";
 import { useGuardedPush, useShellState } from "@/components/shell-state";
 import { useCase, useCaseSetup } from "@/components/case";
-import { openingEditFrom } from "@/components/edit-return";
 import { quoted } from "@/components/toast-copy";
 import { CHAINS, VIEWER, type AddedValue } from "@/data/added-values";
 import { CYCLES, PEOPLE, TODAY } from "@/data/gantt";
@@ -245,11 +244,10 @@ function KanbanScreen() {
     if (!av) return;
     const href = `/added-values/${av.id}`;
     if (action === "view") push(href);
-    else if (action === "edit") {
-      /* Leaving the edit page steps back here (edit-return.ts). */
-      openingEditFrom(av.id);
-      push(`${href}/edit`);
-    } else if (action === "delete") setDeleting(id);
+    /* As from the other lists: leaving the edit page opens the AV's page ("Back to VCP-…"), whose back arrow
+       comes back here. */
+    else if (action === "edit") push(`${href}/edit`);
+    else if (action === "delete") setDeleting(id);
     else {
       const copy = action === "copy-id" ? av.ref : `${window.location.origin}${href}`;
       void navigator.clipboard?.writeText(copy).catch(() => undefined);
@@ -392,9 +390,17 @@ function KanbanScreen() {
         avTitle={doomed ? `${doomed.ref} — ${doomed.title}` : ""}
         onConfirm={() => {
           if (!doomed) return;
+          /* Never drop focus: the dialog hands it back to the ⋯ that goes with the card. As the board does when a card
+             leaves (kanban-board.md), it goes to the card that takes its place, else the one before, else the stage. */
+          const card = document.querySelector<HTMLElement>(`[data-kanban-card="${CSS.escape(doomed.id)}"]`);
+          const column = card?.closest<HTMLElement>("[data-drop-state]");
+          const ids = [...(column?.querySelectorAll<HTMLElement>("[data-kanban-card]") ?? [])].map((c) => c.dataset.kanbanCard!);
+          const at = ids.indexOf(doomed.id);
+          const neighbour = ids[at + 1] ?? ids[at - 1];
           setDeleting(null);
           remove(doomed.id);
           toast({ tone: "success", title: "Added Value deleted", description: `${quoted(doomed.ref)} was deleted.` });
+          window.setTimeout(() => (neighbour ? focusCard(neighbour) : column?.focus()), 0);
         }}
       />
     </>

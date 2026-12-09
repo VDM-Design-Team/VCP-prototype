@@ -12,7 +12,7 @@ See where a cycle's work stands, stage by stage, and move it along without openi
 
 ## Actor, entry points and starting conditions
 - **A Development Admin** sees every AV of the cycle, with the Assignee and Team filters, and moves any card between the work stages. **A Development User** sees only the AVs her lists show her (those she's on or raised), with Urgency and Tags only, and moves her own card one stage either side. A **Super Admin** never has the row in her rail; she reaches the page from a link.
-- **Kanban Board** is a row of Development's rail: after Planning for an Admin, after My Values for a User (K11). Only Development has a board.
+- **Kanban Board** is a row of Development's rail: after My Values, for an Admin and a User (K11). Only Development has a board. Outside Development an Admin has the plain Admin rail, with no Kanban Board and no Planning (K14).
 - Sample data: Development's AVs; today is 05/11/2026, in **Cycle 44** (27/10–09/11/2026), which holds seven AVs: VCP-1102 To Do, VCP-1109, 1111 and 1115 In Progress, VCP-1105 For QA, VCP-1204 In QA (Eve and Jack), VCP-1207 Handoff (raised by Eve, handed off by Jack). Cycle 45 has four in To Do; Cycle 46 has none.
 
 ## Main steps and decision points
@@ -52,17 +52,22 @@ Development's **Domain settings › Page access** has a **Kanban Board** row in 
 - **The board's sideways scroll isn't kept** when you come back; the cycle, search and filters are.
 - **Close after a keyboard drop** gives focus back to the card that was held, not its ⋯.
 - **An AV following its flow from outside the route** (AV · 11) has no moves here, as it has no status buttons on its page: the flow's steps move it.
+- **After a delete** focus goes to the card that takes its place in the column, else the one before, else the stage. **Edit** opens as from the other lists: leaving the edit page opens the AV's page, whose back arrow returns to the board.
 
 ## Decided
 - 3 Dec 2026 (Ali): copy V2's board exactly, drawn with our design system; Handoff → Completed opens today's review; Clear filters in every empty column; the ⋯ menu offers what the AV page offers that person; errors are a red banner with Retry; another domain gets Access Denied; Cycles off is our EmptyState with no button; an access change reaches an open board on its next request.
 - 7 Dec 2026 (DS #513): Move to… and dragging go between work stages only; Handoff is reached from the AV page.
 - 9 Dec 2026: a refused move is "Added Value not moved" (K19, K19b); a Super Admin's Cycles off has Open Domain settings (K20).
+- 9 Dec 2026, review of VCP-prototype#101 (Ali):
+  - **Stage names** are Development's own steps, as on the AV page: a domain names its steps (Admin · 04), so Figma's V2 names are sample data.
+  - **A move has no confirmation**: the board does what the AV page does, the toast only. FigJam B3's "checks and confirmation" is reworded when Planning · 04 is re-shot.
+  - **Handoff by drop**: the Figma K11 note now says the board can't hand off (DS #513). FigJam's "The handoff form" box, its AV · 07 exit and the yellow sticky are fixed when Planning · 04 is re-shot.
+  - **Edit and Delete for a User** stay as K12 draws (only on an AV she raised). The AV page's ⋮ (DS `DetailCardMenu`) still gives every User both; bringing it in line is a separate DS change.
+  - **Outside Development an Admin's rail has no Planning**, as K14 and the DS's rails draw it.
+  - **The Kanban module**: Development's Modules tab is drawn in Figma first, without a Kanban module; then it leaves the prototype.
 
 ## Unresolved questions
-- **Stage names.** The board names the steps as Development's chain does in the prototype (and on the AV page): For review, Ready for deploy, Confirmed prod. Figma draws V2's: For Review, Ready for Deploy (For Merging), Confirmed Prod.
-- **A move's checks and confirmation.** FigJam B3 says a move runs the AV page's checks and confirmation ("Don't show this again"). The prototype's AV page has neither, only the toast, so the board does the same.
-- **Handoff by drop.** FigJam's AV · 07 pin and the Figma K11 note say a card dropped on Handoff opens the handoff form; DS #513 (7 Dec) made Handoff unreachable from the board. The board follows the DS; the pin and the note need updating.
-- **Edit and Delete for a User.** K12 and K13 give them to a User only on an AV she raised. The prototype's AV page offers every User Edit and Delete (`DetailCardMenu`), so the board and the AV page differ for an assignee.
+- **The AV page's Edit and Delete for a User** (DS `DetailCardMenu`) differ from the board's (K12) until the DS change lands.
 - **K13, a card she isn't on.** A User sees only her own AVs here, so the card with Copy and View Details only never shows.
-- **The Kanban module.** Development's Modules tab still lists a Kanban module (from 2 Dec), which Figma doesn't draw; the board doesn't follow it. Development's Modules tab is still to be drawn.
-- **FigJam** has no case for K19, K19b, K20 or the Page access row: they were decided after it was approved.
+- **The Kanban module** stays on Development's Modules tab until that tab is drawn in Figma.
+- **FigJam** has no case for K19, K19b, K20 or the Page access row: they were decided after it was approved. Its screens are Figma's; it is re-shot from the prototype after merge, with B3 and the handoff-form box and sticky reworded.

@@ -1,7 +1,7 @@
 import { NAV_BY_USER_TYPE, type SidebarUserType } from "@vdm-design-team/vcp-design-system";
 
-/* VCP's three user types, and the rail each one sees. Admin is the Dev Admin
-   rail: it has everything a Product Admin's has, plus Planning. */
+/* VCP's three user types, and the rail each one sees in Development (`railIn` gives it for any domain). An Admin's
+   is the Dev Admin rail: everything another domain's Admin has, plus Kanban Board and Planning. */
 export type Role = "user" | "admin" | "super-admin";
 
 export const ROLES: readonly { value: Role; label: string; rail: SidebarUserType }[] = [
