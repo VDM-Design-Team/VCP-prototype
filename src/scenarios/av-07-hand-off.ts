@@ -68,7 +68,7 @@ export const HANDOFF_CASES: readonly CaseDef[] = [
         ),
         enter: { "Overdue Reason": "Dependencies" },
       },
-      on("vcp-1205", "In Review now: Marvin, the initiator, decides it next (the toast says so). Eve has no more moves.", "step:details"),
+      on("vcp-1205", "In Review now: the toast says it's ready for review, and Marvin, the initiator, decides it next. Eve has no more moves.", "step:details"),
     ],
     name: "Hand off late work",
     demonstrates: "A late handoff has to say why: the overdue reason is required.",
