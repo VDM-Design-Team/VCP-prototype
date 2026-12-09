@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { AccessDenied, AppShell, NotificationPopover, ReportProblemModal, Sidebar, TopBar, inactiveDomainAccess, useToast } from "@vdm-design-team/vcp-design-system";
+import { AccessDenied, AppShell, NAV_BY_USER_TYPE, NotificationPopover, ReportProblemModal, Sidebar, TopBar, inactiveDomainAccess, useToast } from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
 import { useSettings } from "./settings-store";
 import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
-import { railFor } from "./roles";
+import { railIn } from "./roles";
+import { KANBAN_DOMAIN, KANBAN_PAGE } from "@/data/kanban";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
 import { quoted } from "./toast-copy";
@@ -80,20 +81,27 @@ export function Screen({
   children,
   rail = true,
   primaryAction,
+  page,
 }: {
   active: string;
   header?: React.ReactNode;
-  children: React.ReactNode;
+  /** Left out when `page` takes the content's place. */
+  children?: React.ReactNode;
   /** `false`: no left menu, and the top bar's logo instead of Create Added Value (Figma's inbox, decided 9 Nov 2026). */
   rail?: boolean;
   /** The top bar's button, instead of Create Added Value (the super admin's Accounts: Add Account, Figma 921:152559). */
   primaryAction?: React.ReactNode;
+  /**
+   * A whole page in place of the title band and the content (AppShell's `page`): one that carries its own title (the Kanban
+   * Board's `KanbanPage`), or what stands in for a page that can't open. An inactive domain's Access Denied wins.
+   */
+  page?: React.ReactNode;
 }) {
   const push = useGuardedPush();
   const { resolvedTheme, setTheme } = useTheme();
   const { collapsed, setCollapsed, role, domain, setDomain, myDomains } = useShellState();
   /* Admin · 06: an inactive domain leaves the Admins' and Users' switcher (the Super Admin's keeps it, to set it up). */
-  const { unavailableDomains } = useSettings();
+  const { unavailableDomains, domains, stateOf } = useSettings();
   const switchable = React.useMemo(
     () => domainsFor(role, myDomains).filter((d) => role === "super-admin" || unavailableDomains[d] !== "inactive"),
     [role, myDomains, unavailableDomains],
@@ -105,8 +113,20 @@ export function Screen({
   const refused = inactive && role !== "super-admin";
   /* Figma 12c: a Super Admin in an inactive domain only looks, so Create Added Value is off. */
   const lookOnly = inactive && role === "super-admin";
-  /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning. */
-  const userType = role === "admin" ? (domain === "Development" ? "admin-dev" : "admin") : railFor(role);
+  /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning and the
+     Kanban Board, and its User the board (Kanban K11). */
+  const userType = railIn(role, domain);
+  /* Kanban K17 and K18 (decided 3 Dec 2026): with Cycles off for Development, Planning and the Kanban Board leave its rail;
+     with the board's Page access Off for this role, its row goes. The DS drops a row through `items` (sidebar.md). Other
+     pages don't follow Page access in the rail yet. */
+  const dev = domains.find((d) => d.label === KANBAN_DOMAIN);
+  const devSettings = dev && domain === KANBAN_DOMAIN ? stateOf(dev).settings : undefined;
+  const cyclesOff = devSettings?.modules.cycles === false;
+  const boardClosed = role !== "super-admin" && devSettings?.pageAccess[KANBAN_PAGE]?.[role === "admin" ? "admin" : "user"] === false;
+  const railItems =
+    cyclesOff || boardClosed
+      ? NAV_BY_USER_TYPE[userType].filter((row) => !(row.key === "kanban" || (cyclesOff && row.key === "planning")))
+      : undefined;
   const mounted = useMounted();
   const { active: openCase, view } = useCase();
   /* The rail's "Report a problem" row (key "report") opens DS ReportProblemModal, the form the DS docs give that row and
@@ -121,6 +141,7 @@ export function Screen({
           rail && (
             <Sidebar
               userType={userType}
+              items={railItems}
               active={active}
               onNavigate={(key) => (key === "report" ? setReporting(true) : push(routeFor(key)))}
               /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
@@ -166,7 +187,9 @@ export function Screen({
         page={
           refused ? (
             <AccessDenied data-case-step="access-denied" autoFocus {...inactiveDomainAccess({ domain, otherDomains: switchable.length > 0 })} />
-          ) : undefined
+          ) : (
+            page
+          )
         }
       >
         {children}

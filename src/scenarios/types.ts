@@ -88,7 +88,8 @@ export interface CaseStep {
   open?: string;
   /**
    * The step asks the user to drag a row (the Planning List) onto a section:
-   * `row` is the AV's reference, `on` the section's title ("Cycle 45").
+   * `row` is the AV's reference, `on` the section's title ("Cycle 45"). On the Kanban Board, a card onto a column:
+   * `row` is its reference, `on` the column's name ("In QA"); Next moves it with the board's keys.
    * Next does the drop for them when the row isn't there yet.
    */
   drop?: { row: string; on: string };

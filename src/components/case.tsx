@@ -621,6 +621,7 @@ const redoPress = (target: string) => {
  */
 async function dropRow({ row, on }: { row: string; on: string }) {
   const pause = () => new Promise((r) => window.setTimeout(r, 80));
+  if (document.querySelector("[data-kanban-card]")) return moveCard({ row, on }, pause);
   const sections = [...document.querySelectorAll<HTMLElement>("main section")];
   const titled = (title: string) => sections.find((s) => s.querySelector("h2")?.textContent?.startsWith(title));
   const rowIn = (section?: HTMLElement) =>
@@ -638,6 +639,32 @@ async function dropRow({ row, on }: { row: string; on: string }) {
   await pause();
   target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
   tr.dispatchEvent(new DragEvent("dragend", { bubbles: true, dataTransfer: data }));
+  await pause();
+}
+
+/**
+ * The same on the Kanban Board (Planning · 04), with the keys a keyboard user would press: Space picks the card up, the
+ * arrows carry it to the column, Space drops it. The board's pointer drag holds the pointer, which a script can't, and the
+ * keys run the same moves and checks. `row` is the card's AV reference, `on` the column's name. Nothing happens when the
+ * card is already there.
+ */
+async function moveCard({ row, on }: { row: string; on: string }, pause: () => Promise<unknown>) {
+  const columns = [...document.querySelectorAll<HTMLElement>("[data-drop-state]")];
+  const nameOfColumn = (col: HTMLElement) =>
+    document.getElementById(col.getAttribute("aria-labelledby") ?? "")?.querySelector('[aria-hidden="true"]')?.textContent?.trim();
+  const card = document.querySelector<HTMLElement>(`[data-kanban-card="${CSS.escape(row.toLowerCase())}"]`);
+  const from = card ? columns.indexOf(card.closest<HTMLElement>("[data-drop-state]")!) : -1;
+  const to = columns.findIndex((col) => nameOfColumn(col) === on);
+  if (!card || from < 0 || to < 0 || from === to) return;
+  const press = (key: string) => card.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  card.focus();
+  press(" ");
+  await pause();
+  for (let i = 0; i < Math.abs(to - from); i++) {
+    press(to > from ? "ArrowRight" : "ArrowLeft");
+    await pause();
+  }
+  press(" ");
   await pause();
 }
 

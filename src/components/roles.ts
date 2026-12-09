@@ -12,9 +12,19 @@ export const ROLES: readonly { value: Role; label: string; rail: SidebarUserType
 
 export const railFor = (role: Role) => ROLES.find((r) => r.value === role)!.rail;
 
+/**
+ * The rail a role sees in a domain: a User in Development gets the Kanban Board row (`user-dev`, Kanban K11); an Admin in
+ * Development, Planning and the board (`admin-dev`), elsewhere the plain Admin rail.
+ */
+export const railIn = (role: Role, domain: string): SidebarUserType =>
+  role === "admin" ? (domain === "Development" ? "admin-dev" : "admin") : role === "user" && domain === "Development" ? "user-dev" : railFor(role);
+
+/** Every rail a role can have, whatever the domain. */
+const RAILS_OF: Record<Role, readonly SidebarUserType[]> = { user: ["user", "user-dev"], admin: ["admin-dev"], "super-admin": ["super-admin"] };
+
 /** Every key a role's rail can navigate to: its rows and their sub-rows. */
 const keysOf = (role: Role) =>
-  NAV_BY_USER_TYPE[railFor(role)].flatMap((row) => [row.key, ...(row.items ?? []).flatMap((sub) => sub.key ?? [])]);
+  RAILS_OF[role].flatMap((rail) => NAV_BY_USER_TYPE[rail].flatMap((row) => [row.key, ...(row.items ?? []).flatMap((sub) => sub.key ?? [])]));
 
 /** Whether a rail key (`drafts`, `planning/gantt-chart`) is one this role's rail shows. */
 export const roleSees = (role: Role, key: string) => keysOf(role).includes(key);
