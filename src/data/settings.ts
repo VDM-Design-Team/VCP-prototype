@@ -97,8 +97,8 @@ export const PANEL: Record<string, { roles: PanelItem[]; statuses: PanelItem[]; 
 /** Teams an admin sets in Settings (decided 10 Nov 2026, Admin · 02): the dashboard's team filter reads them. */
 export { TEAMS, type Team } from "./teams";
 
-/** Figma's Manuals Tab (1046:242262): sample manuals, with who uploaded them. The domain's admins keep them (a user's Settings
-    has no Manuals tab, Eve 2 Dec 2026); an admin's Add Manual puts one on top (decided 10 Nov 2026). */
+/** Figma's Manuals Tab (1046:242262): sample manuals, with who uploaded them. Every user in the domain reads them;
+    an admin's Add Manual puts one on top (decided 10 Nov 2026). */
 export const MANUALS: ManualRow[] = [
   { id: "m1", name: "Writing a good Added Value", uploadedBy: { name: "Eve Kestrel", email: "eve.kestrel@example.com" }, attachmentCount: 2, dateAdded: "2 months ago" },
   { id: "m2", name: "How planning cycles work", uploadedBy: { name: "John Mason Smith", email: "john.mason.smith@example.com" }, attachmentCount: 1, dateAdded: "4 months ago" },
