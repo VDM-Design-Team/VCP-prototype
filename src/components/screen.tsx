@@ -10,6 +10,7 @@ import { useCase } from "./case";
 import { railFor } from "./roles";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
+import { ReleaseNotes } from "./release-notes";
 import { quoted } from "./toast-copy";
 
 /** The rail reports a row's key — `drafts`, or a sub-row's `planning/gantt-chart` —
@@ -173,6 +174,8 @@ export function Screen({
         {/* Room under the content for the prototype's floating controls (the role
             switch, and a case's card), so the last field can scroll clear of them. */}
         <div aria-hidden="true" className={openCase && view === "reviewer" ? "h-64 shrink-0" : "h-20 shrink-0"} />
+        {/* What's new since this browser last looked (DS ChangeLogModal), once per load. */}
+        <ReleaseNotes />
       </AppShell>
       <ReportProblemModal
         open={reporting}
