@@ -5,7 +5,7 @@ import {
   type AVType,
   type AVUrgency,
   type BulkAction,
-  BulkActionBar,
+  type BulkActionBarProps,
   BulkActionConfirmModal,
   BulkActionFailedModal,
   type BulkActionFailure,
@@ -29,8 +29,8 @@ import { CHAINS, CYCLE_OPTIONS, stageLabel, type AddedValue } from "@/data/added
 import { domainName, flowsOf, followsFlow } from "@/data/flows";
 
 /**
- * AV · 09 Bulk actions: the bar under a list's selected rows (DS #279's
- * `BulkActionBar`), the confirmation each choice opens
+ * AV · 09 Bulk actions: what the bar over a list's selected rows offers (DS #279's
+ * `BulkActionBar`, drawn by `AVListPage`), the confirmation each choice opens
  * (`BulkActionConfirmModal`, `ConfirmDeleteAVModal`), and, when some of the
  * selection can't take the change, `BulkActionFailedModal` naming them and why.
  * Every choice only asks; Confirm makes the change. Handoff isn't offered: it
@@ -130,16 +130,23 @@ const describe = (op: Op): { property: string; value: string } => {
   return { property: "Status", value: map[op.key] ?? stepLabel(op.key) };
 };
 
-export function BulkActions({
+/**
+ * The bar's props for DS `AVListPage`'s `bulk` (the pattern draws the bar, stuck to the bottom of the table and
+ * centred over it), and the dialogs each choice opens, for the page to render beside the pattern.
+ */
+export function useBulkActions({
   selected,
   onClear,
   returnFocusRef,
+  statusMoves = true,
 }: {
   selected: readonly AddedValue[];
   onClear: () => void;
   /** Where focus goes when the selection empties and the bar goes with it: the list's select-all checkbox. */
   returnFocusRef?: React.RefObject<HTMLElement | null>;
-}) {
+  /** Whether the bar offers Status. Drafts' doesn't: a draft leaves Draft only by Submit, on its own page. */
+  statusMoves?: boolean;
+}): { bar: BulkActionBarProps; dialogs: React.ReactNode } {
   const { update, remove } = useAddedValues();
   const { moveTo, acceptOnto, stopAt, completeAt } = useFlowMoves();
   const { flows: allFlows, unavailableDomains } = useSettings();
@@ -210,7 +217,9 @@ export function BulkActions({
   };
 
   const actions: BulkAction[] = [
-    { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) },
+    ...(statusMoves
+      ? [{ key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key?: string) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) } satisfies BulkAction]
+      : []),
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
     { key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key) => key && setOp({ kind: "cycle", value: key }) },
@@ -328,41 +337,36 @@ export function BulkActions({
     return <BulkActionConfirmModal {...base} action="status" value={describe(op).value} onConfirm={() => run((av) => moveTo(av.id, key === "in-progress" ? "In Progress" : key))} />;
   })();
 
-  return (
-    <>
-      {/* Stuck to the bottom of the table, centred over it, as Figma draws it;
-          raised clear of the prototype's own View as switch. The bar stays mounted
-          with nothing selected (it draws nothing at 0): that is how it sees the
-          selection empty and hands focus to `returnFocusRef`. */}
-      <div
-        data-case-step={selected.length > 0 ? "bulk-bar" : undefined}
-        className={selected.length > 0 ? "sticky bottom-20 z-10 flex justify-center" : "hidden"}
-      >
-        <BulkActionBar
-          count={selected.length}
-          onClear={onClear}
-          actions={actions}
-          onDelete={() => setOp({ kind: "delete" })}
-          returnFocusRef={returnFocusRef}
+  return {
+    bar: {
+      count: selected.length,
+      onClear,
+      actions,
+      onDelete: () => setOp({ kind: "delete" }),
+      returnFocusRef,
+      /* The pattern sticks the bar 24 above the window's bottom; lifted 56 more, clear of the prototype's own View as. */
+      className: "mb-14",
+    },
+    dialogs: (
+      <>
+        {confirm}
+        <ConfirmDeleteAVModal
+          open={op?.kind === "delete"}
+          onClose={close}
+          avTitles={selected.map((av) => `${av.ref} ${av.title}`)}
+          onConfirm={() => run((av) => remove(av.id))}
         />
-      </div>
-      {confirm}
-      <ConfirmDeleteAVModal
-        open={op?.kind === "delete"}
-        onClose={close}
-        avTitles={selected.map((av) => `${av.ref} ${av.title}`)}
-        onConfirm={() => run((av) => remove(av.id))}
-      />
-      {failed && (
-        <BulkActionFailedModal
-          open
-          onClose={() => setFailed(null)}
-          total={failed.total}
-          property={failed.property}
-          value={failed.value}
-          failures={failed.failures}
-        />
-      )}
-    </>
-  );
+        {failed && (
+          <BulkActionFailedModal
+            open
+            onClose={() => setFailed(null)}
+            total={failed.total}
+            property={failed.property}
+            value={failed.value}
+            failures={failed.failures}
+          />
+        )}
+      </>
+    ),
+  };
 }

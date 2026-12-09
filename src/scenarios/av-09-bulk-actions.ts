@@ -14,7 +14,8 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  */
 
 const list = (path: string, text: string, target = "step:av-list"): CaseStep => ({ text, target, path });
-const bar = (path: string, text: string): CaseStep => ({ text, target: "step:bulk-bar", path });
+/* The bar is DS AVListPage's, the toolbar "Bulk actions". */
+const bar = (path: string, text: string): CaseStep => ({ text, target: "group:Bulk actions", path });
 /* Steps Next does for you: tick rows, press a button (the bar's, a menu's or the dialog's), enter a dialog's fields. */
 const tick = (path: string, text: string, ...refs: string[]): CaseStep => ({
   ...list(path, text),
