@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { FlowsPage, changesSaved, useToast, type FlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
+import { HandoffFlowsPage, changesSaved, useToast, type HandoffFlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { useAddedValues } from "@/components/av-store";
 import { useSettings } from "@/components/settings-store";
@@ -12,12 +12,14 @@ import { CASES } from "@/scenarios/catalogue";
 import { CHAINS } from "@/data/added-values";
 import { domainName, flowUses } from "@/data/flows";
 
-/* Admin · 05 (V2 Flows, AV VCP-14289): the routes that send an Added Value through several domains. An admin sees and
+/* Admin · 05 (V2 Handoff Flows, AV VCP-14289): the routes that send an Added Value through several domains. An admin sees and
    manages the flows assigned to the domain in the rail's switcher; the super admin every domain's, with a filter, and
-   chooses the domain each new flow is assigned to. Decided 2 Dec 2026: Super Admin and Admins manage flows (a User has
-   no Flows page: `view-as` sends one home); the row sits after Task Log Trail (the super admin's before Contact List); a
-   flow is assigned to one domain and its route can start at any domain (DS 4.0.0). Decided 7 Dec 2026 (DS 4.4.0): a flow
-   AVs use keeps its steps and can't be deleted until they are removed from it; its name can always change. */
+   chooses the domains each new flow is assigned to. Decided 2 Dec 2026: Super Admin and Admins manage flows (a User has
+   no Handoff Flows page: `view-as` sends one home); the row sits after Task Log Trail (the super admin's before Contact
+   List); a flow is assigned to one domain and its route can start at any domain (DS 4.0.0). Decided 7 Dec 2026 (DS 4.4.0):
+   a flow AVs use keeps its steps and can't be deleted until they are removed from it; its name can always change.
+   Decided 8 Dec 2026 (DS 5.0.0): the feature is Handoff Flows; an admin's flow starts in their own domain; a super admin
+   can assign a new flow to several domains, each getting its own copy that starts there. */
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 let created = 0;
@@ -40,7 +42,7 @@ export default function FlowsScreen() {
   const { role, domain } = useShellState();
   const { flows, setFlows, domains, unavailableDomains } = useSettings();
   const { avs, update } = useAddedValues();
-  /* The AVs a flow is in use on are real links (FlowAVList, in Edit and in "You can't delete this flow"): a plain click
+  /* The AVs a flow is in use on are real links (HandoffFlowAVList, in Edit and in "You can't delete this flow"): a plain click
      stays in the app, so the prototype keeps its state, a case's AVs included. */
   const push = useGuardedPush();
   const inApp = (e: React.MouseEvent) => {
@@ -51,7 +53,7 @@ export default function FlowsScreen() {
   };
   const { toast } = useToast();
   const superAdmin = role === "super-admin";
-  const owner = (f: FlowLibraryFlow) => f.owner ?? f.steps[0];
+  const owner = (f: HandoffFlowLibraryFlow) => f.owner ?? f.steps[0];
   /* Each flow's AVs, worked out from the AVs as they are now: proposed (not accepted yet) or under way. */
   const shown = (superAdmin ? flows : flows.filter((f) => owner(f) === domain)).map((f) => {
     const usedOn = flowUses(f, avs);
@@ -61,12 +63,12 @@ export default function FlowsScreen() {
   return (
     <Screen
       active="flows"
-      /* FlowsPage is the whole page, title first, with its own 32 at the sides: it goes where the shell takes the
+      /* HandoffFlowsPage is the whole page, title first, with its own 32 at the sides: it goes where the shell takes the
          title band, as the Domains page does. It owns the add, edit, duplicate and delete dialogs. */
       header={
         /* React's clicks bubble from the dialogs' portals to here, so this catches the list's links in them too. */
         <div className="contents" onClick={inApp}>
-          <FlowsPage
+          <HandoffFlowsPage
             data-case-step="flows"
             flows={shown}
             domains={domains.map((d) => d.label)}
@@ -76,7 +78,7 @@ export default function FlowsScreen() {
             /* Admin · 07 (DS 4.4.0): a flow through a domain where Flows is off, or that is inactive, can't take new AVs:
                tagged, with the reason under its route; the editor lists those domains but won't let a step take one. */
             unavailableDomains={unavailableDomains}
-            onSave={({ name, owner, route, skip }, { mode, flow }) => {
+            onSave={({ name, owner, route, skip, copies }, { mode, flow }) => {
               /* DS 4.0.0: a flow is assigned to `owner`, and its route can start elsewhere; `skip` is each step's left-out stages. */
               const saved = { name, owner, steps: route, skip };
               if (mode === "edit" && flow) {
@@ -90,11 +92,19 @@ export default function FlowsScreen() {
                 toast(changesSaved({ description: `Changes to ${quoted(name)} were saved.` }));
                 return;
               }
-              setFlows([...flows, { id: newId(owner, name), ...saved }]);
+              /* DS 5.0.0 (draft A, decided 8 Dec 2026): a super admin can assign a new flow to several domains, and each gets
+                 its own copy, starting in that domain. `copies` holds them all: one, or one per domain. */
+              const added = copies.map((c) => ({ id: newId(c.owner, c.name), name: c.name, owner: c.owner, steps: c.route, skip: c.skip }));
+              setFlows([...flows, ...added]);
               toast({
                 tone: "success",
-                title: "Flow added",
-                description: superAdmin ? `${quoted(name)} was added to ${owner}.` : `${quoted(name)} was added.`,
+                title: added.length > 1 ? "Flows added" : "Flow added",
+                description:
+                  added.length > 1
+                    ? `${quoted(name)} was added to ${added.length} domains.`
+                    : superAdmin
+                      ? `${quoted(name)} was added to ${owner}.`
+                      : `${quoted(name)} was added.`,
               });
             }}
             onDelete={(flow) => {

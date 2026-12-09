@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { AppShell, NotificationPopover, ReportProblemModal, Sidebar, TopBar, useToast } from "@vdm-design-team/vcp-design-system";
+import { AccessDenied, AppShell, NotificationPopover, ReportProblemModal, Sidebar, TopBar, inactiveDomainAccess, useToast } from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
+import { useSettings } from "./settings-store";
 import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railFor } from "./roles";
@@ -90,7 +91,20 @@ export function Screen({
 }) {
   const push = useGuardedPush();
   const { resolvedTheme, setTheme } = useTheme();
-  const { collapsed, setCollapsed, role, domain, setDomain } = useShellState();
+  const { collapsed, setCollapsed, role, domain, setDomain, myDomains } = useShellState();
+  /* Admin · 06: an inactive domain leaves the Admins' and Users' switcher (the Super Admin's keeps it, to set it up). */
+  const { unavailableDomains } = useSettings();
+  const switchable = React.useMemo(
+    () => domainsFor(role, myDomains).filter((d) => role === "super-admin" || unavailableDomains[d] !== "inactive"),
+    [role, myDomains, unavailableDomains],
+  );
+  const inactive = unavailableDomains[domain] === "inactive";
+  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12a and 12b): a User or an Admin whose domain is deactivated while
+     they are in it gets Access Denied on their next page there, and on every page after, until they pick another of
+     their domains. Their switcher says "Choose a domain" meanwhile; with no other domain, there is no switcher. */
+  const refused = inactive && role !== "super-admin";
+  /* Figma 12c: a Super Admin in an inactive domain only looks, so Create Added Value is off. */
+  const lookOnly = inactive && role === "super-admin";
   /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning. */
   const userType = role === "admin" ? (domain === "Development" ? "admin-dev" : "admin") : railFor(role);
   const mounted = useMounted();
@@ -110,9 +124,9 @@ export function Screen({
               active={active}
               onNavigate={(key) => (key === "report" ? setReporting(true) : push(routeFor(key)))}
               /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
-              showDomainSelector
-              domain={domain}
-              domains={domainsFor(role)}
+              showDomainSelector={switchable.length > 0}
+              domain={refused ? undefined : domain}
+              domains={switchable}
               onDomainChange={setDomain}
               collapsed={collapsed}
               onToggleCollapse={() => setCollapsed(!collapsed)}
@@ -130,7 +144,9 @@ export function Screen({
             }}
           >
             <TopBar
-              primaryAction={primaryAction ?? (rail ? <CreateAVButton /> : undefined)}
+              primaryAction={primaryAction ?? (rail ? <CreateAVButton disabled={lookOnly} /> : undefined)}
+              /* Figma 12a and 12b draw the left side empty: no Create Added Value, which would have no domain to go to. */
+              showLeftSide={!refused}
               homeHref={rail ? undefined : "/"}
               notificationPopover={<Bell />}
               theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
@@ -144,6 +160,14 @@ export function Screen({
           </div>
         }
         header={header}
+        /* In place of the title band and the page, centred in it as Figma 12a and 12b draw it (AppShell's `page`, as the DS
+           doc says). No Go Back: every page in the domain would refuse it too (FigJam Admin · 06, pin 23). The title takes
+           focus, so a screen reader hears why the page they asked for isn't there. */
+        page={
+          refused ? (
+            <AccessDenied data-case-step="access-denied" autoFocus {...inactiveDomainAccess({ domain, otherDomains: switchable.length > 0 })} />
+          ) : undefined
+        }
       >
         {children}
         {/* Room under the content for the prototype's floating controls (the role

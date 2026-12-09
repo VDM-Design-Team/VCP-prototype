@@ -19,7 +19,7 @@ import {
   DetailCardMenu,
   EmptyState,
   fileKind,
-  FlowJourney,
+  HandoffFlowJourney,
   HANDOFF_REJECTION_REASONS,
   HandoffAVModal,
   Icon,
@@ -30,9 +30,10 @@ import {
   PageTitle,
   PENDING_REJECTION_REASONS,
   rejectedBanner,
+  inactiveDomainBanner,
   RejectPendingAVModal,
-  RemoveFromFlowModal,
-  removedFromFlow,
+  RemoveFromHandoffFlowModal,
+  removedFromHandoffFlow,
   ReviewAVModal,
   StatusHistory,
   StatusProgression,
@@ -224,6 +225,9 @@ export function AVScreen({ id }: { id: string }) {
   const rejection = av.rejection && PENDING_REJECTION_REASONS.find((r) => r.value === av.rejection!.reason);
   /* AV · 11: only the flows assigned to the AV's own domain are offered, wherever their routes start (DS 4.0.0). */
   const ownDomain = domainName(av.domain);
+  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12c): a Super Admin opening an AV of an inactive domain only looks. A
+     banner says so; no status buttons, no ⋮, no comment box, and the Deliverables can't be changed. */
+  const lookOnly = role === "super-admin" && unavailableDomains[ownDomain] === "inactive";
   const domainFlows = flowsOf(flows, ownDomain);
   /* The flow the initiator chose, while the AV waits to be accepted. One deleted since isn't shown: the accept dialog
      says it has gone. */
@@ -248,7 +252,7 @@ export function AVScreen({ id }: { id: string }) {
                   submitted from its edit page (AV · 04). Neither has an AV that follows its flow from outside the route
                   while the flow is under way (Figma 09, decided 7 Dec 2026): the flow's steps move it, and it is
                   Completed with the flow. Its ⋮ stays. */}
-              {viewer && av.status !== "Draft" && !followsFlow(av) && (
+              {viewer && !lookOnly && av.status !== "Draft" && !followsFlow(av) && (
                 <StatusProgression
                   role={viewer}
                   {...(av.step ? { step: av.step } : { status: av.status })}
@@ -257,42 +261,50 @@ export function AVScreen({ id }: { id: string }) {
                 />
               )}
               {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts. */}
-              <div data-case-step="av-menu" className="flex">
-                <DetailCardMenu
-                  role={admin ? "admin" : "user"}
-                  status={av.status}
-                  /* Decided 9 Nov 2026: the same edit page at every status (AV · 04). */
-                  onEdit={() => {
-                    openingEditFrom(av.id);
-                    router.push(`/added-values/${av.id}/edit`);
-                  }}
-                  onDelete={() => setDialog("delete")}
-                  /* `DetailCardMenu` owns which moves a role and a status get. Decided
-                     13 Nov 2026: an admin also gets them on a Rejected AV (Backlog,
-                     Pending, Draft) and on one that is accepted, on a domain step or in
-                     Review (Backlog, Draft). Every move is the same whatever it leaves. */
-                  /* AV · 05: the Feedback dialog first. */
-                  onMoveToBacklog={() => setDialog("backlog")}
-                  onMoveToDraft={() => {
-                    moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
-                    toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
-                  }}
-                  onMoveToPending={() => {
-                    moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
-                    toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
-                  }}
-                  /* Admin · 07 (DS 4.4.0, decided 7 Dec 2026): Remove from flow, on the flow's own domain's AV of it,
-                     while the flow is proposed or under way. The menu gives it to admins only, never on a Draft. */
-                  flow={liveFlow(av)}
-                  onRemoveFromFlow={() => setDialog("remove-from-flow")}
-                />
-              </div>
+              {!lookOnly && (
+                <div data-case-step="av-menu" className="flex">
+                  <DetailCardMenu
+                    role={admin ? "admin" : "user"}
+                    status={av.status}
+                    /* Decided 9 Nov 2026: the same edit page at every status (AV · 04). */
+                    onEdit={() => {
+                      openingEditFrom(av.id);
+                      router.push(`/added-values/${av.id}/edit`);
+                    }}
+                    onDelete={() => setDialog("delete")}
+                    /* `DetailCardMenu` owns which moves a role and a status get. Decided
+                       13 Nov 2026: an admin also gets them on a Rejected AV (Backlog,
+                       Pending, Draft) and on one that is accepted, on a domain step or in
+                       Review (Backlog, Draft). Every move is the same whatever it leaves. */
+                    /* AV · 05: the Feedback dialog first. */
+                    onMoveToBacklog={() => setDialog("backlog")}
+                    onMoveToDraft={() => {
+                      moveTo(av.id, "Draft", BEFORE_ACCEPTANCE);
+                      toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved back to Draft.` });
+                    }}
+                    onMoveToPending={() => {
+                      moveTo(av.id, "Pending", BEFORE_ACCEPTANCE);
+                      toast({ tone: "success", title: "Status updated", description: `${quoted(av.ref)} moved to Pending.` });
+                    }}
+                    /* Admin · 07 (DS 4.4.0, decided 7 Dec 2026): Remove from flow, on the flow's own domain's AV of it,
+                       while the flow is proposed or under way. The menu gives it to admins only, never on a Draft. */
+                    flow={liveFlow(av)}
+                    onRemoveFromFlow={() => setDialog("remove-from-flow")}
+                  />
+                </div>
+              )}
             </>
           }
         />
       }
     >
       <div className="grid grid-cols-3 items-start gap-4 py-6">
+        {/* About the page, not the AV: across both columns, as AVPage's `notice` (DS 6.1.0). */}
+        {lookOnly && (
+          <div data-case-step="look-only" className="col-span-3">
+            <Banner {...inactiveDomainBanner({ domain: ownDomain })} />
+          </div>
+        )}
         <div className="col-span-2 flex min-w-0 flex-col gap-4">
           {/* The headlines are DS 2.0.0's (rejectedBanner, backloggedBanner; decided 17 Nov 2026), not Figma's
               "This Task was rejected" and "Remarks". */}
@@ -386,6 +398,8 @@ export function AVScreen({ id }: { id: string }) {
           {/* Where a guided case's step points (Activity · 01): see src/scenarios/types.ts. */}
           <div data-case-step="comments">
             <CommentSection
+              /* Figma 12c: read, never written, while the domain is inactive (DS 6.1.0). */
+              readOnly={lookOnly}
               currentUser={VIEWER}
               members={MEMBERS}
               comments={forViewer(av.comments)}
@@ -424,8 +438,8 @@ export function AVScreen({ id }: { id: string }) {
                 status: stageLabel(av),
                 urgency: av.urgency,
                 type: av.type,
-                projects: av.project ? [av.project] : undefined,
-                category: av.category,
+                project: av.project || undefined,
+                category: av.category || undefined,
                 tags: av.tags,
                 capacityPoints: av.capacityPoints,
                 dateInitiated: av.dateInitiated,
@@ -435,7 +449,7 @@ export function AVScreen({ id }: { id: string }) {
               options={{ cycles: CYCLE_OPTIONS }}
             />
           </div>
-          {/* AV · 11 (DS FlowJourney): an AV on a flow, under its details. The Flow card redesign (DS #506, FigJam AV · 12,
+          {/* AV · 11 (DS HandoffFlowJourney): an AV on a flow, under its details. The Flow card redesign (DS #506, FigJam AV · 12,
               approved 3 Dec 2026): the route as steps, the one the flow is at selected, its AV's status in a tooltip on hover and focus. The
               same card on every AV of the flow, and the steps are plain, not links. */}
           {av.journey &&
@@ -443,7 +457,7 @@ export function AVScreen({ id }: { id: string }) {
               const card = flowCard(av, av.journey, get);
               return (
                 <div data-case-step="journey">
-                  <FlowJourney
+                  <HandoffFlowJourney
                     flowName={av.journey.flowName}
                     visits={card.visits}
                     activeId={card.activeId}
@@ -460,7 +474,7 @@ export function AVScreen({ id }: { id: string }) {
               a Draft's flow is only chosen; moved to the Backlog or rejected before it was accepted, it stays proposed. */}
           {proposedFlow && av.flowChoice && (
             <div data-case-step="proposed-flow">
-              <FlowJourney
+              <HandoffFlowJourney
                 flowName={proposedFlow.name}
                 visits={proposedFlow.steps.map((domain, i) => ({ id: String(i + 1), domain }))}
                 flowStatus={
@@ -474,7 +488,7 @@ export function AVScreen({ id }: { id: string }) {
           {/* The Deliverables card: the work handed over. Only once the AV has been accepted (a Backlog AV, only if it was),
               and only here, never on the edit page. Its assignees add and change it; everyone else reads it. */}
           {(ACCEPTED.includes(av.status) || (av.status === "Backlog" && (!!av.dateAccepted || av.history.some((h) => h.to === "Accepted")))) &&
-            (av.assignees.some((a) => a.name === VIEWER.name) ? (
+            (!lookOnly && av.assignees.some((a) => a.name === VIEWER.name) ? (
               <DeliverablesCard
                 data-case-step="deliverables"
                 domain={av.domain}
@@ -599,7 +613,7 @@ export function AVScreen({ id }: { id: string }) {
             toast({
               tone: "success",
               title: "Added Value accepted",
-              /* What FlowChoice said before Confirm: the work goes to the Start domain first. */
+              /* What HandoffFlowChoice said before Confirm: the work goes to the Start domain first. */
               description: `${quoted(av.ref)} was accepted. It goes to ${flow.steps[0]} first${copy ? `, as ${quoted(copy.ref)}` : ""}.`,
             });
             return;
@@ -609,7 +623,7 @@ export function AVScreen({ id }: { id: string }) {
           toast({
             tone: "success",
             title: "Added Value accepted",
-            /* What FlowChoice said before Confirm: where it goes after this domain's part. */
+            /* What HandoffFlowChoice said before Confirm: where it goes after this domain's part. */
             description: flow
               ? `${quoted(av.ref)} was accepted. After ${ownDomain}’s part it goes to ${flow.steps[1]}.`
               : `${quoted(av.ref)} was accepted.`,
@@ -775,10 +789,10 @@ export function AVScreen({ id }: { id: string }) {
             toast({
               tone: "success",
               title: publish ? "Handed off and published" : "Handed off",
-              /* FlowJourney's own words for a part done while the flow carries on. */
+              /* HandoffFlowJourney's own words for a part done while the flow carries on. */
               description:
                 `${ownDomain}’s part is completed. The flow carries on in ${step.domain}${copy ? `, as ${quoted(copy.ref)}` : ""}.` +
-                /* FlowJourney's words for a flow at an inactive domain. */
+                /* HandoffFlowJourney's words for a flow at an inactive domain. */
                 (unavailableDomains[step.domain] === "inactive" ? ` ${step.domain} is inactive. The flow waits there until it is active again.` : ""),
             });
             return;
@@ -848,7 +862,7 @@ export function AVScreen({ id }: { id: string }) {
       />
       {/* Admin · 07 (DS 4.4.0, Figma 07b/07c): red when the flow is under way (it ends it for every AV of it, each staying
           where it is as an ordinary AV), blue when only proposed (the proposal is cleared). */}
-      <RemoveFromFlowModal
+      <RemoveFromHandoffFlowModal
         open={dialog === "remove-from-flow"}
         onClose={close}
         avTitle={av.title}
@@ -863,7 +877,7 @@ export function AVScreen({ id }: { id: string }) {
           if (j) for (const id of journeyAVs(av, j)) update(id, { journey: undefined });
           else update(av.id, { flowChoice: undefined });
           close();
-          toast(removedFromFlow());
+          toast(removedFromHandoffFlow());
         }}
       />
       <ConfirmDeleteAVModal

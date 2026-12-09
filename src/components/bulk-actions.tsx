@@ -12,7 +12,7 @@ import {
   type BulkDomain,
   type BulkRejectionReason,
   bulkUpdated,
-  type FlowLibraryFlow,
+  type HandoffFlowLibraryFlow,
   ConfirmDeleteAVModal,
   formatDate,
   HANDOFF_REJECTION_REASONS,
@@ -99,7 +99,7 @@ function refusal(av: AddedValue, op: Op, flows: Flows): string | undefined {
 }
 
 /** The flows and the domains that are off or inactive, as Settings and a case have them. */
-type Flows = { all: readonly FlowLibraryFlow[]; unavailable: UnavailableDomains };
+type Flows = { all: readonly HandoffFlowLibraryFlow[]; unavailable: UnavailableDomains };
 
 /** The flow its initiator proposed for a Pending AV, while it is still the AV's domain's. */
 const proposedFlow = (av: AddedValue, flows: Flows) =>
@@ -115,7 +115,7 @@ function flowRefusal(av: AddedValue, flows: Flows): string | undefined {
   if (!flow) return `The flow its initiator chose, ${quoted(av.flowChoice.name)}, is no longer offered. Accept it on its own to choose another.`;
   const blocked = flow.steps.find((d) => flows.unavailable[d]);
   if (!blocked) return undefined;
-  const why = flows.unavailable[blocked] === "inactive" ? `${blocked} is inactive` : `Flows is off in ${blocked}`;
+  const why = flows.unavailable[blocked] === "inactive" ? `${blocked} is inactive` : `Handoff Flows is off in ${blocked}`;
   return `Its proposed flow, ${quoted(flow.name)}, can't take new AVs: ${why}. Accept it on its own to choose another.`;
 }
 

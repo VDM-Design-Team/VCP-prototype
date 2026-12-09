@@ -18,11 +18,11 @@ import {
   discarded,
   Field,
   fileKind,
-  FlowChoice,
-  flowChoiceComplete,
-  type FlowChoiceValue,
+  HandoffFlowChoice,
+  handoffFlowChoiceComplete,
+  type HandoffFlowChoiceValue,
   focusFirstInvalid,
-  initialFlowChoice,
+  initialHandoffFlowChoice,
   InitiateToOtherDomain,
   Input,
   MIN_ACTION_TOAST_DURATION,
@@ -65,6 +65,7 @@ import {
   type SubmitDraft,
 } from "@/scenarios/av-01-submit";
 import { DRAFT_SCENARIO } from "@/scenarios/av-03-save-as-draft";
+import { PROJECT_TAGS_SCENARIO } from "@/scenarios/av-13-project-and-tags";
 
 type ListKey = "problems" | "solutions" | "deliverables";
 
@@ -126,17 +127,15 @@ function check(d: SubmitDraft): Problems {
     p.toasts.push(missingInput("Desired Outcome"));
   }
 
-  /* Projects: Figma "“Projects” Field Error" (1026:166742). */
-  if (!d.details.projects?.length) {
-    p.details.projects = "Please select a project tag before submitting";
-    /* The field as its label writes it, as Figma's toasts do ("at least one Tag"). */
+  /* AV VCP-14316 (Figma 05, 2357:23789; DS 6.0.0): the Project and the category in Tags are required, each with its
+     field's message and a Missing input toast. A domain tag never is. */
+  if (!d.details.project) {
+    p.details.project = "Please select a project before submitting.";
     p.toasts.push(missingInput("Project", "select"));
   }
-
-  /* The tag rule (decided 26 Nov 2026): at least one tag, of any kind, global or the domain's (Figma's message). */
-  if (!d.details.tags?.length) {
-    p.details.tags = "Please select at least one tag before submitting";
-    p.toasts.push(missingInput("Tag", "select-any"));
+  if (!d.details.category) {
+    p.details.category = "Please select a category before submitting.";
+    p.toasts.push(missingInput("Category", "select"));
   }
 
   /* An assignee away during the AV's dates blocks it; a busy one only warns. */
@@ -186,8 +185,8 @@ function fromAV(av: AddedValue): SubmitDraft {
       cycle: av.cycle,
       urgency: av.urgency,
       type: av.type,
-      projects: av.project ? [av.project] : [],
-      category: av.category,
+      project: av.project || undefined,
+      category: av.category || undefined,
       tags: [...av.tags],
       capacityPoints: av.capacityPoints,
     },
@@ -244,7 +243,7 @@ function Form({ editing }: { editing?: AddedValue }) {
   const router = useRouter();
   const { toast, dismissAll } = useToast();
   const { create, update, moveTo, remove, get } = useAddedValues();
-  const setup = useCaseSetup<SubmitDraft>([SUBMIT_SCENARIO.id, DRAFT_SCENARIO.id]);
+  const setup = useCaseSetup<SubmitDraft>([SUBMIT_SCENARIO.id, DRAFT_SCENARIO.id, PROJECT_TAGS_SCENARIO.id]);
   const [initial] = React.useState<SubmitDraft>(() => structuredClone(editing ? fromAV(editing) : (setup ?? EMPTY_DRAFT)));
   const [draft, setDraft] = React.useState<SubmitDraft>(() => structuredClone(initial));
   /* A case's fill steps change the form: Next fills a field in, or the walk moves on once you have. */
@@ -326,12 +325,12 @@ function Form({ editing }: { editing?: AddedValue }) {
   const canChooseFlow = !onFlow && !editing?.parent && (!editing || editing.status === "Draft");
   const lockedFlow = !onFlow && editing && editing.status !== "Draft" && editing.flowChoice;
   /* Admin · 07 (DS 4.4.0): a flow through a domain where Flows is off, or that is inactive, can't take new AVs. */
-  const { flows, unavailableDomains } = useSettings();
+  const { flows, unavailableDomains, projects, categories } = useSettings();
   const domainFlows = flowsOf(flows, domainName(avDomain));
-  const [initialFlow] = React.useState<FlowChoiceValue>(() => initialFlowChoice(editing?.flowChoice));
-  const [flow, setFlow] = React.useState<FlowChoiceValue>(initialFlow);
+  const [initialFlow] = React.useState<HandoffFlowChoiceValue>(() => initialHandoffFlowChoice(editing?.flowChoice));
+  const [flow, setFlow] = React.useState<HandoffFlowChoiceValue>(initialFlow);
   const chosenFlow = flow.mode === "flow" ? domainFlows.find((f) => f.id === flow.flowId) : undefined;
-  const flowMissing = canChooseFlow && flow.mode === "flow" && !flowChoiceComplete(flow, domainFlows, unavailableDomains);
+  const flowMissing = canChooseFlow && flow.mode === "flow" && !handoffFlowChoiceComplete(flow, domainFlows, unavailableDomains);
   const problems = React.useMemo(() => {
     const p = withCopies(check(draft), "submitting");
     if (flowMissing) {
@@ -437,8 +436,8 @@ function Form({ editing }: { editing?: AddedValue }) {
     title: draft.title.trim() || untitledDraft(),
     urgency: draft.details.urgency ?? "Normal",
     type: draft.details.type ?? "Type 3",
-    project: draft.details.projects?.[0] ?? "",
-    category: draft.details.category ?? "Improvement",
+    project: draft.details.project ?? "",
+    category: draft.details.category ?? "",
     tags: [...(draft.details.tags ?? [])],
     /* Every initiator, all equal (decided 12 Nov 2026). With none left, whoever saves it is its initiator. */
     initiators: initiatorsOf(draft),
@@ -686,6 +685,9 @@ function Form({ editing }: { editing?: AddedValue }) {
                   name: d.name,
                   /* Already initiated there: it can't go twice. */
                   disabled: editing.duplicates?.some((x) => x.domain === d.name),
+                  /* Admin · 06 (DS 6.1.0, decided 8 Dec 2026, Figma 12d): an inactive domain stays listed, greyed, with
+                     Inactive beside it, and can't be ticked. Copies sent there before wait for it. */
+                  status: unavailableDomains[d.name] === "inactive" ? ("inactive" as const) : undefined,
                 }))}
                 value={initiate}
                 onChange={(value, change) => {
@@ -720,11 +722,11 @@ function Form({ editing }: { editing?: AddedValue }) {
               </div>
             </section>
           ))}
-          {/* AV · 11 (DS FlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
+          {/* AV · 11 (DS HandoffFlowChoice, the AV form's card): under "Initiate to other Domains" and its copies. A copy goes
               to each domain at once; a flow sends this AV through domains in turn. */}
           {lockedFlow && (
             <div data-case-step="flow">
-              <FlowChoice
+              <HandoffFlowChoice
                 variant="card"
                 domain={domainName(avDomain)}
                 flows={domainFlows}
@@ -748,7 +750,7 @@ function Form({ editing }: { editing?: AddedValue }) {
               const card = flowCard(editing, onFlow, get);
               return (
                 <div data-case-step="flow">
-                  <FlowChoice
+                  <HandoffFlowChoice
                     variant="card"
                     domain={domainName(avDomain)}
                     flows={domainFlows}
@@ -767,7 +769,7 @@ function Form({ editing }: { editing?: AddedValue }) {
             })()}
           {canChooseFlow && (
             <div data-case-step="flow">
-              <FlowChoice
+              <HandoffFlowChoice
                 variant="card"
                 domain={domainName(avDomain)}
                 flows={domainFlows}
@@ -796,14 +798,15 @@ function Form({ editing }: { editing?: AddedValue }) {
               options={{
                 people,
                 cycles: CYCLE_OPTIONS,
-                projects: ["VCP"],
-                categories: ["Improvement", "New feature", "Fix"],
+                /* AV VCP-14316: the Super Admin's Projects and Categories (the same in every domain), and the domain's own tags. */
+                projects: projects.map((p) => p.label),
+                categories: categories.map((c) => c.label),
                 tags: tagOptions(avDomain),
               }}
               errors={shown?.details}
               /* AV · 10 (DS #333): a part takes these from its parent, so they're
                  locked on its edit page, as Figma 1404:132644 greys them. */
-              readOnly={editing?.parent ? ["projects", "category", "type", "urgency"] : undefined}
+              readOnly={editing?.parent ? ["project", "tags", "type", "urgency"] : undefined}
             />
           </div>
           <div data-case-step="actions" className="flex justify-end gap-3">
