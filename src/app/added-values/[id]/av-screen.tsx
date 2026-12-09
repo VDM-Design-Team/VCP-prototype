@@ -260,11 +260,15 @@ export function AVScreen({ id }: { id: string }) {
                   onTransition={onTransition}
                 />
               )}
-              {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts. */}
+              {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts.
+                  `empty:hidden`: with no menu (a User who didn't raise the AV) the empty box would add the row's gap. */}
               {!lookOnly && (
-                <div data-case-step="av-menu" className="flex">
+                <div data-case-step="av-menu" className="flex empty:hidden">
                   <DetailCardMenu
                     role={admin ? "admin" : "user"}
+                    /* DS 6.5.0 (Figma 2425:9170, approved 9 Dec 2026): a User who didn't raise the AV gets no Edit,
+                       no Delete and no Move to Backlog, so no ⋮ at all, as the Kanban card's menu (K12). */
+                    initiator={isInitiator(av, VIEWER.name)}
                     status={av.status}
                     /* Decided 9 Nov 2026: the same edit page at every status (AV · 04). */
                     onEdit={() => {

@@ -66,8 +66,8 @@ Development's **Domain settings › Page access** has a **Kanban Board** row in 
   - **Outside Development an Admin's rail has no Planning**, as K14 and the DS's rails draw it.
   - **The Kanban module**: Development's Modules tab is drawn in Figma first, without a Kanban module; then it leaves the prototype.
 - 9 Dec 2026 (Ali): Development's Modules tab is Figma 04b: seven areas, no Kanban module, and the Cycles line names the Kanban Board. The prototype follows it.
+- 9 Dec 2026 (Ali): the AV page's ⋮ follows K12 too (Figma `2425:9170`, DS 6.5.0 `DetailCardMenu` `initiator`): a User who didn't raise the AV gets no ⋮ there either. The board and the AV page now offer her the same.
 
 ## Unresolved questions
-- **The AV page's Edit and Delete for a User** (DS `DetailCardMenu`) differ from the board's (K12) until the DS change lands.
 - **K13, a card she isn't on.** A User sees only her own AVs here, so the card with Copy and View Details only never shows.
 - **FigJam** has no case for K19, K19b, K20 or the Page access row: they were decided after it was approved. Its screens are Figma's; it is re-shot from the prototype after merge, with B3 and the handoff-form box and sticky reworded.
