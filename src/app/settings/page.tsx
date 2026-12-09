@@ -43,7 +43,8 @@ import { markSeen } from "@/components/release-notes";
 
 /* Admin · 04: Settings (Figma's Settings Pages (Admin), 806:102049), on DS SettingsPage. Its tabs are the DS's, by audience
    (SETTINGS_TABS): an admin's Personal Info, Users, Admin Panel, Announcements, Manuals, Password; a user's Personal Info,
-   Password, Changelog (Eve, 2 Dec 2026: the DS's list, so a user no longer has Manuals). Users and Admin Panel are the
+   Manuals, Changelog, Password (DS 5.0.0). Everyone reads the manuals and only admins manage them (decided 10 Nov 2026,
+   kept 7 Dec 2026), so a user's Manuals is the same table with no Add Manual. Users and Admin Panel are the
    domain picked in the rail's switcher. The Admin Panel's Teams card is decided, not drawn (Admin · 02, 10 Nov 2026). */
 
 const PAGE_SIZE = 10;
@@ -84,8 +85,9 @@ export default function SettingsScreen() {
               users: panel(<UsersTab domainValue={domainValue} />),
               "admin-panel": panel(<AdminPanel domainValue={domainValue} />),
               announcements: panel(<AnnouncementsTab onViewChangelog={() => router.push("/settings/changelog")} />),
-              manuals: panel(<ManualsTab rows={manuals} />),
             }),
+            /* Everyone's: a user reads the same table; only an admin gets Add Manual (below). */
+            manuals: panel(<ManualsTab rows={manuals} />),
             ...(!admin && { changelog: panel(<SystemChangelog releases={announcements} />) }),
             password: panel(
               <ChangePasswordForm onSubmit={() => toast({ tone: "success", title: "Password changed", description: "Your new password has been set." })} />,

@@ -9,6 +9,8 @@ export interface AppNotification {
   avId: string;
   /** For `moved`: where to. */
   status?: string;
+  /** For the flow kinds (AV · 12): the domain it went to, or where its flow stopped. */
+  domain?: string;
   /** For `discarded`: the Added Value's title, kept because the AV is gone (decided 10 Nov 2026, AV · 02). */
   title?: string;
   /** For comment kinds: which comment the row previews. */

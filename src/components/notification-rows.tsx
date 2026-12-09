@@ -95,6 +95,6 @@ export function NotificationRow({
   return n.kind === "moved" ? (
     <NotificationItem kind="moved" status={n.status} {...common} />
   ) : (
-    <NotificationItem kind={n.kind} {...common} />
+    <NotificationItem kind={n.kind} domain={n.domain} {...common} />
   );
 }

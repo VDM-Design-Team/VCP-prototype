@@ -22,23 +22,19 @@ export interface SubmitDraft {
 /* ---------- Sample data the scenario needs (inferred where Figma is silent) ---------- */
 
 /**
- * The tags: global ones and each domain's own. Submit needs at least one, of any kind (decided 26 Nov 2026).
- * Figma names no tags, so these lists are placeholders.
+ * Tags (AV VCP-14316, DS 6.0.0): one dropdown in two groups, one pick each. "Category · pick one" is the Super Admin's
+ * Categories (settings store), required on Submit. "Domain Tags · optional" is the AV's domain's own tags, below. The
+ * global tags are gone: they became the Projects. Figma names no domain tags, so these lists are placeholders.
  */
-export const GLOBAL_TAGS = ["Performance", "Accessibility", "UX debt"] as const;
 export const DOMAIN_TAGS = ["Development", "Frontend", "Backend"] as const;
 /** Each domain's own tags (placeholders, like the rest). */
 export const DOMAIN_TAG_SETS: Record<AVDomain, readonly string[]> = {
   development: DOMAIN_TAGS,
   design: ["Design", "Visual design", "UX research"],
 };
-export const DOMAIN_NAMES: Record<AVDomain, string> = { development: "Development", design: "Design" };
-/** The tags an AV of `domain` can take: the global ones and its domain's. */
-export const tagOptions = (domain: AVDomain): SearchSelectOption[] => [
-  ...GLOBAL_TAGS.map((t) => ({ value: t, label: t, group: "Global" })),
-  ...DOMAIN_TAG_SETS[domain].map((t) => ({ value: t, label: t, group: DOMAIN_NAMES[domain] })),
-];
-export const TAG_OPTIONS = tagOptions("development");
+export const DOMAIN_NAMES: Record<AVDomain, string> = { development: "Development", design: "Product" };
+/** The domain tags an AV of `domain` can take: its domain's own. The card puts them in their group. */
+export const tagOptions = (domain: AVDomain): SearchSelectOption[] => DOMAIN_TAG_SETS[domain].map((t) => ({ value: t, label: t }));
 
 /**
  * Who can be picked, and when they're away. `unavailable` blocks Submit when it
@@ -69,7 +65,7 @@ export const EMPTY_DRAFT: SubmitDraft = {
   solutions: [""],
   deliverables: [""],
   desiredOutcome: "",
-  details: { initiators: [{ name: VIEWER.name }], projects: ["VCP"] },
+  details: { initiators: [{ name: VIEWER.name }] },
 };
 
 /** A draft with everything a Submit needs. */
@@ -86,9 +82,9 @@ export const COMPLETE_DRAFT: SubmitDraft = {
     dueDate: "2026-11-20",
     urgency: "Normal",
     type: "Type 2",
-    projects: ["VCP"],
+    project: "VCP",
     category: "Improvement",
-    tags: ["Accessibility", "Frontend"],
+    tags: ["Frontend"],
   },
 };
 
@@ -114,7 +110,6 @@ const fill = (text: string, target: string, set: Record<string, unknown>, done: 
   fill: { set, done },
 });
 const typed = (text?: string) => !!text?.trim();
-const tagged = (tags: readonly string[] = []) => tags.length > 0;
 
 /* ---------- The cases ---------- */
 
@@ -133,13 +128,13 @@ export const SUBMIT_CASES: readonly CaseDef<SubmitDraft>[] = [
       { text: "Every required field is filled in, starting with the Title.", target: "step:title" },
       { text: "Problems and Solutions pair up by number: each problem has its solution.", target: "step:problems" },
       { text: "Acceptance Criteria and Desired Outcome are required too.", target: "step:deliverables" },
-      { text: "Tags: one global tag (Accessibility) and one Development tag (Frontend).", target: "group:Tags" },
+      { text: "Project: VCP. Tags: the category, Improvement, then one of Development's own tags, Frontend.", target: "step:details" },
       pressSubmit(),
       submitted,
     ],
     name: "Everything filled in",
     demonstrates: "Submit passes every check and the AV moves from Draft to Pending.",
-    conditions: "Eve (User) on the creation page with every required field filled, tags included.",
+    conditions: "Eve (User) on the creation page with every required field filled, the Project and the category included.",
     simulated: "Submit always succeeds. The new AV gets the next free reference and waits for an admin.",
     expected: "The creation page closes and the new Added Value's page opens, Pending, with a success toast. Nothing is blocked.",
     task: "Submit this Added Value for review.",
@@ -151,7 +146,7 @@ export const SUBMIT_CASES: readonly CaseDef<SubmitDraft>[] = [
     steps: [
       pressSubmit("The page is blank. Press Submit without filling anything in."),
       { text: "Every check runs at once: a toast per empty field, and an error under each one. Together they're everything Submit needs.", target: "step:form" },
-      { text: "Projects is required too: its error is under the details card.", target: "group:Projects" },
+      { text: "Project and the category in Tags are required too: each has its error in the details card.", target: "step:details" },
       fill("Type a title, or press Next: its error clears as you type. The others stay until their fields are filled.", "step:title", { title: COMPLETE_DRAFT.title }, (d) => typed(d.title)),
       fill("Type a problem, but leave its solution empty (or press Next)…", "step:problems", { problems: COMPLETE_DRAFT.problems }, (d) => d.problems.some(typed)),
       fill(
@@ -161,25 +156,25 @@ export const SUBMIT_CASES: readonly CaseDef<SubmitDraft>[] = [
         (d) => d.solutions.some(typed),
       ),
       fill(
-        "Fill in the rest, or press Next: an acceptance criterion, the desired outcome, VCP in Projects, and a tag.",
+        "Fill in the rest, or press Next: an acceptance criterion, the desired outcome, VCP as the Project, and Improvement in Tags.",
         "step:form",
         {
           deliverables: COMPLETE_DRAFT.deliverables,
           desiredOutcome: COMPLETE_DRAFT.desiredOutcome,
-          details: { projects: ["VCP"], tags: COMPLETE_DRAFT.details.tags },
+          details: { project: "VCP", category: "Improvement" },
         },
-        (d) => d.deliverables.some(typed) && typed(d.desiredOutcome) && !!d.details.projects?.length && tagged(d.details.tags),
+        (d) => d.deliverables.some(typed) && typed(d.desiredOutcome) && !!d.details.project && !!d.details.category,
       ),
       pressSubmit("Press Submit again."),
       submitted,
     ],
     name: "Every required field",
     demonstrates: "Everything Submit needs, shown by submitting a blank page: every field's error at once, how a half-filled problem and solution are caught, and each error clearing as its field is filled.",
-    conditions: "Eve (User) on a blank creation page, with no project chosen.",
+    conditions: "Eve (User) on a blank creation page.",
     simulated: "Nothing is sent: the checks run in the page.",
-    expected: "One \"Missing input\" toast per empty field (\"Problem 2 can’t be empty.\", numbered when there are several) and an error under each: Title, Problems, Solutions, Acceptance Criteria, Desired Outcome, Projects and Tags. A problem without its solution shows \"Problem and solution should be filled together\" under the empty card. Each error clears as its field is filled; Submit then passes.",
+    expected: "One \"Missing input\" toast per empty field (\"Problem 2 can’t be empty.\", numbered when there are several) and an error under each: Title, Problems, Solutions, Acceptance Criteria, Desired Outcome, Project and Tags (its category). A problem without its solution shows \"Problem and solution should be filled together\" under the empty card. Each error clears as its field is filled; Submit then passes.",
     task: "Create an Added Value and submit it for review.",
-    setup: { ...EMPTY_DRAFT, details: { ...EMPTY_DRAFT.details, projects: [] } },
+    setup: EMPTY_DRAFT,
   },
   {
     ...base,

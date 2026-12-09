@@ -27,7 +27,7 @@ export const HANDOFF_CASES: readonly CaseDef[] = [
        to Development instead of waiting for review. */
     avs: [{ ...ADDED_VALUES.find((av) => av.id === "vcp-1206")!, journey: undefined }],
     steps: [
-      press("vcp-1206", "VCP-1206 is a Design AV at its last step, Design review, and on time. It has no files attached. Press Move to Handoff, or Next.", "button:Move to Handoff"),
+      press("vcp-1206", "VCP-1206 is a Product AV at its last step, Design review, and on time. It has no files attached. Press Move to Handoff, or Next.", "button:Move to Handoff"),
       press(
         "vcp-1206",
         "No banner and no reason: the date (today), links and files. Under Demo Links: \"A handoff needs at least one demo link or one attachment.\" Press Handoff with only the date, or Next.",
@@ -37,16 +37,16 @@ export const HANDOFF_CASES: readonly CaseDef[] = [
       {
         ...press(
           "vcp-1206",
-          "Give it something to review: type a link (it must start with https://) or attach a file, and the message goes. Design's footer is Cancel · Handoff. Press Handoff, or Next.",
+          "Give it something to review: type a link (it must start with https://) or attach a file, and the message goes. Product's footer is Cancel · Handoff. Press Handoff, or Next.",
           "button:Handoff",
         ),
         enter: { "Demo link 1": "https://www.figma.com/file/tooltips" },
       },
       on("vcp-1206", "In Review, with the link for Alice, the initiator, to open. She decides it next."),
     ],
-    name: "Hand off on time (Design)",
-    demonstrates: "An on-time handoff asks for a date and something to review, nothing more: with neither a demo link nor an attachment it's refused (decided 13 Nov 2026). Design's dialog has one Handoff button.",
-    conditions: "Eve (User), assignee of the Design AV VCP-1206 at Design review, due 13/11/2026. It has no files attached.",
+    name: "Hand off on time (Product)",
+    demonstrates: "An on-time handoff asks for a date and something to review, nothing more: with neither a demo link nor an attachment it's refused (decided 13 Nov 2026). Product's dialog has one Handoff button.",
+    conditions: "Eve (User), assignee of the Product AV VCP-1206 at Design review, due 13/11/2026. It has no files attached.",
     simulated: "Handing off is refused while there is no link and no file; with either, it succeeds. Files and links aren't uploaded anywhere.",
     expected: "No overdue banner or reason. Handoff with only a date: \"Add a demo link or attach a file.\" under Demo Links, focus in the first link box, and the dialog stays open. With a link, Handoff moves it to Review.",
     task: "Your tooltip copy is done. Hand it over for review.",

@@ -151,7 +151,7 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
         action: true,
         enter: { "Manual Name": "Release checklist", "Upload a file": "release-checklist.pdf" },
       },
-      on("\"Manual added\": Release checklist is on top, uploaded by Eve Kestrel, Today, with its file count. Only admins have Manuals: a user's Settings has Personal Info, Password and Changelog (the DS's tabs, Eve 2 Dec 2026)."),
+      on("\"Manual added\": Release checklist is on top, uploaded by Eve Kestrel, Today, with its file count. Only admins add them: a user's Settings has Manuals too, the same table with no Add Manual (decided 10 Nov 2026)."),
     ],
     name: "Add a manual",
     demonstrates: "Add Manual's dialog: a name and one or more files, with the shared attachments (decided 10 Nov 2026).",
@@ -192,11 +192,11 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
       on("Super Admin view: Accounts (Figma 921:152559): everyone, the domains they're in, when they were added; edit and delete on each row. Add Account is top left.", "step:accounts", "/accounts"),
       press("Press Edit on Alice Carter, or Next.", "Edit Alice Carter", "/accounts"),
       {
-        text: "Her account, with Domain Access & Admin Rights (Figma 921:153865). Tick Admin on Design (BESA): her role there turns Admin. Untick Access on Development: No Access. Submit, or press Next.",
+        text: "Her account, with Domain Access & Admin Rights (Figma 921:153865). Tick Admin on Product: her role there turns Admin. Untick Access on Development: No Access. Submit, or press Next.",
         path: "/accounts",
         target: "button:Submit",
         action: true,
-        enter: { "Design (BESA) admin": true, "Development access": false },
+        enter: { "Product admin": true, "Development access": false },
       },
       on("\"Changes saved\": her Domains column follows.", "step:accounts", "/accounts"),
     ],
@@ -204,8 +204,8 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
     demonstrates: "Accounts and the user dialog's domain access (Figma 921:153865).",
     conditions: "Eve as Super Admin on Accounts.",
     simulated: "Access is kept in the prototype only; the rail's domain switcher keeps its own list.",
-    expected: "Alice: Design (BESA) as Admin; no Development.",
-    task: "Make Alice the Design admin and take her off Development.",
+    expected: "Alice: Product as Admin; no Development.",
+    task: "Make Alice the Product admin and take her off Development.",
   },
   {
     ...superAdmin,
@@ -228,7 +228,7 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
     start: "/domains",
     id: "admin-04-settings.domains",
     steps: [
-      on("Super Admin view: Domains (Figma 808:104308): the domains, and the projects an Added Value belongs to.", "step:domains", "/domains"),
+      on("Super Admin view: Domains (Figma 808:104308): the domains, the projects an Added Value belongs to, and the categories its Tags start with (AV · 13).", "step:domains", "/domains"),
       press("Press Add New on Domains, or Next.", "Add New", "/domains"),
       { text: "\"Add a new Domain\" (Figma 984:376997): type Marketing and Submit, or press Next.", path: "/domains", target: "button:Submit", action: true, enter: { "Domain Name": "Marketing" } },
       {
