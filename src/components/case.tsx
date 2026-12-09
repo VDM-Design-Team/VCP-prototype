@@ -126,7 +126,7 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
   const notificationStore = useNotifications();
   const budgetStore = useBudgets();
   const settingsStore = useSettings();
-  const { role, collapsed, domain, dashboardView, setRole, setCollapsed, setDomain, setDashboardView } = useShellState();
+  const { role, collapsed, domain, dashboardView, setRole, setCollapsed, setDomain, setMyDomains, setDashboardView } = useShellState();
   const router = useRouter();
   const { dismissAll } = useToast();
   const pathname = usePathname();
@@ -254,11 +254,12 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
         /* Isolation: nothing carries over from what ran before, shell state included. */
         reset(found.case.avs);
         resetHolidays();
-        resetNotifications();
+        resetNotifications(found.case.notifications);
         resetBudgets();
-        resetSettings();
+        resetSettings(found.case.settings);
         dismissAll();
         setRole(found.case.role);
+        setMyDomains(found.case.myDomains ?? ADMIN_DOMAINS);
         setDomain(found.case.domain ?? ADMIN_DOMAINS[0]);
         setDashboardView(found.case.dashboardView ?? "cycle");
         setCollapsed(false);
@@ -278,6 +279,7 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
         resetSettings();
         dismissAll();
         setRole("user");
+        setMyDomains(ADMIN_DOMAINS);
         setDomain(ADMIN_DOMAINS[0]);
         setDashboardView("cycle");
         setCollapsed(false);
@@ -295,7 +297,7 @@ export function CaseProvider({ children }: { children: React.ReactNode }) {
          (React's development checks), and the second one must redo it too. */
       takeReplay: () => (replay.current.at === trail[trail.length - 1] ? replay.current.redo : []),
     }),
-    [active, view, run, rebuilt, trail, formValues, pathname, router, reset, resetHolidays, resetNotifications, resetBudgets, resetSettings, dismissAll, setRole, setCollapsed, setDomain, setDashboardView],
+    [active, view, run, rebuilt, trail, formValues, pathname, router, reset, resetHolidays, resetNotifications, resetBudgets, resetSettings, dismissAll, setRole, setCollapsed, setDomain, setMyDomains, setDashboardView],
   );
 
   return <CaseContext.Provider value={value}>{children}</CaseContext.Provider>;
