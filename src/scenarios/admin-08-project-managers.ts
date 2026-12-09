@@ -245,8 +245,8 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     steps: [
       on(
         av("vcp-1204"),
-        "A Super Admin switched off “Move stages…”, “Accept or reject pending AVs” and “Move AVs into a cycle”. VCP-1204 is in In QA and Eve is one of its assignees, so she keeps an assignee's Return to For QA and Move to Ready for Deploy: what she has on it as its assignee stays hers whatever the rights.",
-        "button:Move to Ready for Deploy",
+        "A Super Admin switched off “Move stages…”, “Accept or reject pending AVs” and “Move AVs into a cycle”. VCP-1204 is in In QA and Eve is one of its assignees, so she keeps an assignee's Return to For QA and Move to Ready for deploy: what she has on it as its assignee stays hers whatever the rights.",
+        "button:Move to Ready for deploy",
       ),
       { ...press(av("vcp-1204"), "Open the ⋮ and choose Edit (Edit any of the project's AVs is on), or press Next.", "Edit"), first: ["button:AV options"] },
       {
