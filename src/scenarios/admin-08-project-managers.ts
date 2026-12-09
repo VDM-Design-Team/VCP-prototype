@@ -224,7 +224,7 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
       press(av("vcp-1201"), "Press Accept, or Next.", "Accept"),
       press(
         av("vcp-1201"),
-        "“Accept Pending Added Value”, as an Admin's: with “Choose or change an AV's Handoff Flow” on, she decides whether it goes through a flow. Press Confirm, or Next.",
+        "The accept dialog, as an Admin's: with “Choose or change an AV's Handoff Flow” on, she decides whether it stays in Development or goes through a flow. Press Confirm, or Next.",
         "Confirm",
       ),
       on(av("vcp-1201"), "Accepted (the toast). It is In Progress next, by Move to In Progress, as for an Admin.", "step:details"),
@@ -248,11 +248,15 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
         "A Super Admin switched off “Move stages…”, “Accept or reject pending AVs” and “Move AVs into a cycle”. VCP-1204 is in In QA and Eve is one of its assignees, so she keeps an assignee's Return to For QA and Move to Ready for Deploy: what she has on it as its assignee stays hers whatever the rights.",
         "button:Move to Ready for Deploy",
       ),
-      on(
-        av("vcp-1204/edit"),
-        "Its edit page (Edit any of the project's AVs is on): Cycle keeps its value but can't change. She didn't raise it, and Move AVs into a cycle is off.",
-        "step:details",
-      ),
+      { ...press(av("vcp-1204"), "Open the ⋮ and choose Edit (Edit any of the project's AVs is on), or press Next.", "Edit"), first: ["button:AV options"] },
+      {
+        ...on(
+          av("vcp-1204/edit"),
+          "Its edit page: Cycle keeps its value but can't change. She didn't raise it, and Move AVs into a cycle is off. Then open VCP-1201, or press Next.",
+          "step:details",
+        ),
+        open: av("vcp-1201"),
+      },
       on(
         av("vcp-1201"),
         "VCP-1201, Pending: no Reject or Accept, as Accept or reject pending AVs is off. The ⋮ stays: its moves and Edit have rights of their own.",
