@@ -95,7 +95,7 @@ export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
     id: "admin-06-domain-settings.flows-off",
     start: PRODUCT,
     steps: [
-      onPage("Product's page, on Modules: seven areas, each on or off. Nothing in one is deleted when it's off. No Chat; Kanban is Development's only (Figma B1)."),
+      onPage("Product's page, on Modules: seven areas, each on or off. Nothing in one is deleted when it's off. No Chat, and no Kanban module: Development's board goes with Cycles (Figma B1, 04b)."),
       {
         ...onPage("Switch Handoff Flows off, or press Next."),
         enter: { "Handoff Flows": false },
