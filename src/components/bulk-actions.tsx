@@ -138,11 +138,14 @@ export function useBulkActions({
   selected,
   onClear,
   returnFocusRef,
+  statusMoves = true,
 }: {
   selected: readonly AddedValue[];
   onClear: () => void;
   /** Where focus goes when the selection empties and the bar goes with it: the list's select-all checkbox. */
   returnFocusRef?: React.RefObject<HTMLElement | null>;
+  /** Whether the bar offers Status. Drafts' doesn't: a draft leaves Draft only by Submit, on its own page. */
+  statusMoves?: boolean;
 }): { bar: BulkActionBarProps; dialogs: React.ReactNode } {
   const { update, remove } = useAddedValues();
   const { moveTo, acceptOnto, stopAt, completeAt } = useFlowMoves();
@@ -214,7 +217,9 @@ export function useBulkActions({
   };
 
   const actions: BulkAction[] = [
-    { key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) },
+    ...(statusMoves
+      ? [{ key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key?: string) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) } satisfies BulkAction]
+      : []),
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
     { key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key) => key && setOp({ kind: "cycle", value: key }) },

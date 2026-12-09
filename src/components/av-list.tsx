@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   AV_LIST_PAGES,
   AVListPage,
-  EmptyState,
-  Icon,
   PENDING_REJECTION_REASONS,
+  TableEmpty,
   type AVListPageKind,
   type AVTableRow,
   type DataTableSort,
@@ -154,7 +153,7 @@ export function AVListScreen({
   active,
   page: kind,
   include,
-  empty,
+  noun,
   emptyAction,
 }: {
   active: string;
@@ -162,7 +161,8 @@ export function AVListScreen({
   page: AVListPageKind;
   /** Which AVs this list shows. */
   include: (av: AddedValue) => boolean;
-  empty: { title: string; description: string };
+  /** What the list holds, plural and lower case, for DS `TableEmpty`'s words: "No drafts yet.", "No drafts match “zzz”.". */
+  noun: string;
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
 }) {
@@ -221,7 +221,8 @@ export function AVListScreen({
   const filters: FilterBarProps = {
     search,
     onSearchChange: filter(setSearch),
-    status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) },
+    /* Every row on Drafts is a draft, so it has no Status filter, as the Archive tabs have none (Ali, 9 Dec 2026). */
+    ...(kind !== "drafts" && { status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) } }),
         priority: {
           options: [{ value: ALL, label: "All priorities" }, ...["Urgent", "High", "Normal", "Low"].map((u) => ({ value: u, label: u }))],
           value: priority,
@@ -256,6 +257,8 @@ export function AVListScreen({
     selected: avs.filter((av) => selected.includes(av.id)),
     onClear: () => setSelected([]),
     returnFocusRef: afterBulk,
+    /* A draft leaves Draft only by Submit, on its own page (decided 9 Nov 2026), so Drafts' bar has no Status (Ali, 9 Dec 2026). */
+    statusMoves: kind !== "drafts",
   });
   return (
     <Screen
@@ -290,13 +293,20 @@ export function AVListScreen({
                 setPageSize(size);
                 setPage(1);
               },
+              /* DS TableEmpty in the page's own noun (Ali, 9 Dec 2026). Not the pattern's default, which knows only the
+                 search: a field filter alone would read "No added values yet." Its Reset goes away with the filters, so
+                 focus is handed to the search box, which stays. */
               empty: (
-                <EmptyState
+                <TableEmpty
                   headingLevel={2}
-                  icon={<Icon name={filtered ? "magnifying-glass" : "file"} size="lg" />}
-                  title={filtered ? "No Added Values match these filters" : empty.title}
-                  description={filtered ? "Try another search, or reset the filters." : empty.description}
-                  action={filtered ? undefined : emptyAction}
+                  noun={noun}
+                  filtered={filtered}
+                  search={search}
+                  onReset={() => {
+                    filters.onReset?.();
+                    window.requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>('input[type="search"]')?.focus());
+                  }}
+                  action={emptyAction}
                 />
               ),
             }}

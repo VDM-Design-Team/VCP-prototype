@@ -9,7 +9,7 @@ export default function ArchiveRejectedScreen() {
       page="archive-rejected"
       active="archive/rejected"
       include={(av) => av.status === "Rejected"}
-      empty={{ title: "Nothing here yet", description: "Added Values rejected while Pending show here, with the reason." }}
+      noun="rejected values"
     />
   );
 }

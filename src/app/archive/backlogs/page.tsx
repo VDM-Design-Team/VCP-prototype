@@ -9,7 +9,7 @@ export default function ArchiveBacklogsScreen() {
       page="archive-backlogged"
       active="archive/backlogs"
       include={(av) => av.status === "Backlog"}
-      empty={{ title: "Nothing here yet", description: "Added Values moved to the backlog wait here." }}
+      noun="backlogged values"
     />
   );
 }
