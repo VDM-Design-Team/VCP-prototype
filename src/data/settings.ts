@@ -105,9 +105,13 @@ export const MANUALS: ManualRow[] = [
   { id: "m3", name: "Handing off for review", uploadedBy: { name: "Alice Carter", email: "alice.carter@example.com" }, attachmentCount: 3, dateAdded: "6 months ago" },
 ];
 
-/** The super admin's Domains page (Figma 808:104308): the domains, and the projects an AV belongs to. */
+/** The super admin's Domains page (Figma 808:104308): the domains, and the projects an AV belongs to. Since AV VCP-14316
+    (Figma 2357:26455, DS 6.0.0) Projects are today's Global Tags moved over, and a third list, Categories, holds the first
+    group of every AV's Tags. Both are the same in every domain, and only the Super Admin changes them. */
 export const DOMAIN_LIST: PanelItem[] = DOMAINS.map((d) => ({ id: d.value, label: d.name }));
 export const PROJECT_LIST: PanelItem[] = PROJECTS.map((p) => ({ id: p.id, label: p.name }));
+export const CATEGORIES = ["Bug", "Improvement", "New Feature"] as const;
+export const CATEGORY_LIST: PanelItem[] = CATEGORIES.map((c) => ({ id: c.toLowerCase().replace(/ /g, "-"), label: c }));
 
 /** An account's Domain Access & Admin Rights rows, every domain listed (Figma's Edit User). */
 export const accessRows = (a: Pick<Account, "access"> | undefined, domains: readonly PanelItem[]): DomainAccessRow[] =>
