@@ -159,15 +159,17 @@ export function Screen({
             />
           </div>
         }
-        header={refused ? undefined : header}
+        header={header}
+        /* In place of the title band and the page, centred in it as Figma 12a and 12b draw it (AppShell's `page`, as the DS
+           doc says). No Go Back: every page in the domain would refuse it too (FigJam Admin · 06, pin 23). The title takes
+           focus, so a screen reader hears why the page they asked for isn't there. */
+        page={
+          refused ? (
+            <AccessDenied data-case-step="access-denied" autoFocus {...inactiveDomainAccess({ domain, otherDomains: switchable.length > 0 })} />
+          ) : undefined
+        }
       >
-        {refused ? (
-          /* No Go Back: every page in the domain would refuse it too (FigJam Admin · 06, pin 23). The title takes focus, so
-             a screen reader hears why the page they asked for isn't there. */
-          <AccessDenied data-case-step="access-denied" autoFocus {...inactiveDomainAccess({ domain, otherDomains: switchable.length > 0 })} />
-        ) : (
-          children
-        )}
+        {children}
         {/* Room under the content for the prototype's floating controls (the role
             switch, and a case's card), so the last field can scroll clear of them. */}
         <div aria-hidden="true" className={openCase && view === "reviewer" ? "h-64 shrink-0" : "h-20 shrink-0"} />
