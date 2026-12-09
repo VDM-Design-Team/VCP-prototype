@@ -90,7 +90,7 @@ const onboarding = {
   ...shared,
   title: "Onboarding checklist for new suppliers",
   initiators: ["Alice Carter"],
-  tags: ["Design", "Development"],
+  tags: ["Design"],
   dateInitiated: "2026-10-20",
   problems: ["New suppliers miss steps in onboarding: half send their first invoice before their bank details are checked."],
   solutions: ["A checklist on the supplier's page, designed in Product, built in Development."],

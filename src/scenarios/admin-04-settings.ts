@@ -204,7 +204,7 @@ export const SETTINGS_CASES: readonly CaseDef[] = [
     start: "/domains",
     id: "admin-04-settings.domains",
     steps: [
-      on("Super Admin view: Domains (Figma 808:104308): the domains, and the projects an Added Value belongs to.", "step:domains", "/domains"),
+      on("Super Admin view: Domains (Figma 808:104308): the domains, the projects an Added Value belongs to, and the categories its Tags start with (AV · 13).", "step:domains", "/domains"),
       press("Press Add New on Domains, or Next.", "Add New", "/domains"),
       { text: "\"Add a new Domain\" (Figma 984:376997): type Marketing and Submit, or press Next.", path: "/domains", target: "button:Submit", action: true, enter: { "Domain Name": "Marketing" } },
       {

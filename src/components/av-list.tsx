@@ -130,6 +130,9 @@ const PERIODS = [
 ];
 
 /** Figma's Assignee list starts with "Unassigned". */
+/** An AV's Tags as its page shows them (AV VCP-14316): the category, then the domain tag. The Tags filter reads both. */
+const tagsOf = (av: AddedValue) => [av.category, ...av.tags].filter(Boolean);
+
 const UNASSIGNED = "__unassigned";
 /* "All priorities": its own value, since `""` is the field's placeholder. */
 const ALL = "__all";
@@ -203,7 +206,7 @@ export function AVListScreen({
     .filter((av) => !q || av.title.toLowerCase().includes(q) || av.ref.toLowerCase().includes(q))
     .filter((av) => !statuses.length || statuses.includes(stageLabel(av)))
     .filter((av) => !priority || priority === ALL || av.urgency === priority)
-    .filter((av) => !tags.length || tags.some((t) => av.tags.includes(t)))
+    .filter((av) => !tags.length || tags.some((t) => tagsOf(av).includes(t)))
     /* Date (decided 10 Nov 2026): the Added Values that were live during the period picked. */
     .filter((av) => !period.start || liveDuring(av, period.start, period.end ?? period.start))
     .filter((av) => !assignee || (assignee === UNASSIGNED ? !av.assignees.length : av.assignees.some((a) => a.name === assignee)))
@@ -233,7 +236,7 @@ export function AVListScreen({
           onChange: filter(setPriority),
           placeholder: "Search priority",
         },
-        tags: { options: [...new Set(mine.flatMap((av) => av.tags))].sort(), value: tags, onChange: filter(setTags), placeholder: "Select tags" },
+        tags: { options: [...new Set(mine.flatMap(tagsOf))].sort(), value: tags, onChange: filter(setTags), placeholder: "Select tags" },
         period: { value: period, onChange: filter(setPeriod), placeholder: "Select period", presets: PERIODS },
         users: [
           ...(omit.includes("assignee")
