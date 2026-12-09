@@ -319,10 +319,10 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
       {/* Development's Teams (decided 10 Nov 2026, not drawn): not one of TagManagement's lists, since a team is a name
           and its people (TeamModal), so it's DS DomainCard on its own, under them. */}
       {domainValue === "development" && (
-        /* Sized as TagManagement sizes its cards (its own width: two columns from 48rem, three from 72rem), so Teams
-           lines up with the cards above. */
+        /* Sized as TagManagement sizes its cards (its own width: two columns from 48rem, three from 64rem since DS 6.0.1),
+           so Teams lines up with the cards above. */
         <div className="@container">
-          <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2 @6xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2 @5xl:grid-cols-3">
           <DomainCard
             title="Teams"
             items={teams.map((t) => ({ id: t.id, label: t.name }))}
