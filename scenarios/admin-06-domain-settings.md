@@ -1,9 +1,9 @@
 # Admin · 06 Domain settings
 
 **ID:** `admin-06-domain-settings` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 4.2.0: the Domains list with status, address and search (#509), and the domain's own page (`DomainSettingsPage`, #510)
-**FigJam:** [Admin · 06 Domain settings](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=168-296) (approved 3 Dec 2026; its screens are exported from Figma)
-**Figma:** [VCP Pages - Flows → Domain Page, section 2188:2118](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2188-2118), screens 01–11 and 08b, final 3 Dec 2026
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in DS 6.1.0: the Domains list with status, address and search (#509), the domain's own page (`DomainSettingsPage`, #510), and while a domain is inactive: `AccessDenied` and the rail's "Choose a domain" (#548), the look-only AV page (#549), and Initiate to other Domains greying it (#550)
+**FigJam:** [Admin · 06 Domain settings](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=168-296) (approved 3 Dec 2026; its screens are exported from Figma). Row E, while a domain is inactive (pins 23–27), approved 8 Dec 2026
+**Figma:** [VCP Pages - Flows → Domain Page, section 2188:2118](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2188-2118), screens 01–11 and 08b, final 3 Dec 2026; note 12 and screens [12a](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2371-232), [12b](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2371-2835), [12c](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2371-11557) and [12d](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2371-13597), approved 8 Dec 2026
 **Sources:** V2 Domains, AV VCP-14294 (audit briefs SA-D01, D02, D03, D05, D09, D14, D15, D21–D23, D25, D33–D37, D39).
 **Cases:** [`src/scenarios/admin-06-domain-settings.ts`](../src/scenarios/admin-06-domain-settings.ts), runnable from the Scenarios catalogue (`/scenarios`)
 
@@ -22,6 +22,11 @@ Find a domain and set what it has, who opens which of its pages, and whether it 
 5. **Page access** (Figma C1). Admin and User columns for each page. A module's pages wait while it is off, with a line saying where to turn it on. The Handoff Flows page is Admins only, locked like Admin Panel.
 6. **Settings** (Figma C2, C3). The cycle length (14 days, for new cycles only), off while Cycles is off. **Announcements to other domains**: when on, which domains, none ticked to begin with, or **All domains**, which ticks and locks every one. Save Changes stays off until one is ticked.
 7. **Deactivate and activate** (Figma D1, D2). **Deactivate domain** asks in red, "Deactivate Product?", counting the AVs on a flow waiting at its step, and applies at once, not with Save Changes. The page then reads Inactive, with a banner; its settings can still be changed. **Activate domain** (blue) applies at once, with no question.
+8. **While a domain is inactive** (Figma 12a–12d, FigJam row E).
+   - **An Admin or a User in it** keeps the page they had open. Their next page there is **Access Denied**: "Domain: Product", why, and what to do, with no Go Back, since every page in the domain would refuse it too (12a). Their domain menu says **Choose a domain** until they pick another of theirs, and the top bar has no Create Added Value.
+   - **When it was their only domain**, there's no domain menu, and the box says to contact a Super Admin if they need it sooner (12b).
+   - **A Super Admin** can still open it, and only looks: a banner across the AV page says so; no Accept, Reject or ⋮, no comment box, the Deliverables can't be changed, and Create Added Value is off (12c).
+   - **Initiate to other Domains** keeps it listed, greyed, with Inactive beside it; it can't be ticked. Copies sent there before wait (12d).
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
@@ -33,6 +38,8 @@ Find a domain and set what it has, who opens which of its pages, and whether it 
 | Handoff Flows turned off | The blue question, with the counts | Turn off Handoff Flows saves; Cancel keeps the change unsaved |
 | Announcements on, no domain ticked | Save Changes off | Tick a domain, or All domains |
 | Deactivate | The red question | Cancel, or Deactivate |
+| An Admin or a User's domain is deactivated while they're in it | Access Denied on their next page there, and "Choose a domain" | Pick another of their domains |
+| It was their only domain | Access Denied, no domain menu, "Contact a Super Admin" | A Super Admin activates it |
 
 ## Completion or exit
 - **Done:** the domain's modules, page access and settings saved ("Changes saved"); or the domain inactive or active again.
@@ -40,7 +47,10 @@ Find a domain and set what it has, who opens which of its pages, and whether it 
 
 ## The prototype's own rules
 - **One store for every page.** What is saved here is what the other pages read: Handoff Flows off or an inactive domain tags the flows through it on the Handoff Flows page, and keeps them from being chosen on an AV (Admin · 07). Admin · 07's and AV · 09's cases still start with their domains off or inactive, as if set here.
-- **An inactive domain leaves the Admins' and Users' domain switcher**; the Super Admin's keeps it. One that was picked gives way to the first they still have.
+- **An inactive domain leaves the Admins' and Users' domain switcher**; the Super Admin's keeps it. One they were in shows Access Denied on every page until they pick another (in the product, from the first request after the change). The cases start on that next page.
+- **Eve's domains** are Development, Product and Content, except in "The only domain is deactivated", where Product is her only one.
+- **A Super Admin only looks on the AV page and Create Added Value** so far; the lists' bulk actions and the Kanban board don't yet.
+- **No new cycles, reminders, emails or bell notifications** for an inactive domain (decided 8 Dec 2026) aren't shown: the prototype sends none of them anyway.
 - **Page access and the other modules are kept, but the rails don't follow them yet.**
 - **Each domain's defaults:** Product's are Figma's (Cycles, Holiday Registry and Multipart off); the others have every area on. Send completed AVs to QA is on for Development only. Kanban Board is open to Admins and Users in Development; Test Script Queue to Admins in Quality Assurance.
 - **The address** is `name.valuechainplus.com`, made when the domain is added and kept when it is renamed. The pattern and the Invalid rule ("it needs at least one letter or number") are placeholders until engineering confirms how domains are provisioned.
@@ -53,3 +63,10 @@ Find a domain and set what it has, who opens which of its pages, and whether it 
 - Handoff Flows off stops new AVs on every flow with the domain on its route, other domains' too; AVs on a flow finish. It asks first, in blue.
 - The Handoff Flows page stays Admins only.
 - Deactivate asks in red and applies at once; AVs on a flow wait at an inactive domain's step until it is active again. Activate applies at once.
+
+## Decided (8 Dec 2026)
+What a deactivated domain does (Figma note 12, screens 12a–12d; FigJam row E):
+- **Admins and Users** get Current's Access Denied page on their next request in it: "Domain: Product", why, and what to do. No Go Back. Their domain menu says "Choose a domain"; with no other domain there is no menu, and the box says to contact a Super Admin.
+- **Super Admins** look only: a banner, no status moves or ⋮, no comments, nothing created.
+- **Initiate to other Domains** lists it greyed, with Inactive beside it; it can't be ticked. Copies sent before wait there.
+- **No new cycles start**, and **no reminders, emails or bell notifications** go out about its AVs.
