@@ -2,13 +2,26 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { AccessDenied, AppShell, NAV_BY_USER_TYPE, NotificationPopover, ReportProblemModal, Sidebar, TopBar, inactiveDomainAccess, useToast } from "@vdm-design-team/vcp-design-system";
+import {
+  AccessDenied,
+  AppShell,
+  NAV_BY_USER_TYPE,
+  NotificationPopover,
+  PageOff,
+  ReportProblemModal,
+  Sidebar,
+  TopBar,
+  inactiveDomainAccess,
+  noPageAccess,
+  useToast,
+} from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
 import { useSettings } from "./settings-store";
 import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railIn } from "./roles";
-import { KANBAN_DOMAIN, KANBAN_PAGE } from "@/data/kanban";
+import { settingsPathOf } from "@/data/domain-settings";
+import { PAGE_NAMES, hiddenRowsFor, refusalOf } from "./page-access";
 import { useNotifications } from "./notification-store";
 import { NotificationRow } from "./notification-rows";
 import { quoted } from "./toast-copy";
@@ -116,17 +129,22 @@ export function Screen({
   /* Admin · 01: an admin switches between their domains (Figma's admin rail). Development's admin has Planning and the
      Kanban Board, and its User the board (Kanban K11). */
   const userType = railIn(role, domain);
-  /* Kanban K17 and K18 (decided 3 Dec 2026): with Cycles off for Development, Planning and the Kanban Board leave its rail;
-     with the board's Page access Off for this role, its row goes. The DS drops a row through `items` (sidebar.md). Other
-     pages don't follow Page access in the rail yet. */
-  const dev = domains.find((d) => d.label === KANBAN_DOMAIN);
-  const devSettings = dev && domain === KANBAN_DOMAIN ? stateOf(dev).settings : undefined;
-  const cyclesOff = devSettings?.modules.cycles === false;
-  const boardClosed = role !== "super-admin" && devSettings?.pageAccess[KANBAN_PAGE]?.[role === "admin" ? "admin" : "user"] === false;
-  const railItems =
-    cyclesOff || boardClosed
-      ? NAV_BY_USER_TYPE[userType].filter((row) => !(row.key === "kanban" || (cyclesOff && row.key === "planning")))
-      : undefined;
+  /* Admin · 06 row F (decided 9 Dec 2026, DS 6.3.0): the domain's saved Modules and Page access. A row this role can't
+     open here isn't in the rail (Figma 13a–13c; with Cycles off, Kanban K17), and a saved link to its page says why:
+     Access Denied with Go Back for Page access, "The … is off" for a module (13a, 13b). The Kanban Board says its own
+     (K17, K18), so it isn't refused here. */
+  const settingsOf = (label: string) => {
+    const d = domains.find((x) => x.label === label);
+    return d ? stateOf(d).settings : undefined;
+  };
+  const settings = settingsOf(domain);
+  const hiddenRows = hiddenRowsFor(role, settings);
+  const refusal = active === "kanban" ? undefined : refusalOf(active, role, settings);
+  /* Rule 4 (Figma 13b): with the Dashboard off, the logo and switching to the domain open its first row, My Values. */
+  const firstRowIn = (label: string) => {
+    const hidden = hiddenRowsFor(role, settingsOf(label));
+    return routeFor(NAV_BY_USER_TYPE[railIn(role, label)].find((row) => !hidden.includes(row.key))?.key ?? "dashboard");
+  };
   const mounted = useMounted();
   const { active: openCase, view } = useCase();
   /* The rail's "Report a problem" row (key "report") opens DS ReportProblemModal, the form the DS docs give that row and
@@ -141,14 +159,20 @@ export function Screen({
           rail && (
             <Sidebar
               userType={userType}
-              items={railItems}
+              hiddenRows={hiddenRows}
               active={active}
+              /* A refused sub-page's group starts open, so the rail shows what it still has (Figma 13c, decided 9 Dec 2026);
+                 not in the narrow rail, where the group is a flyout that mustn't pop open over the page. */
+              defaultOpen={refusal && active.includes("/") && !collapsed ? [active.split("/")[0]] : undefined}
               onNavigate={(key) => (key === "report" ? setReporting(true) : push(routeFor(key)))}
               /* The domain switcher, above the nav: every role's (decided 2 Dec 2026), each with its own list. */
               showDomainSelector={switchable.length > 0}
               domain={refused ? undefined : domain}
               domains={switchable}
-              onDomainChange={setDomain}
+              onDomainChange={(next) => {
+                setDomain(next);
+                if (active === "dashboard" && refusalOf("dashboard", role, settingsOf(next))) push(firstRowIn(next));
+              }}
               collapsed={collapsed}
               onToggleCollapse={() => setCollapsed(!collapsed)}
             />
@@ -161,7 +185,7 @@ export function Screen({
               const a = (e.target as Element).closest("a[href='/']");
               if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
               e.preventDefault();
-              push("/");
+              push(firstRowIn(domain));
             }}
           >
             <TopBar
@@ -187,6 +211,23 @@ export function Screen({
         page={
           refused ? (
             <AccessDenied data-case-step="access-denied" autoFocus {...inactiveDomainAccess({ domain, otherDomains: switchable.length > 0 })} />
+          ) : refusal?.kind === "no-access" ? (
+            /* Go Back goes to the page before, or to the domain's first row when this was the tab's first page. */
+            <AccessDenied
+              data-case-step="page-denied"
+              autoFocus
+              {...noPageAccess({ page: PAGE_NAMES[active], domain })}
+              onBack={() => (window.history.length > 1 ? window.history.back() : push(firstRowIn(domain)))}
+            />
+          ) : refusal?.kind === "module-off" ? (
+            <PageOff
+              data-case-step="page-off"
+              page={PAGE_NAMES[active]}
+              /* A module of another name is said (Cycles for the Planning List); the Dashboard's is its own. */
+              module={refusal.moduleName === PAGE_NAMES[active] ? undefined : refusal.moduleName}
+              domain={domain}
+              onOpenDomainSettings={role === "super-admin" ? () => push(settingsPathOf(domain)) : undefined}
+            />
           ) : (
             page
           )
