@@ -27,7 +27,7 @@ const work = {
   type: "Type 3",
   project: "VCP",
   category: "Improvement",
-  tags: ["UX debt", "Design"],
+  tags: ["Design"],
   initiators: [VIEWER.name],
   assignees: [],
   dateInitiated: "2026-11-02",
