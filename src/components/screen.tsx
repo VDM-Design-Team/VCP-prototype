@@ -162,6 +162,8 @@ export function Screen({
               hiddenRows={hiddenRows}
               /* Figma 13e: the Admins' pages Page access gives Users come in where the Admin rail has them. */
               givenRows={givenRowsFor(role, settings)}
+              /* Admin · 08 (Figma 10, DS 6.7.0): a Project Manager's rail is a User's plus Manage, Holiday Registry kept. */
+              projectManager={role === "project-manager"}
               active={active}
               /* A refused sub-page's group starts open, so the rail shows what it still has (Figma 13c, decided 9 Dec 2026);
                  not in the narrow rail, where the group is a flyout that mustn't pop open over the page. */

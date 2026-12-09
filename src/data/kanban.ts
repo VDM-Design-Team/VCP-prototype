@@ -1,6 +1,6 @@
 import type { AVChainStep } from "@vdm-design-team/vcp-design-system";
 import { isInitiator, type AddedValue } from "./added-values";
-import type { Role } from "@/components/roles";
+import { actsAsUser, type Role } from "@/components/roles";
 
 /**
  * Planning · 04 Kanban board (V2 AV 13, VCP-14299; Figma VCP Pages - Flows → Kanban Board, K1–K20, final 3 Dec 2026,
@@ -55,7 +55,8 @@ export interface Viewer {
 }
 
 const isAssignee = (av: AddedValue, name: string) => av.assignees.some((a) => a.name === name);
-const admin = (v: Viewer) => v.role !== "user";
+/* A Project Manager moves cards as a User: Admin · 08 doesn't give them the board's moves (an open question). */
+const admin = (v: Viewer) => !actsAsUser(v.role);
 
 /** K11: a User sees only the AVs her own lists show her (those she is assigned to or raised); an Admin, all of them. */
 export const sees = (av: AddedValue, v: Viewer) => admin(v) || isAssignee(av, v.name) || isInitiator(av, v.name);

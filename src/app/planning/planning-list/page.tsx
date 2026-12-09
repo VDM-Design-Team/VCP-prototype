@@ -19,6 +19,7 @@ import {
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { useAddedValues } from "@/components/av-store";
 import { useHolidays } from "@/components/holiday-store";
 import { useSettings } from "@/components/settings-store";
@@ -65,7 +66,7 @@ const shortDate = (iso: string) => formatDate(iso);
 
 export default function PlanningListScreen() {
   const router = useRouter();
-  const lookOnly = useShellState().role === "user";
+  const lookOnly = actsAsUser(useShellState().role);
   const { avs, get, moveTo, update } = useAddedValues();
   const { toast } = useToast();
   /* Leave and holidays come from the Holiday Registry (Planning · 03). */

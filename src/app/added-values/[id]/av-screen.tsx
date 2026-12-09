@@ -43,6 +43,7 @@ import { Screen } from "@/components/screen";
 import { AttachedFiles } from "@/components/attached-files";
 import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { useSettings } from "@/components/settings-store";
 import {
   domainName,
@@ -174,7 +175,9 @@ export function AVScreen({ id }: { id: string }) {
     );
   }
 
-  const admin = role !== "user";
+  /* A Project Manager opens every AV as a User for now: which right each of the Admin page's buttons needs isn't in the DS yet
+     (Admin · 08, open question). */
+  const admin = !actsAsUser(role);
   const viewer = headerRole(av, admin);
   /* AV · 12 (FigJam, approved 3 Dec 2026): a step of a flow goes through only the stages the flow kept for it (the flow
      editor's Customize, Admin · 05), so the status buttons skip the ones it left out. */
