@@ -41,7 +41,7 @@ Put each AV in one project, with its category and, if it helps, one of the domai
 - **One store for every page.** The Super Admin's Projects and Categories are what every AV form offers: one added on Domains is offered at once.
 - **The domain tags are placeholders**, as Figma's are (Governance, HR): Development has Development, Frontend and Backend; Product has Design, Visual design and UX research.
 - **The sample AVs** were moved over by hand: each keeps its project (VCP), its category ("Feature" became New Feature), and at most one domain tag; the global tags they had (Performance, Accessibility, UX debt) are gone.
-- **The AV lists' Tags filter** offers the categories and the domain tags together, as an AV's Tags show them.
+- **The AV lists' Tags filter** (Assigned, Manage, Drafts, the Archive pages) offers the categories and the domain tags together, in one A–Z list, as an AV's Tags show them (decided 9 Dec 2026).
 
 ## Not decided (FigJam's stickies)
 - Filtering and sorting AV lists by Project and by Tags: not drawn in Figma.
@@ -53,3 +53,8 @@ Put each AV in one project, with its category and, if it helps, one of the domai
 - One Project per AV, required; one list for every domain, kept by the Super Admin.
 - Tags: a required category (Bug, Improvement, New Feature, the Super Admin's list) and an optional domain tag, in one dropdown with two groups.
 - A missing Project or category: the field's own error and a Missing input toast each.
+
+## Decided (9 Dec 2026, on VCP-prototype#97)
+- The three cases as built.
+- A category Added Values carry can't be deleted, as a project can't: "Category in use", with the count; the dialog stays open.
+- The lists' Tags filter: the categories and the domain tags in one A–Z list.
