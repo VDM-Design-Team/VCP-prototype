@@ -1,7 +1,7 @@
 # Admin · 08 Project Managers
 
 **ID:** `admin-08-project-managers` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in the design system: the Project Manager switch and Projects they manage in `UserAccountModal`, and the Accounts list's column (6.4.0, #561), the Permissions page and the Super Admin's Permissions row (6.6.0, #571), a Project Manager's rail, Manage's subtitle and the bulk bar by rights (6.7.0, #576), and the AV page by rights (6.8.0, #579)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in the design system: the Project Manager switch and Projects they manage in `UserAccountModal`, and the Accounts list's column (6.4.0, #561), the Permissions page and the Super Admin's Permissions row (6.6.0, #571), a Project Manager's rail, Manage's subtitle and the bulk bar by rights (6.7.0, #576), the AV page by rights (6.8.0, #579), and the edit page's Assignee lock (6.9.0, #581)
 **FigJam:** [Admin · 08 Project Managers](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=301-414) (approved 9 Dec 2026; its screens are exported from Figma)
 **Figma:** [VCP Pages - Flows, Accounts Page, section 2394:2471](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2394-2471), screens 01–11, final 9 Dec 2026; the AV page is [Note · 12](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2457-232) (not drawn on purpose)
 **Sources:** VCP v2's Project Manager role: a new user type with Admin rights on the AVs of the projects they manage.
@@ -30,6 +30,7 @@ Let someone run their projects' Added Values without making them an Admin of the
    - ⋮ Edit on an AV they didn't raise, Add Part, renaming a part: *Edit any of the project's AVs, not only their own*.
    - The status buttons when not assigned: *Move stages without being assigned, or skip one*.
    - The Cycle on the edit page: *Move AVs into a cycle*.
+   - Adding, removing and editing assignees on the edit page: *Assign and remove people*. Off, the + is dimmed with “Project Managers can't add or remove assignees here. Ask an Admin.”, and the chips have no pencil and no ✕ (DS 6.9.0).
    - Review › Accept / Reject: *Accept or reject a handoff*. The flow choice when accepting: *Choose or change an AV's Handoff Flow*.
    - ⋮ Remove from flow: *Remove an AV from its flow*. ⋮ Delete, and Discard on the edit page: *Delete AVs*.
 
@@ -44,7 +45,7 @@ Let someone run their projects' Added Values without making them an Admin of the
 | Leaving Permissions with changes | The system's leave question | Cancel stays with the changes; Confirm drops them |
 | A right is off | The bulk bar doesn't offer what needs it (no Delete at first) | The Super Admin switches it on |
 | A domain without cycles (Product) | No Cycle in Manage's bulk bar, for an Admin too | — |
-| A right is off, on the AV page | Its buttons and ⋮ items aren't there; the Cycle on the edit page shows its value but can't change; with nothing left, no ⋮ | The Super Admin switches it on; as the AV's initiator or assignee they keep that role's buttons |
+| A right is off, on the AV page | Its buttons and ⋮ items aren't there; the Cycle on the edit page shows its value but can't change; Assignee's + is dimmed and says why, and its chips can't be changed; with nothing left, no ⋮ | The Super Admin switches it on; as the AV's initiator or assignee they keep that role's buttons |
 | An AV of a project they don't manage | The page reads as a User's | — |
 
 ## Completion or exit
@@ -68,7 +69,7 @@ Let someone run their projects' Added Values without making them an Admin of the
 - A Project Manager whose last project is deleted stays one, with none.
 - They get an Admin's notifications for their projects' AVs only, and only for what their rights allow (FigJam sticky). Not built in the prototype yet.
 - **Accepting without *Choose or change an AV's Handoff Flow*** (the review of VCP-prototype#108, Figma Note · 12): the accept dialog has no flow question, and the AV is accepted as its initiator proposed: onto their flow while it can take AVs, otherwise kept in the domain.
-- **Assigning without *Assign and remove people*** (the review of VCP-prototype#108, Figma Note · 12): on an AV they didn't raise, the edit page's Assignee + is dimmed, as for an initiated AV, with “Project Managers can't add or remove assignees here. Ask an Admin.”, and the chips can't be removed. It needs the design system's lock to take its own words and to stop removing too; until then the prototype leaves Assignee open.
+- **Assigning without *Assign and remove people*** (the review of VCP-prototype#108, Figma Note · 12): on an AV they didn't raise, the edit page's Assignee + is dimmed, as for an initiated AV, with “Project Managers can't add or remove assignees here. Ask an Admin.”, and the chips can't be removed or edited: no pencil, since editing can change the person (the review of DS #581). The Initiator field isn't part of this right: it follows *Edit any of the project's AVs* (the review of VCP-prototype#109). Built on DS 6.9.0 (#581).
 
 ## Open questions
 - **The Kanban Board**: whether a Project Manager moves their projects' cards with an Admin's moves (*Move stages*). They move them as a User for now.

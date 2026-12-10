@@ -20,6 +20,7 @@ import {
   fileKind,
   HandoffFlowChoice,
   PROJECT_MANAGER_AV_RIGHTS,
+  PROJECT_MANAGER_ASSIGNEES_LOCKED,
   handoffFlowChoiceComplete,
   type HandoffFlowChoiceValue,
   focusFirstInvalid,
@@ -817,10 +818,15 @@ function Form({ editing }: { editing?: AddedValue }) {
               readOnly={[
                 ...(editing?.parent ? (["project", "tags", "type", "urgency"] as const) : []),
                 /* Admin · 08: on an AV they didn't raise, a Project Manager moves it into a cycle only with Move AVs into a
-                   cycle (DS PROJECT_MANAGER_AV_RIGHTS.page.cycle). Without Assign and remove people, Assignee locks too (decided in the
-                   review of #108, Figma Note · 12): it waits on the DS lock taking its own words and stopping removal. */
+                   cycle (DS PROJECT_MANAGER_AV_RIGHTS.page.cycle). */
                 ...(pmRights && !initiator && !pmRights[PROJECT_MANAGER_AV_RIGHTS.page.cycle] ? (["cycle"] as const) : []),
               ]}
+              /* Admin · 08 (DS 6.9.0; decided in the reviews of #108 and DS #581, Figma Note · 12): without Assign and remove people,
+                 on an AV they didn't raise, a Project Manager's Assignee is locked: the + dimmed with its own words, and the chips
+                 with no pencil and no ✕. Left out, it follows the AV (an initiated AV locks adding). */
+              lockAssignees={
+                pmRights && !initiator && !pmRights[PROJECT_MANAGER_AV_RIGHTS.page.assignees] ? PROJECT_MANAGER_ASSIGNEES_LOCKED : undefined
+              }
             />
           </div>
           <div data-case-step="actions" className="flex justify-end gap-3">
