@@ -6,6 +6,7 @@ import {
   AV_LIST_PAGES,
   AVListPage,
   PENDING_REJECTION_REASONS,
+  PROJECT_MANAGER_AV_RIGHTS,
   TableEmpty,
   type AVListPageKind,
   type AVTableRow,
@@ -276,6 +277,9 @@ export function AVListScreen({
     /* A draft leaves Draft only by Submit, on its own page (decided 9 Nov 2026), so Drafts' bar has no Status (Ali, 9 Dec 2026). */
     statusMoves: kind !== "drafts",
     cycle,
+    /* Admin · 08 (DS 6.10.0, decided 10 Dec 2026, Figma Note · 11): a Project Manager without Choose or change an AV's Handoff Flow
+       isn't told how to change one, as accepting an AV alone asks them nothing about its flow either. */
+    canChangeFlow: !projectManager || projectManager.rights[PROJECT_MANAGER_AV_RIGHTS.page.flow],
   });
   return (
     <Screen

@@ -142,6 +142,7 @@ export function useBulkActions({
   returnFocusRef,
   statusMoves = true,
   cycle = true,
+  canChangeFlow = true,
 }: {
   selected: readonly AddedValue[];
   onClear: () => void;
@@ -154,6 +155,12 @@ export function useBulkActions({
    * av-list-page.md: "only where the domain uses cycles"). Lists across domains keep it, and Product's AVs fail (AV · 09).
    */
   cycle?: boolean;
+  /**
+   * Whether the viewer may change an AV's flow by accepting it on its own. A Project Manager without *Choose or change an AV's
+   * Handoff Flow* can't (DS `PROJECT_MANAGER_AV_RIGHTS.page.flow`), so bulk Accept's line says only where the AVs go (DS 6.10.0,
+   * `proposedFlows.canChange`, decided 10 Dec 2026, Figma Note · 11).
+   */
+  canChangeFlow?: boolean;
 }): { bar: BulkActionBarProps; dialogs: React.ReactNode } {
   const { update, remove } = useAddedValues();
   const { moveTo, acceptOnto, stopAt, completeAt } = useFlowMoves();
@@ -255,7 +262,7 @@ export function useBulkActions({
           {...base}
           action="accept-pending"
           domain={domain}
-          proposedFlows={{ count: onFlow, domain: domains.size === 1 ? domainName([...domains][0]) : "its domain" }}
+          proposedFlows={{ count: onFlow, domain: domains.size === 1 ? domainName([...domains][0]) : "its domain", canChange: canChangeFlow }}
           onConfirm={() =>
             run(
               (av) => {
