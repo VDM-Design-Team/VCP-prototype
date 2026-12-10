@@ -28,13 +28,15 @@ import { CHAINS, VIEWER, type AddedValue } from "@/data/added-values";
 import { CYCLES, PEOPLE, TODAY } from "@/data/gantt";
 import { CURRENT_CYCLE, inPlanning, pointsOf } from "@/data/planning";
 import { settingsPathOf } from "@/data/domain-settings";
+import { managedProjects } from "@/data/settings";
 import { followsFlow } from "@/data/flows";
 import {
   COMPLETED,
   KANBAN_DOMAIN,
   KANBAN_PAGE,
   KANBAN_SCENARIO_ID,
-  canChange,
+  canDelete,
+  canEdit,
   moveTargetOf,
   movesFor,
   sees,
@@ -85,13 +87,16 @@ function KanbanScreen() {
   const { role, domain } = useShellState();
   const { avs, get, update, remove } = useAddedValues();
   const flowMoves = useFlowMoves();
-  const { domains, stateOf, setDomainState, teams } = useSettings();
+  const { domains, stateOf, setDomainState, teams, projects, myProjects, rights } = useSettings();
   const { toast } = useToast();
   const setup = useCaseSetup<KanbanSetup>(KANBAN_SCENARIO_ID);
   const { run } = useCase();
   const back = kept?.run === run ? kept : undefined;
 
-  const viewer: Viewer = { role, name: VIEWER.name };
+  /* Admin · 08 (Note · 13): a Project Manager has an Admin's moves on their projects' cards, by right, and sees those cards too. */
+  const projectManager =
+    role === "project-manager" ? { projects: managedProjects(myProjects, projects).map((p) => p.label), rights } : undefined;
+  const viewer: Viewer = { role, name: VIEWER.name, projectManager };
   const admin = !actsAsUser(role);
   const chain = CHAINS.development;
   const stages = stagesOf(chain);
@@ -155,8 +160,8 @@ function KanbanScreen() {
       /* An AV following its flow from outside the route is moved by the flow's steps, as on its page (Figma 09, decided
          7 Dec 2026), so nobody moves it here. */
       moveTo: followsFlow(av) ? [] : movesFor(av, chain, viewer),
-      canEdit: canChange(av, viewer),
-      canDelete: canChange(av, viewer),
+      canEdit: canEdit(av, viewer),
+      canDelete: canDelete(av, viewer),
     };
   };
   const columns: KanbanBoardColumn[] = stages.map((s) => {
@@ -318,8 +323,9 @@ function KanbanScreen() {
           search,
           onSearchChange: setSearch,
           cycle: { options: CYCLE_FIELD, value: cycle, onChange: setCycle },
-          /* K11: a User filters by Urgency and Tags only, as V2. */
-          users: admin
+          /* K11: a User filters by Urgency and Tags only, as V2. A Project Manager, whose board has other people's cards, by
+             Assignee and Team too, as an Admin (Note · 13). */
+          users: admin || projectManager
             ? [
                 { label: "Assignee", options: PEOPLE_FIELD, placeholder: "Select user", value: assignee, onChange: setAssignee },
                 {

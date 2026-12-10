@@ -17,6 +17,7 @@ import {
 } from "@vdm-design-team/vcp-design-system";
 import { domainsFor, useGuardedPush, useShellState } from "./shell-state";
 import { useSettings } from "./settings-store";
+import { useMyNotifications } from "./my-notifications";
 import { CreateAVButton } from "./create-av-button";
 import { useCase } from "./case";
 import { railIn } from "./roles";
@@ -45,7 +46,8 @@ const useMounted = () =>
  */
 function Bell() {
   const push = useGuardedPush();
-  const { notifications, unread, markAllRead } = useNotifications();
+  const { markAllRead } = useNotifications();
+  const { notifications, unread } = useMyNotifications();
   const [open, setOpen] = React.useState(false);
   const [filter, setFilter] = React.useState<"all" | "mentions">("all");
   const [unreadOnly, setUnreadOnly] = React.useState(false);
