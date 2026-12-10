@@ -9,8 +9,8 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * Manager in Accounts and picks the projects they manage; the Permissions page sets what every Project Manager can do; a Project
  * Manager has Manage, with only their projects' AVs and the bulk choices the rights allow. DS 6.8.0 (#579): on an AV of a project
  * they manage, a Project Manager gets the Admin page with only what the rights allow (decided 9 Dec 2026, Figma Note · 12). DS
- * 6.10.0 (#583): without Choose or change an AV's Handoff Flow, bulk Accept's line says only where the AVs go (decided 10 Dec 2026,
- * Figma Note · 11).
+ * 6.10.0 (#583): without Choose or change an AV's Handoff Flow, bulk Accept's line says only where the AVs go, and an AV whose proposed
+ * flow can't take it is accepted and kept in its domain, as on its own (decided 10 Dec 2026, Figma Note · 11).
  */
 
 const ACCOUNTS = "/accounts";
@@ -27,7 +27,8 @@ const tick = (text: string, ...refs: string[]): CaseStep => ({ ...list(text), en
 
 const base = { status: "Implemented", testing: "Not tested", setup: undefined } as const;
 
-/* Bulk Accept onto proposed flows, as AV · 09's Figma 08 case sets it up: three Pending AVs of VCP, two with a flow their initiator chose. */
+/* Bulk Accept onto proposed flows, as AV · 09's Figma 08 case sets it up: three Pending AVs of VCP, two with a flow their initiator chose.
+   Here Build and check can't take new AVs (Handoff Flows is off in Quality Assurance). */
 const sample = (id: string) => ADDED_VALUES.find((x) => x.id === id)!;
 const flow = (id: string) => FLOWS.find((f) => f.id === id)!;
 const proposing = (a: AddedValue, f: { id: string; name: string }): AddedValue => ({ ...a, flowChoice: { flowId: f.id, name: f.name, by: a.initiators[0] } });
@@ -306,10 +307,10 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     role: "project-manager",
     start: MANAGE,
     avs: ON_FLOWS,
-    settings: { rights: { "choose-flow": false } },
+    settings: { rights: { "choose-flow": false }, unavailableDomains: { "Quality Assurance": "flows-off" } },
     steps: [
       tick(
-        "A Super Admin switched off “Choose or change an AV's Handoff Flow”. VCP-1201, VCP-1204 and VCP-1205 are VCP's and Pending; Marvin chose Build and check for VCP-1201, Alice chose Design review for VCP-1204. Tick all three, or press Next.",
+        "A Super Admin switched off “Choose or change an AV's Handoff Flow”. VCP-1201, VCP-1204 and VCP-1205 are VCP's and Pending; Alice chose Design review for VCP-1204, and Marvin chose Build and check for VCP-1201, which can't take new AVs: Handoff Flows is off in Quality Assurance. Tick all three, or press Next.",
         "VCP-1201",
         "VCP-1204",
         "VCP-1205",
@@ -319,16 +320,18 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
       press(MANAGE, "Choose Accept, or press Next.", "Accept"),
       press(
         MANAGE,
-        "“Accept 3 Pending Added Values”. The line under Multipart says only where two go: “2 go onto the flow their initiator chose.” An Admin's goes on to say how to change a flow; hers doesn't, as accepting one alone asks her nothing about its flow either (decided 10 Dec 2026, Figma Note · 11). Press Confirm, or Next.",
+        "“Accept 3 Pending Added Values”. The line under Multipart says only where one goes: “1 goes onto the flow its initiator chose.” An Admin's goes on to say how to change the flow; hers doesn't, as accepting one alone asks her nothing about its flow either (decided 10 Dec 2026, Figma Note · 11). Press Confirm, or Next.",
         "Confirm",
       ),
-      list("All three Accepted: “Status changed to Accepted for 3 Added Values. 2 went onto the flow their initiator chose.” VCP-1201 and VCP-1204 carry their flows' tags."),
+      list(
+        "All three Accepted: “Status changed to Accepted for 3 Added Values. 1 went onto the flow its initiator chose.” VCP-1204 carries Design review's tag. VCP-1201 is kept in Development, as when she accepts it on its own; an Admin's bulk Accept would leave it out, to choose its flow (decided in the review of VCP-prototype#110).",
+      ),
     ],
     name: "Bulk Accept without the flow right",
-    demonstrates: "Without Choose or change an AV's Handoff Flow, a bulk Accept's line says where the AVs go and nothing about changing a flow (DS 6.10.0, Figma Note · 11).",
-    conditions: "Eve as a Project Manager of VCP and OfferPump, with Choose or change an AV's Handoff Flow off. Three Pending AVs of VCP; two with a proposed flow.",
-    simulated: "The right starts off, as if a Super Admin had saved it so on the Permissions page. Accepting always succeeds for Pending AVs whose flow can take new AVs.",
-    expected: "The line reads “2 go onto the flow their initiator chose.” and nothing more; all three are Accepted, two onto their flows.",
+    demonstrates: "Without Choose or change an AV's Handoff Flow, a bulk Accept's line says where the AVs go and nothing about changing a flow, and an AV whose flow can't take it is kept in its domain, as on its own (DS 6.10.0, Figma Note · 11).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, with Choose or change an AV's Handoff Flow off. Three Pending AVs of VCP; two with a proposed flow, one of which can't take new AVs.",
+    simulated: "The right starts off, as if a Super Admin had saved it so on the Permissions page, and Handoff Flows is off in Quality Assurance. Accepting always succeeds.",
+    expected: "The line reads “1 goes onto the flow its initiator chose.” and nothing more; all three are Accepted, VCP-1204 onto Design review, VCP-1201 kept in Development.",
     task: "Accept the three Added Values waiting in VCP.",
   },
 ];

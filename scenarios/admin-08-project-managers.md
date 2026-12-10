@@ -46,6 +46,7 @@ Let someone run their projects' Added Values without making them an Admin of the
 | A right is off | The bulk bar doesn't offer what needs it (no Delete at first) | The Super Admin switches it on |
 | A domain without cycles (Product) | No Cycle in Manage's bulk bar, for an Admin too | — |
 | A right is off, on the AV page | Its buttons and ⋮ items aren't there; the Cycle on the edit page shows its value but can't change; Assignee's + is dimmed and says why, and its chips can't be changed; with nothing left, no ⋮ | The Super Admin switches it on; as the AV's initiator or assignee they keep that role's buttons |
+| Bulk Accept without *Choose or change an AV's Handoff Flow*, and an AV's proposed flow can't take new AVs | It is accepted and kept in the domain, as on its own; the toast counts only those that went onto a flow | — |
 | An AV of a project they don't manage | The page reads as a User's | — |
 
 ## Completion or exit
@@ -69,9 +70,8 @@ Let someone run their projects' Added Values without making them an Admin of the
 - A Project Manager whose last project is deleted stays one, with none.
 - They get an Admin's notifications for their projects' AVs only, and only for what their rights allow (FigJam sticky). Not built in the prototype yet.
 - **Accepting without *Choose or change an AV's Handoff Flow*** (the review of VCP-prototype#108, Figma Note · 12): the accept dialog has no flow question, and the AV is accepted as its initiator proposed: onto their flow while it can take AVs, otherwise kept in the domain.
-- **Bulk Accept without *Choose or change an AV's Handoff Flow*** (10 Dec 2026, option A, Figma Note · 11): the line under Multipart says only where they go, "2 go onto the flow their initiator chose.", without an Admin's "To change a flow, or keep one in Development, accept that Added Value on its own.", since accepting one alone asks them nothing either.
+- **Bulk Accept without *Choose or change an AV's Handoff Flow*** (10 Dec 2026, option A, Figma Note · 11): the line under Multipart says only where they go, "2 go onto the flow their initiator chose.", without an Admin's "To change a flow, or keep one in Development, accept that Added Value on its own.", since accepting one alone asks them nothing either. And an AV whose proposed flow is gone, or can't take new AVs, is accepted and kept in the domain, as when they accept it on its own, with no failure summary; an Admin's bulk Accept still leaves it out, to choose its flow on its own (decided in the review of VCP-prototype#110, option B).
 - **Assigning without *Assign and remove people*** (the review of VCP-prototype#108, Figma Note · 12): on an AV they didn't raise, the edit page's Assignee + is dimmed, as for an initiated AV, with “Project Managers can't add or remove assignees here. Ask an Admin.”, and the chips can't be removed or edited: no pencil, since editing can change the person (the review of DS #581). The Initiator field isn't part of this right: it follows *Edit any of the project's AVs* (the review of VCP-prototype#109). Built on DS 6.9.0 (#581).
 
 ## Open questions
-- **A bulk Accept's left-out AV, without *Choose or change an AV's Handoff Flow***: an AV whose proposed flow is gone, or can't take AVs, is left out of a bulk Accept with "… Accept it on its own to choose another." A Project Manager without the right can't choose one: accepted alone, theirs is kept in the domain. The reason is still the Admin's.
 - **The Kanban Board**: whether a Project Manager moves their projects' cards with an Admin's moves (*Move stages*). They move them as a User for now.
