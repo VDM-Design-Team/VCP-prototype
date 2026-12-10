@@ -24,6 +24,7 @@ import { SETTINGS_SCENARIO } from "./admin-04-settings";
 import { FLOWS_SCENARIO } from "./admin-05-flows";
 import { DOMAIN_SETTINGS_SCENARIO } from "./admin-06-domain-settings";
 import { FLOWS_OFF_SCENARIO } from "./admin-07-flows-off";
+import { PROJECT_MANAGERS_SCENARIO } from "./admin-08-project-managers";
 import { DISCARD_SCENARIO } from "./av-02-discard";
 import type { ScenarioDef } from "./types";
 
@@ -58,6 +59,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   FLOWS_SCENARIO,
   DOMAIN_SETTINGS_SCENARIO,
   FLOWS_OFF_SCENARIO,
+  PROJECT_MANAGERS_SCENARIO,
 ];
 
 export const AREAS = ["AV", "Planning", "Activity", "Admin"] as const;

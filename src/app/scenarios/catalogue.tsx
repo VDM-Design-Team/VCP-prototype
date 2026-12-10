@@ -21,7 +21,7 @@ const planned = SCENARIOS.filter((s) => s.cases.length === 0);
 const START_PAGES = [...new Set(built.flatMap((s) => s.cases.map(startPageOf)))].sort();
 /* Every tag is tonal. A colour per role, so a card's people read at a glance; the start page has a colour no role
    has, so it never reads as one. */
-const ROLE_TONE: Record<Role, TagProps["tone"]> = { user: "neutral", admin: "info", "super-admin": "brand" };
+const ROLE_TONE: Record<Role, TagProps["tone"]> = { user: "neutral", "project-manager": "warning", admin: "info", "super-admin": "brand" };
 const roleLabel = (role: Role) => ROLES.find((r) => r.value === role)!.label;
 /* What the search reads: what the card and its scenario heading show (title, description, scenario, tags). */
 const searchText = (scenario: ScenarioDef, c: CaseDef) =>

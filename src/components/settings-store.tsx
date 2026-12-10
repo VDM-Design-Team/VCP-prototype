@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ACCOUNTS, CATEGORY_LIST, DOMAIN_LIST, MANUALS, PANEL, PROJECT_LIST, TEAMS, chainOf, type Account, type PanelItem, type Team } from "@/data/settings";
-import type { HandoffFlowLibraryFlow, HandoffFlowsPage, ManualRow } from "@vdm-design-team/vcp-design-system";
+import { PROJECT_MANAGER_DEFAULT_RIGHTS, type HandoffFlowLibraryFlow, type HandoffFlowsPage, type ManualRow, type ProjectManagerRights } from "@vdm-design-team/vcp-design-system";
 import { CHAINS, CHAINS_AS_SHIPPED, setChain } from "@/data/added-values";
 import { FLOWS } from "@/data/flows";
 import { defaultStateFor, type DomainState } from "@/data/domain-settings";
@@ -31,7 +31,14 @@ export interface SettingsSetup {
   pagesClosed?: Readonly<Record<string, Readonly<Record<string, readonly ("admin" | "user")[]>>>>;
   /** Pages a case starts open to a role, by domain, as if saved on Page access: `{ Development: { "manage-avs": ["user"] } }` (Figma 13e). */
   pagesOpened?: Readonly<Record<string, Readonly<Record<string, readonly ("admin" | "user")[]>>>>;
+  /** The projects Eve manages when viewed as a Project Manager, by id, instead of VCP and OfferPump (Admin · 08). */
+  myProjects?: readonly string[];
+  /** Rights a case starts switched, over the defaults, as if saved on the Permissions page (Admin · 08). */
+  rights?: Partial<ProjectManagerRights>;
 }
+
+/** What Eve manages as a Project Manager: Figma 10's John, VCP and OfferPump. */
+export const MY_PROJECTS = ["vcp", "offerpump"];
 
 interface SettingsStore {
   accounts: Account[];
@@ -61,6 +68,11 @@ interface SettingsStore {
   /** Admin · 06: the Domains card's search, kept while the Super Admin is on a domain's page (Figma A2). */
   domainQuery: string;
   setDomainQuery: (query: string) => void;
+  /** Admin · 08: what every Project Manager can do, as the Super Admin's Permissions page saved it. */
+  rights: ProjectManagerRights;
+  setRights: (rights: ProjectManagerRights) => void;
+  /** Admin · 08: the projects Eve manages when viewed as a Project Manager, by id (`managedProjects` drops deleted ones). */
+  myProjects: readonly string[];
   reset: (setup?: SettingsSetup) => void;
   /** The guided walk's Back (case.tsx): what the store holds now, and putting it back. */
   snapshot: () => unknown;
@@ -81,6 +93,8 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
   /* Only domains whose page changed them, or a case set; the rest are their defaults. */
   const [domainStates, setDomainStates] = React.useState<Record<string, DomainState>>({});
   const [domainQuery, setDomainQuery] = React.useState("");
+  const [rights, setRights] = React.useState<ProjectManagerRights>(PROJECT_MANAGER_DEFAULT_RIGHTS);
+  const [myProjects, setMyProjects] = React.useState<readonly string[]>(MY_PROJECTS);
   const stateOf = React.useCallback((d: PanelItem) => domainStates[d.id] ?? defaultStateFor(d.label), [domainStates]);
   const unavailableDomains = React.useMemo<UnavailableDomains>(() => {
     const out: Record<string, UnavailableDomains[string]> = {};
@@ -120,10 +134,13 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
       setDomainState: (d, change) => setDomainStates((all) => ({ ...all, [d.id]: { ...(all[d.id] ?? defaultStateFor(d.label)), ...change } })),
       domainQuery,
       setDomainQuery,
+      rights,
+      setRights,
+      myProjects,
       /* CHAINS is module state (every screen reads it when it draws), so it travels with the snapshot. */
-      snapshot: () => ({ accounts, panel, teams, domains, projects, categories, manuals, flows, domainStates, domainQuery, chains: { ...CHAINS } }),
+      snapshot: () => ({ accounts, panel, teams, domains, projects, categories, manuals, flows, domainStates, domainQuery, rights, myProjects, chains: { ...CHAINS } }),
       restore: (s) => {
-        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; categories: typeof categories; manuals: typeof manuals; flows: typeof flows; domainStates: Record<string, DomainState>; domainQuery: string; chains: typeof CHAINS };
+        const snap = s as { accounts: typeof accounts; panel: typeof panel; teams: typeof teams; domains: typeof domains; projects: typeof projects; categories: typeof categories; manuals: typeof manuals; flows: typeof flows; domainStates: Record<string, DomainState>; domainQuery: string; rights: ProjectManagerRights; myProjects: readonly string[]; chains: typeof CHAINS };
         setAccounts(snap.accounts);
         setChain("development", snap.chains.development);
         setChain("design", snap.chains.design);
@@ -136,6 +153,8 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setFlows(snap.flows);
         setDomainStates(snap.domainStates);
         setDomainQuery(snap.domainQuery);
+        setRights(snap.rights);
+        setMyProjects(snap.myProjects);
       },
       reset: (setup = {}) => {
         setAccounts(ACCOUNTS);
@@ -150,9 +169,11 @@ export function SettingsStoreProvider({ children }: { children: React.ReactNode 
         setFlows(setup.flows ?? FLOWS);
         setDomainStates(statesFrom(setup.domains ?? DOMAIN_LIST, setup));
         setDomainQuery("");
+        setRights({ ...PROJECT_MANAGER_DEFAULT_RIGHTS, ...setup.rights } as ProjectManagerRights);
+        setMyProjects(setup.myProjects ?? MY_PROJECTS);
       },
     }),
-    [accounts, panel, teams, domains, projects, categories, manuals, flows, unavailableDomains, stateOf, domainStates, domainQuery],
+    [accounts, panel, teams, domains, projects, categories, manuals, flows, unavailableDomains, stateOf, domainStates, domainQuery, rights, myProjects],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

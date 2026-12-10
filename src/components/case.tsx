@@ -318,7 +318,7 @@ export function CaseScreen({ children }: { children: React.ReactNode }) {
  * Only then is View as usable while it's open; otherwise it shows the case's role, disabled.
  */
 export const switchesRole = (caseDef: CaseDef) =>
-  caseDef.steps.some((s) => /\bView as\b/.test(s.text) || /^button:(User|Admin|Super Admin)$/.test(s.target ?? ""));
+  caseDef.steps.some((s) => /\bView as\b/.test(s.text) || /^button:(User|Project Manager|Admin|Super Admin)$/.test(s.target ?? ""));
 
 export function useCase() {
   const state = React.useContext(CaseContext);

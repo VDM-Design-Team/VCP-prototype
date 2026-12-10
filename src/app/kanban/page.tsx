@@ -21,6 +21,7 @@ import { useAddedValues } from "@/components/av-store";
 import { useFlowMoves } from "@/components/flow-moves";
 import { useSettings } from "@/components/settings-store";
 import { useGuardedPush, useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { useCase, useCaseSetup } from "@/components/case";
 import { quoted } from "@/components/toast-copy";
 import { CHAINS, VIEWER, type AddedValue } from "@/data/added-values";
@@ -91,7 +92,7 @@ function KanbanScreen() {
   const back = kept?.run === run ? kept : undefined;
 
   const viewer: Viewer = { role, name: VIEWER.name };
-  const admin = role !== "user";
+  const admin = !actsAsUser(role);
   const chain = CHAINS.development;
   const stages = stagesOf(chain);
   const nameOf = (stage: string) => stages.find((s) => s.id === stage)?.name ?? stage;

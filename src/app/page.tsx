@@ -26,6 +26,7 @@ import { Panel } from "@/components/panel";
 import { useAddedValues } from "@/components/av-store";
 import { useNotifications } from "@/components/notification-store";
 import { useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { missedFor, stateKey } from "@/data/missed";
 import { DOMAINS } from "@/data/added-values";
 import { useBudgets } from "@/components/budget-store";
@@ -78,7 +79,7 @@ export default function DashboardScreen() {
   };
   /* Decided 9 Nov 2026: a dismissed card stays away until its AV's status or due date changes. */
   /* An admin's strip is their domain's (decided 10 Nov 2026: the switcher picks the lists). */
-  const missed = missedFor(role === "admin" ? avs.filter((av) => av.domain === domainValue) : avs, role !== "user").filter(
+  const missed = missedFor(role === "admin" ? avs.filter((av) => av.domain === domainValue) : avs, !actsAsUser(role)).filter(
     (item) => !dismissed.some((d) => d.id === item.id && d.key === keyOf(item.id)),
   );
   /* Undo brings the card back; the toast's button goes with the toast, so focus goes to the card. */

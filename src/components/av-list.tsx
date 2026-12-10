@@ -11,6 +11,7 @@ import {
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
+  type ProjectManagerRights,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "./screen";
 import { useBulkActions } from "./bulk-actions";
@@ -156,6 +157,8 @@ export function AVListScreen({
   noun,
   emptyAction,
   lookOnly = false,
+  projectManager,
+  cycle = true,
 }: {
   active: string;
   /** Which list page this is: DS `AV_LIST_PAGES`. */
@@ -171,6 +174,13 @@ export function AVListScreen({
    * decided 9 Dec 2026). Changing other people's Added Values stays with Admins and Project Managers.
    */
   lookOnly?: boolean;
+  /**
+   * Manage, for a Project Manager (Admin · 08, Figma 10 and 11; DS 6.7.0): the subtitle names the projects (as they read), and
+   * the DS keeps only the bulk choices the saved rights allow. `include` gives the rows: only those projects' AVs.
+   */
+  projectManager?: { projects: readonly string[]; rights: ProjectManagerRights };
+  /** Whether the bulk bar offers Cycle: Manage's doesn't where its domain doesn't use cycles. */
+  cycle?: boolean;
 }) {
   const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
@@ -265,6 +275,7 @@ export function AVListScreen({
     returnFocusRef: afterBulk,
     /* A draft leaves Draft only by Submit, on its own page (decided 9 Nov 2026), so Drafts' bar has no Status (Ali, 9 Dec 2026). */
     statusMoves: kind !== "drafts",
+    cycle,
   });
   return (
     <Screen
@@ -276,6 +287,7 @@ export function AVListScreen({
         <div ref={listRef} data-case-step="av-list">
           <AVListPage
             page={kind}
+            projectManager={projectManager}
             filters={filters}
             table={{
               rows,

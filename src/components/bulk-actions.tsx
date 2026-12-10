@@ -59,7 +59,9 @@ const statusItems = (domains: ReadonlySet<AddedValue["domain"]>, leftOut: Readon
   /* A step of a flow goes through only the stages the flow kept for it (AV · 12): one any selected AV's flow left out isn't offered. */
   const common = (domains.size === 1 ? CHAINS[[...domains][0]] : []).filter((s) => !leftOut.has(s.label));
   return [
-    { key: "pending", label: "Pending Review", items: [{ key: "pending/accept", label: "Accept" }, { key: "pending/reject", label: "Reject" }] },
+    /* The keys DS PROJECT_MANAGER_BULK_RIGHTS reads (`pending-review`, `review`, `backlog`): keep them, or a Project
+       Manager's bar can't find the choice (av-list-page.md). */
+    { key: "pending-review", label: "Pending Review", items: [{ key: "pending-review/accept", label: "Accept" }, { key: "pending-review/reject", label: "Reject" }] },
     { key: "in-progress", label: "In Progress" },
     ...common.map((s) => ({ key: s.id, label: s.label })),
     { key: "review", label: "Review", items: [{ key: "review/accept", label: "Accept" }, { key: "review/reject", label: "Reject" }] },
@@ -89,9 +91,9 @@ function refusal(av: AddedValue, op: Op, flows: Flows): string | undefined {
   if (op.kind !== "status") return undefined;
   /* Figma 09 (decided 7 Dec 2026): while its flow is under way, the flow's steps move it, not its own status. */
   if (followsFlow(av)) return `It follows ${quoted(av.journey!.flowName)} from outside its route: the flow's steps move it.`;
-  if (op.key.startsWith("pending/")) {
+  if (op.key.startsWith("pending-review/")) {
     if (av.status !== "Pending") return `It's ${stageLabel(av)}, not Pending.`;
-    if (op.key === "pending/accept") return flowRefusal(av, flows);
+    if (op.key === "pending-review/accept") return flowRefusal(av, flows);
     return undefined;
   }
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;
@@ -126,7 +128,7 @@ const describe = (op: Op): { property: string; value: string } => {
   if (op.kind === "cycle") return { property: "Cycle", value: CYCLE_OPTIONS.find((c) => c.value === op.value)?.code ?? op.value };
   /* The failure summary has one sentence, "failed to update {property} to {value}". */
   if (op.kind === "delete") return { property: "Status", value: "Deleted" };
-  const map: Record<string, string> = { "pending/accept": "Accepted", "pending/reject": "Rejected", "review/accept": "Completed", "review/reject": "sent back", backlog: "Backlog", "in-progress": "In Progress" };
+  const map: Record<string, string> = { "pending-review/accept": "Accepted", "pending-review/reject": "Rejected", "review/accept": "Completed", "review/reject": "sent back", backlog: "Backlog", "in-progress": "In Progress" };
   return { property: "Status", value: map[op.key] ?? stepLabel(op.key) };
 };
 
@@ -139,6 +141,7 @@ export function useBulkActions({
   onClear,
   returnFocusRef,
   statusMoves = true,
+  cycle = true,
 }: {
   selected: readonly AddedValue[];
   onClear: () => void;
@@ -146,6 +149,11 @@ export function useBulkActions({
   returnFocusRef?: React.RefObject<HTMLElement | null>;
   /** Whether the bar offers Status. Drafts' doesn't: a draft leaves Draft only by Submit, on its own page. */
   statusMoves?: boolean;
+  /**
+   * Whether the bar offers Cycle. Manage's doesn't where its domain doesn't use cycles (Admin · 08, pin 14; DS
+   * av-list-page.md: "only where the domain uses cycles"). Lists across domains keep it, and Product's AVs fail (AV · 09).
+   */
+  cycle?: boolean;
 }): { bar: BulkActionBarProps; dialogs: React.ReactNode } {
   const { update, remove } = useAddedValues();
   const { moveTo, acceptOnto, stopAt, completeAt } = useFlowMoves();
@@ -218,11 +226,13 @@ export function useBulkActions({
 
   const actions: BulkAction[] = [
     ...(statusMoves
-      ? [{ key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key?: string) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) } satisfies BulkAction]
+      ? [{ key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key?: string) => key && !["pending-review", "review"].includes(key) && setOp({ kind: "status", key }) } satisfies BulkAction]
       : []),
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
-    { key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key) => key && setOp({ kind: "cycle", value: key }) },
+    ...(cycle
+      ? [{ key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key?: string) => key && setOp({ kind: "cycle", value: key }) } satisfies BulkAction]
+      : []),
   ];
 
   const close = () => setOp(null);
@@ -236,7 +246,7 @@ export function useBulkActions({
       return <BulkActionConfirmModal {...base} action="cycle" value={{ code: c.code, start: c.start, end: c.end }} onConfirm={() => run((av) => update(av.id, { cycle: c.value }))} />;
     }
     const key = op.key;
-    if (key === "pending/accept") {
+    if (key === "pending-review/accept") {
       /* Figma 08: each goes onto the flow its initiator chose, and one line says how many. A step a flow brought here is
          accepted onto nothing new: its journey stays. */
       const onFlow = selected.filter((av) => !refusal(av, op, flows) && proposedFlow(av, flows)).length;
@@ -268,7 +278,7 @@ export function useBulkActions({
         />
       );
     }
-    if (key === "pending/reject")
+    if (key === "pending-review/reject")
       return (
         <BulkActionConfirmModal
           {...base}

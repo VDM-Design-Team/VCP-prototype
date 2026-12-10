@@ -1,5 +1,5 @@
 import type { DomainState } from "@/data/domain-settings";
-import type { Role } from "./roles";
+import { actsAsUser, type Role } from "./roles";
 
 /**
  * Admin · 06 row F, who opens what (decided 9 Dec 2026; Figma VCP Pages - Flows → Domain Page, 13a–13d; DS 6.3.0): a
@@ -43,15 +43,20 @@ export const PAGE_NAMES: Readonly<Record<string, string>> = {
 /** Why a page doesn't open: its module is off for the domain (`PageOff`), or Page access closes it to this role (`AccessDenied`). */
 export type Refusal = { kind: "module-off"; module: string; moduleName: string } | { kind: "no-access" };
 
-/** The Page access column a role reads. A Super Admin opens every page; only a module that's off stops her. */
-const columnOf = (role: Role) => (role === "admin" ? "admin" : role === "user" ? "user" : undefined);
+/**
+ * The Page access column a role reads for a page. A Super Admin opens every page; only a module that's off stops her. A
+ * Project Manager reads the Users' column, except on Manage, which they have as a Project Manager: the Admins' column
+ * closes it to them too (the prototype's reading; Admin · 08 doesn't draw it).
+ */
+const columnOf = (role: Role, key?: string) =>
+  role === "admin" || (role === "project-manager" && key === "manage") ? "admin" : actsAsUser(role) ? "user" : undefined;
 
 /** Why this role can't open a rail key's page in a domain with these settings, or `undefined` when they can. */
 export function refusalOf(key: string, role: Role, settings: Settings | undefined): Refusal | undefined {
   if (!settings) return undefined;
   for (const [module, rows] of Object.entries(ROWS_OF_MODULE))
     if (settings.modules[module] === false && rows.includes(key)) return { kind: "module-off", module, moduleName: MODULE_NAMES[module] };
-  const column = columnOf(role);
+  const column = columnOf(role, key);
   const page = PAGE_OF_ROW[key];
   if (column && page && settings.pageAccess[page]?.[column] === false) return { kind: "no-access" };
   return undefined;
@@ -67,7 +72,7 @@ export const hiddenRowsFor = (role: Role, settings: Settings | undefined): strin
  * a row the User rail has already, and one that's also hidden.
  */
 export const givenRowsFor = (role: Role, settings: Settings | undefined): string[] =>
-  role === "user" && settings ? Object.keys(PAGE_OF_ROW).filter((key) => settings.pageAccess[PAGE_OF_ROW[key]]?.user === true) : [];
+  actsAsUser(role) && settings ? Object.keys(PAGE_OF_ROW).filter((key) => settings.pageAccess[PAGE_OF_ROW[key]]?.user === true) : [];
 
 /**
  * Whether a part of a page is on for this role (Export cycle report, Export AVs): Figma 13d, rule 5. Off, its button
