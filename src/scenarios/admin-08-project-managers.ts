@@ -5,12 +5,14 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * Project Managers" (approved 9 Dec 2026), from the Figma design (VCP Pages - Flows → Accounts Page, section 2394:2471, screens
  * 01–11, final 9 Dec 2026). VCP v2, DS 6.4.0 (#561), 6.6.0 (#571) and 6.7.0 (#576). A Super Admin makes a user a Project
  * Manager in Accounts and picks the projects they manage; the Permissions page sets what every Project Manager can do; a Project
- * Manager has Manage, with only their projects' AVs and the bulk choices the rights allow.
+ * Manager has Manage, with only their projects' AVs and the bulk choices the rights allow. DS 6.8.0 (#579): on an AV of a project
+ * they manage, a Project Manager gets the Admin page with only what the rights allow (decided 9 Dec 2026, Figma Note · 12).
  */
 
 const ACCOUNTS = "/accounts";
 const PERMISSIONS = "/permissions";
 const MANAGE = "/manage";
+const av = (id: string) => `/added-values/${id}`;
 
 const on = (path: string, text: string, target: string): CaseStep => ({ text, target, path });
 const press = (path: string, text: string, button: string): CaseStep => ({ text, target: `button:${button}`, path, action: true });
@@ -201,6 +203,91 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     simulated: "Her projects start empty, as if the Super Admin had deleted them.",
     expected: "Manage is in the rail; its subtitle says she manages none, and the table is empty. The Accounts column would be empty too, and her next Edit User Submit asks for a project.",
     task: "Check which Added Values you manage.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.av-page",
+    role: "project-manager",
+    start: av("vcp-1201"),
+    steps: [
+      on(
+        av("vcp-1201"),
+        "VCP-1201 is VCP's, a project Eve manages, so she gets the Admin page (DS 6.8.0, Figma Note · 12): Reject and Accept on a Pending AV, as “Accept or reject pending AVs” allows.",
+        "button:Accept",
+      ),
+      press(av("vcp-1201"), "Open the ⋮, or press Next.", "AV options"),
+      on(
+        av("vcp-1201"),
+        "Move to Backlog, Move to Draft and Edit, each by its right. No Delete: Delete AVs is off until a Super Admin turns it on. Marvin raised it, so nothing here is hers as its initiator.",
+        "step:av-menu",
+      ),
+      press(av("vcp-1201"), "Press Accept, or Next.", "Accept"),
+      press(
+        av("vcp-1201"),
+        "The accept dialog, as an Admin's: with “Choose or change an AV's Handoff Flow” on, she decides whether it stays in Development or goes through a flow. Press Confirm, or Next.",
+        "Confirm",
+      ),
+      on(av("vcp-1201"), "Accepted (the toast). It is In Progress next, by Move to In Progress, as for an Admin.", "step:details"),
+    ],
+    name: "A Project Manager's AV page",
+    demonstrates: "On an AV of a project they manage, the Admin page with only what the rights allow (DS 6.8.0, Figma Note · 12).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, a User in Development, with the default rights. VCP-1201 is VCP's, Pending, raised by Marvin.",
+    simulated: "Accepting always succeeds.",
+    expected: "Reject and Accept in the header; the ⋮ has Move to Backlog, Move to Draft and Edit, no Delete; VCP-1201 is Accepted.",
+    task: "Accept VCP-1201, the Added Value waiting in your project.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.av-page-rights",
+    role: "project-manager",
+    start: av("vcp-1204"),
+    settings: { rights: { "move-stages": false, "accept-pending": false, "move-to-cycle": false } },
+    steps: [
+      on(
+        av("vcp-1204"),
+        "A Super Admin switched off “Move stages…”, “Accept or reject pending AVs” and “Move AVs into a cycle”. VCP-1204 is in In QA and Eve is one of its assignees, so she keeps an assignee's Return to For QA and Move to Ready for deploy: what she has on it as its assignee stays hers whatever the rights.",
+        "button:Move to Ready for deploy",
+      ),
+      { ...press(av("vcp-1204"), "Open the ⋮ and choose Edit (Edit any of the project's AVs is on), or press Next.", "Edit"), first: ["button:AV options"] },
+      {
+        ...on(
+          av("vcp-1204/edit"),
+          "Its edit page: Cycle keeps its value but can't change. She didn't raise it, and Move AVs into a cycle is off. Then open VCP-1201, or press Next.",
+          "step:details",
+        ),
+        open: av("vcp-1201"),
+      },
+      on(
+        av("vcp-1201"),
+        "VCP-1201, Pending: no Reject or Accept, as Accept or reject pending AVs is off. The ⋮ stays: its moves and Edit have rights of their own.",
+        "step:av-menu",
+      ),
+    ],
+    name: "Fewer rights on the AV page",
+    demonstrates: "A switched-off right takes its buttons off a Project Manager's AV page; what they have as its assignee or initiator stays (Figma Note · 12).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, with Move stages, Accept or reject pending AVs and Move AVs into a cycle off. She is an assignee of VCP-1204, not its initiator.",
+    simulated: "The three rights start off, as if a Super Admin had saved them so on the Permissions page.",
+    expected: "VCP-1204 keeps its assignee's buttons; its Cycle is locked on the edit page; VCP-1201 has no Reject or Accept, and its ⋮ is unchanged.",
+    task: "Move VCP-1204 on, then look at VCP-1201.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.other-project",
+    role: "project-manager",
+    start: av("vcp-1110"),
+    steps: [
+      on(
+        av("vcp-1110"),
+        "VCP-1110 is WHU's, a project Eve doesn't manage, so she is a User here, as everywhere outside her projects. She didn't raise it and isn't on it: no status buttons, and no ⋮.",
+        "step:details",
+      ),
+    ],
+    name: "An AV of another project",
+    demonstrates: "Outside the projects they manage, a Project Manager is a User (decided 9 Dec 2026).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump. VCP-1110 is WHU's, raised by Alice and assigned to Jack.",
+    simulated: "Nothing.",
+    expected: "The page reads as a User's: no status buttons, no ⋮.",
+    task: "Open VCP-1110, Dock scheduling.",
   },
 ];
 

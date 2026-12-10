@@ -19,6 +19,7 @@ import {
   Field,
   fileKind,
   HandoffFlowChoice,
+  PROJECT_MANAGER_AV_RIGHTS,
   handoffFlowChoiceComplete,
   type HandoffFlowChoiceValue,
   focusFirstInvalid,
@@ -41,6 +42,7 @@ import { quoted, unavailableLine } from "@/components/toast-copy";
 import { useCase, useCaseForm, useCaseSetup } from "@/components/case";
 import { TODAY } from "@/data/gantt";
 import { useShellState } from "@/components/shell-state";
+import { useProjectManagerRights } from "@/components/project-manager";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { useNotifications } from "@/components/notification-store";
 import { useSettings } from "@/components/settings-store";
@@ -252,10 +254,16 @@ function Form({ editing }: { editing?: AddedValue }) {
   const [askDiscard, setAskDiscard] = React.useState(false);
   const { role } = useShellState();
   const { markDiscarded } = useNotifications();
+  /* Admin · 08 (DS 6.8.0): a Project Manager editing an AV of a project they manage, with their rights. */
+  const pmRights = useProjectManagerRights(editing);
+  const initiator = !!editing && isInitiator(editing, VIEWER.name);
   /* Figma: Discard is there while the AV is a Draft or Pending, and on a new one not yet saved.
-     Decided 10 Nov 2026: only for whoever raised it and the domain's admins. */
+     Decided 10 Nov 2026: only for whoever raised it and the domain's admins. Admin · 08: discarding removes the AV, so a
+     Project Manager needs Delete AVs, as for the ⋮'s Delete. */
   const canDiscard =
-    !editing || ((editing.status === "Draft" || editing.status === "Pending") && (isInitiator(editing, VIEWER.name) || role === "admin"));
+    !editing ||
+    ((editing.status === "Draft" || editing.status === "Pending") &&
+      (initiator || role === "admin" || !!pmRights?.[PROJECT_MANAGER_AV_RIGHTS.menu.delete]));
   const discard = () => {
     setAskDiscard(false);
     if (editing) {
@@ -806,7 +814,13 @@ function Form({ editing }: { editing?: AddedValue }) {
               errors={shown?.details}
               /* AV · 10 (DS #333): a part takes these from its parent, so they're
                  locked on its edit page, as Figma 1404:132644 greys them. */
-              readOnly={editing?.parent ? ["project", "tags", "type", "urgency"] : undefined}
+              readOnly={[
+                ...(editing?.parent ? (["project", "tags", "type", "urgency"] as const) : []),
+                /* Admin · 08: on an AV they didn't raise, a Project Manager moves it into a cycle only with Move AVs into a
+                   cycle (DS PROJECT_MANAGER_AV_RIGHTS.page.cycle). Without Assign and remove people, Assignee locks too (decided in the
+                   review of #108, Figma Note · 12): it waits on the DS lock taking its own words and stopping removal. */
+                ...(pmRights && !initiator && !pmRights[PROJECT_MANAGER_AV_RIGHTS.page.cycle] ? (["cycle"] as const) : []),
+              ]}
             />
           </div>
           <div data-case-step="actions" className="flex justify-end gap-3">

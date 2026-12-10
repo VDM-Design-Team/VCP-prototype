@@ -1,9 +1,9 @@
 # Admin · 08 Project Managers
 
 **ID:** `admin-08-project-managers` (stable; never reused)
-**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in the design system: the Project Manager switch and Projects they manage in `UserAccountModal`, and the Accounts list's column (6.4.0, #561), the Permissions page and the Super Admin's Permissions row (6.6.0, #571), a Project Manager's rail, Manage's subtitle and the bulk bar by rights (6.7.0, #576)
+**Status:** Implemented in the prototype · Not approved as product behaviour yet · Every piece is in the design system: the Project Manager switch and Projects they manage in `UserAccountModal`, and the Accounts list's column (6.4.0, #561), the Permissions page and the Super Admin's Permissions row (6.6.0, #571), a Project Manager's rail, Manage's subtitle and the bulk bar by rights (6.7.0, #576), and the AV page by rights (6.8.0, #579)
 **FigJam:** [Admin · 08 Project Managers](https://www.figma.com/board/Jl6ANWtBbRbTTo4ItjtdoQ/VCP-Flows---Scenarios?node-id=301-414) (approved 9 Dec 2026; its screens are exported from Figma)
-**Figma:** [VCP Pages - Flows, Accounts Page, section 2394:2471](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2394-2471), screens 01–11, final 9 Dec 2026
+**Figma:** [VCP Pages - Flows, Accounts Page, section 2394:2471](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2394-2471), screens 01–11, final 9 Dec 2026; the AV page is [Note · 12](https://www.figma.com/design/4tz6pVmHvyEV6KXVCrXVvs/VCP-Pages---Flows?node-id=2457-232) (not drawn on purpose)
 **Sources:** VCP v2's Project Manager role: a new user type with Admin rights on the AVs of the projects they manage.
 **Cases:** [`src/scenarios/admin-08-project-managers.ts`](../src/scenarios/admin-08-project-managers.ts), runnable from the Scenarios catalogue (`/scenarios`)
 
@@ -24,6 +24,16 @@ Let someone run their projects' Added Values without making them an Admin of the
 6. **What Project Managers can do** (Figma 05, 06). The Permissions page: ten rights in five groups, a switch each for Project Managers, and **Always** for Admins. At first all are on but **Delete AVs**. Nothing changes until **Save Changes**; the save bar counts the changes, Cancel puts them back, and leaving with changes asks the system's leave question. Saved, the rights apply to every Project Manager at once.
 7. **A Project Manager's Manage** (Figma 10). Only the AVs of the projects they manage, in the domain they are in, under the subtitle "Only the Added Values of the projects you manage: VCP and OfferPump."
 8. **Their bulk bar** (Figma 11). Only what the saved rights allow, by the design system's own list (`PROJECT_MANAGER_BULK_RIGHTS`): Status › Pending Review needs *Accept or reject pending AVs*, Review *Accept or reject a handoff*, Backlog *Move to Backlog or Pending, reopen rejected AVs*, every other status *Move stages without being assigned, or skip one*; Urgency and Type *Edit any of the project's AVs*; Cycle *Move AVs into a cycle*, and only where the domain uses cycles; Delete *Delete AVs*. With nothing left, there is no bar and no checkbox column.
+9. **Their AV page** (Figma Note · 12, decided 9 Dec 2026, option A; DS 6.8.0). On an AV of a project they manage, the Admin AV page with only what the rights allow, by the design system's list (`PROJECT_MANAGER_AV_RIGHTS`):
+   - Accept / Reject on a Pending or Backlog AV: *Accept or reject pending AVs*.
+   - ⋮ Move to Backlog, Pending or Draft, and reopening a Rejected AV: *Move to Backlog or Pending, reopen rejected AVs*.
+   - ⋮ Edit on an AV they didn't raise, Add Part, renaming a part: *Edit any of the project's AVs, not only their own*.
+   - The status buttons when not assigned: *Move stages without being assigned, or skip one*.
+   - The Cycle on the edit page: *Move AVs into a cycle*.
+   - Review › Accept / Reject: *Accept or reject a handoff*. The flow choice when accepting: *Choose or change an AV's Handoff Flow*.
+   - ⋮ Remove from flow: *Remove an AV from its flow*. ⋮ Delete, and Discard on the edit page: *Delete AVs*.
+
+   What they have on the AV as its initiator or assignee stays theirs whatever the rights. Every other AV opens as for a User.
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
@@ -34,6 +44,8 @@ Let someone run their projects' Added Values without making them an Admin of the
 | Leaving Permissions with changes | The system's leave question | Cancel stays with the changes; Confirm drops them |
 | A right is off | The bulk bar doesn't offer what needs it (no Delete at first) | The Super Admin switches it on |
 | A domain without cycles (Product) | No Cycle in Manage's bulk bar, for an Admin too | — |
+| A right is off, on the AV page | Its buttons and ⋮ items aren't there; the Cycle on the edit page shows its value but can't change; with nothing left, no ⋮ | The Super Admin switches it on; as the AV's initiator or assignee they keep that role's buttons |
+| An AV of a project they don't manage | The page reads as a User's | — |
 
 ## Completion or exit
 - **Done:** the person is a Project Manager of the projects chosen; every Project Manager can do what Permissions saved; their Manage lists their projects' AVs and offers only those choices.
@@ -46,6 +58,8 @@ Let someone run their projects' Added Values without making them an Admin of the
 - **Projects are kept by the Projects list's ids**, so a deleted one drops out of the Accounts column, the dialog and Manage at once. In the prototype every project has AVs, and a project in use can't be deleted (Admin · 04), so the no-projects case starts with none.
 - **Cycle in Manage's bulk bar** follows the domain's Cycles module, as Domain settings saved it (off in Product). Lists across domains (Assigned) keep it, and Product's AVs fail there (AV · 09).
 - **The bulk bar's Pending Review key** is now `pending-review`, the one the design system's rights list reads.
+- **Discard on the edit page** removes the AV, so a Project Manager who didn't raise it needs *Delete AVs*, as for the ⋮'s Delete.
+- **Whose AV it is**: a Project Manager's rights apply where the AV's project is one they manage. The domains they can open are those in their switcher.
 
 ## Decided (9 Dec 2026)
 - A Project Manager has Admin rights on the AVs of the projects they manage, in the domains they can open, as far as the Permissions page allows. Every other AV opens as for a User.
@@ -53,7 +67,8 @@ Let someone run their projects' Added Values without making them an Admin of the
 - Their rail is a User's plus Manage, Holiday Registry kept (decided in the review of DS #576).
 - A Project Manager whose last project is deleted stays one, with none.
 - They get an Admin's notifications for their projects' AVs only, and only for what their rights allow (FigJam sticky). Not built in the prototype yet.
+- **Accepting without *Choose or change an AV's Handoff Flow*** (the review of VCP-prototype#108, Figma Note · 12): the accept dialog has no flow question, and the AV is accepted as its initiator proposed: onto their flow while it can take AVs, otherwise kept in the domain.
+- **Assigning without *Assign and remove people*** (the review of VCP-prototype#108, Figma Note · 12): on an AV they didn't raise, the edit page's Assignee + is dimmed, as for an initiated AV, with “Project Managers can't add or remove assignees here. Ask an Admin.”, and the chips can't be removed. It needs the design system's lock to take its own words and to stop removing too; until then the prototype leaves Assignee open.
 
 ## Open questions
-- **The AV page for a Project Manager.** Decided: the Admin AV page with only the buttons their rights allow. Which right each button needs isn't in the design system yet, so a Project Manager opens every AV as a User for now.
 - **The Kanban Board**: whether a Project Manager moves their projects' cards with an Admin's moves (*Move stages*). They move them as a User for now.
