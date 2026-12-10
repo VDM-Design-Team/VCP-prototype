@@ -241,18 +241,18 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     id: "admin-08-project-managers.av-page-rights",
     role: "project-manager",
     start: av("vcp-1204"),
-    settings: { rights: { "move-stages": false, "accept-pending": false, "move-to-cycle": false } },
+    settings: { rights: { "move-stages": false, "accept-pending": false, "move-to-cycle": false, assign: false } },
     steps: [
       on(
         av("vcp-1204"),
-        "A Super Admin switched off “Move stages…”, “Accept or reject pending AVs” and “Move AVs into a cycle”. VCP-1204 is in In QA and Eve is one of its assignees, so she keeps an assignee's Return to For QA and Move to Ready for deploy: what she has on it as its assignee stays hers whatever the rights.",
+        "A Super Admin switched off “Move stages…”, “Accept or reject pending AVs”, “Move AVs into a cycle” and “Assign and remove people”. VCP-1204 is in In QA and Eve is one of its assignees, so she keeps an assignee's Return to For QA and Move to Ready for deploy: what she has on it as its assignee stays hers whatever the rights.",
         "button:Move to Ready for deploy",
       ),
       { ...press(av("vcp-1204"), "Open the ⋮ and choose Edit (Edit any of the project's AVs is on), or press Next.", "Edit"), first: ["button:AV options"] },
       {
         ...on(
           av("vcp-1204/edit"),
-          "Its edit page: Cycle keeps its value but can't change. She didn't raise it, and Move AVs into a cycle is off. Then open VCP-1201, or press Next.",
+          "Its edit page. She didn't raise it, so Cycle keeps its value but can't change (Move AVs into a cycle is off), and Assignee's + is dimmed: hover it for why. The chips have no pencil and no ✕ (Assign and remove people is off). Then open VCP-1201, or press Next.",
           "step:details",
         ),
         open: av("vcp-1201"),
@@ -265,9 +265,9 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     ],
     name: "Fewer rights on the AV page",
     demonstrates: "A switched-off right takes its buttons off a Project Manager's AV page; what they have as its assignee or initiator stays (Figma Note · 12).",
-    conditions: "Eve as a Project Manager of VCP and OfferPump, with Move stages, Accept or reject pending AVs and Move AVs into a cycle off. She is an assignee of VCP-1204, not its initiator.",
-    simulated: "The three rights start off, as if a Super Admin had saved them so on the Permissions page.",
-    expected: "VCP-1204 keeps its assignee's buttons; its Cycle is locked on the edit page; VCP-1201 has no Reject or Accept, and its ⋮ is unchanged.",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, with Move stages, Accept or reject pending AVs, Move AVs into a cycle and Assign and remove people off. She is an assignee of VCP-1204, not its initiator.",
+    simulated: "The four rights start off, as if a Super Admin had saved them so on the Permissions page.",
+    expected: "VCP-1204 keeps its assignee's buttons; its Cycle and Assignee are locked on the edit page; VCP-1201 has no Reject or Accept, and its ⋮ is unchanged.",
     task: "Move VCP-1204 on, then look at VCP-1201.",
   },
   {
