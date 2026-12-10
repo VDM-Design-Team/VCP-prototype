@@ -1,5 +1,6 @@
 import { ADDED_VALUES, type AddedValue } from "@/data/added-values";
 import { FLOWS } from "@/data/flows";
+import type { AppNotification } from "@/data/notifications";
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 /**
@@ -10,12 +11,15 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  * Manager has Manage, with only their projects' AVs and the bulk choices the rights allow. DS 6.8.0 (#579): on an AV of a project
  * they manage, a Project Manager gets the Admin page with only what the rights allow (decided 9 Dec 2026, Figma Note · 12). DS
  * 6.10.0 (#583): without Choose or change an AV's Handoff Flow, bulk Accept's line says only where the AVs go, and an AV whose proposed
- * flow can't take it is accepted and kept in its domain, as on its own (decided 10 Dec 2026, Figma Note · 11).
+ * flow can't take it is accepted and kept in its domain, as on its own (decided 10 Dec 2026, Figma Note · 11). On the Kanban Board, a
+ * Project Manager has an Admin's moves on their projects' cards, by right (decided 10 Dec 2026, Figma Note · 13), and an Admin's
+ * notifications about their projects' AVs reach them by right too (decided 9 and 10 Dec 2026, Figma Note · 14).
  */
 
 const ACCOUNTS = "/accounts";
 const PERMISSIONS = "/permissions";
 const MANAGE = "/manage";
+const KANBAN = "/kanban";
 const av = (id: string) => `/added-values/${id}`;
 
 const on = (path: string, text: string, target: string): CaseStep => ({ text, target, path });
@@ -27,6 +31,25 @@ const tick = (text: string, ...refs: string[]): CaseStep => ({ ...list(text), en
 
 const base = { status: "Implemented", testing: "Not tested", setup: undefined } as const;
 
+/* The Kanban Board (Note · 13): a step on the board, one in its open menu (no outline, it covers the board), and a drop with its keys. */
+const board = (text: string): CaseStep => on(KANBAN, text, "step:kanban");
+const inMenu = (text: string): CaseStep => ({ text, path: KANBAN });
+const drop = (text: string, card: string, column: string): CaseStep => ({ ...board(text), drop: { row: card, on: column } });
+
+/* The bell (Note · 14), on Manage: the bell itself, a step in its open popover, and the inbox its footer opens. */
+const bell = (text: string): CaseStep => on(MANAGE, text, "step:bell");
+const inBell = (text: string): CaseStep => ({ text, path: MANAGE });
+const BELL = "button:Notifications*";
+/* What an Admin would be told about Development's AVs today, on top of Eve's own samples: a Pending AV and a handoff on her projects,
+   then, without a red dot, how a review ended and a move to the Backlog; and Maya's completed AV, which is WHU's. */
+const ADMIN_NOTICES: readonly AppNotification[] = [
+  { id: "pm-pending", kind: "pending", actor: "Marvin Ode", avId: "vcp-1201", time: "Just now", on: "2026-11-05", unread: true },
+  { id: "pm-handoff", kind: "handoff", actor: "Lena Novak", avId: "vcp-1111", time: "a few minutes ago", on: "2026-11-05", unread: true },
+  { id: "pm-completed", kind: "completed", actor: "Lena Novak", avId: "vcp-1121", time: "Yesterday", on: "2026-11-04", unread: false },
+  { id: "pm-backlog", kind: "backlog", actor: "Alice Carter", avId: "vcp-1125", time: "Yesterday", on: "2026-11-04", unread: false },
+  { id: "pm-other", kind: "completed", actor: "Maya Bennett", avId: "vcp-1122", time: "Yesterday", on: "2026-11-04", unread: false },
+];
+
 /* Bulk Accept onto proposed flows, as AV · 09's Figma 08 case sets it up: three Pending AVs of VCP, two with a flow their initiator chose.
    Here Build and check can't take new AVs (Handoff Flows is off in Quality Assurance). */
 const sample = (id: string) => ADDED_VALUES.find((x) => x.id === id)!;
@@ -34,6 +57,8 @@ const flow = (id: string) => FLOWS.find((f) => f.id === id)!;
 const proposing = (a: AddedValue, f: { id: string; name: string }): AddedValue => ({ ...a, flowChoice: { flowId: f.id, name: f.name, by: a.initiators[0] } });
 const pending = (a: AddedValue): AddedValue => ({ ...a, status: "Pending", step: undefined, dateAccepted: undefined, handoff: undefined });
 const ON_FLOWS = [proposing(sample("vcp-1201"), flow("flow-dev-qa")), proposing(pending(sample("vcp-1204")), flow("flow-dev-design")), pending(sample("vcp-1205"))];
+/* Lena handed VCP-1111 off this morning, so it waits in Review. */
+const HANDED_OFF: AddedValue = { ...sample("vcp-1111"), status: "Review", step: undefined, handoff: { date: "05-11-2026", links: ["https://example.com/demo"], attachments: [] } };
 
 /* The switch Figma 06 turns off, named by its right and its column. */
 const MOVE_STAGES = "Move stages without being assigned, or skip one Project Manager";
@@ -333,6 +358,112 @@ export const PROJECT_MANAGER_CASES: readonly CaseDef[] = [
     simulated: "The right starts off, as if a Super Admin had saved it so on the Permissions page, and Handoff Flows is off in Quality Assurance. Accepting always succeeds.",
     expected: "The line reads “1 goes onto the flow its initiator chose.” and nothing more; all three are Accepted, VCP-1204 onto Design review, VCP-1201 kept in Development.",
     task: "Accept the three Added Values waiting in VCP.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.board",
+    role: "project-manager",
+    start: KANBAN,
+    steps: [
+      board(
+        "Eve's Kanban Board as a Project Manager (decided 10 Dec 2026, Figma Note · 13): her own cards, VCP-1204 (she's on it) and VCP-1207 (she raised it), and OfferPump's VCP-1102 and VCP-1111, which she isn't on. WHU's and NT's aren't here. With other people's cards, she filters by Assignee and Team too, as an Admin.",
+      ),
+      press(KANBAN, "Press ⋯ on VCP-1102, or Next.", "More actions for VCP-1102"),
+      inMenu(
+        "Edit, and Move to… › every other work stage: an Admin's, as “Edit any of the project's AVs” and “Move stages without being assigned, or skip one” are on. No Delete: Delete AVs is off. Press Escape, or Next.",
+      ),
+      drop("Drag VCP-1102 from To Do to For review, past In Progress, or press Next (Space, the arrows, Space).", "VCP-1102", "For review"),
+      board("It's in For review, and a toast says so, as when an Admin moves it."),
+    ],
+    name: "Your projects' cards on the Kanban Board",
+    demonstrates: "On the board, a Project Manager sees their projects' cards and moves them with an Admin's moves, by right (Figma Note · 13).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, a User in Development, with the default rights. Development's sample AVs; today 05/11/2026, in Cycle 44.",
+    simulated: "Moving always succeeds.",
+    expected: "Four cards: VCP-1204, VCP-1207, VCP-1102 and VCP-1111; Assignee and Team filters; VCP-1102 moves from To Do to For review in one go.",
+    task: "Move VCP-1102 on to For review.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.board-rights",
+    role: "project-manager",
+    start: KANBAN,
+    settings: { rights: { "move-stages": false } },
+    steps: [
+      board(
+        "A Super Admin switched off “Move stages without being assigned, or skip one”. OfferPump's VCP-1102 and VCP-1111 stay on her board, as they stay on Manage, but she isn't on them, so they can't be picked up.",
+      ),
+      press(KANBAN, "Press ⋯ on VCP-1102, or Next.", "More actions for VCP-1102"),
+      inMenu("Copy ›, View Details and Edit (by Edit any of the project's AVs): no Move to…. Press Escape, or Next."),
+      drop(
+        "VCP-1204 is hers as an assignee, so it moves as a User's: one stage either way, whatever the rights. Drag it to Ready for deploy, or press Next.",
+        "VCP-1204",
+        "Ready for deploy",
+      ),
+      board("It's in Ready for deploy. Two stages, back to For QA, would be refused on the spot, as for a User."),
+    ],
+    name: "Fewer rights on the Kanban Board",
+    demonstrates: "Without Move stages, their projects' cards stay on the board but don't move; a card they're on moves as a User's (Figma Note · 13).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, with Move stages without being assigned, or skip one off. She is an assignee of VCP-1204, not of VCP-1102 or VCP-1111.",
+    simulated: "The right starts off, as if a Super Admin had saved it so on the Permissions page. Moving always succeeds.",
+    expected: "VCP-1102 and VCP-1111 can't be picked up and have no Move to…; VCP-1204 moves one stage, to Ready for deploy.",
+    task: "Move VCP-1204 on to Ready for deploy.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.notifications",
+    role: "project-manager",
+    start: MANAGE,
+    avs: [HANDED_OFF],
+    notifications: ADMIN_NOTICES,
+    steps: [
+      bell("The bell says 6 unread: her four, and two that come to her as the Project Manager of VCP and OfferPump (decided 9 Dec 2026, Figma Note · 14)."),
+      press(MANAGE, "Press the bell, or Next.", "Notifications, 6 unread"),
+      inBell(
+        "Marvin submitted VCP-1201, Pending (“Accept or reject pending AVs” is on), and Lena handed off VCP-1111, Ready for Review (“Accept or reject a handoff”): an Admin's, about her projects' AVs. Eve is on neither.",
+      ),
+      { text: "At the foot: View notification inbox. Press it, or Next.", target: "link:/notifications", path: MANAGE, action: true, first: [BELL] },
+      on(
+        "/notifications",
+        "Yesterday: Lena completed VCP-1121 and Alice moved VCP-1125 to the Backlog, without a dot, as for an Admin (decided 10 Dec 2026, option B). Maya completed VCP-1122 too, but it's WHU's: an Admin is told, Eve isn't.",
+        "step:inbox",
+      ),
+    ],
+    name: "Your projects' notifications",
+    demonstrates: "A Project Manager is told what an Admin is about their projects' AVs, each by its right; nothing about other projects (Figma Note · 14).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, with the default rights. Her own samples, and what an Admin would be told today: a Pending AV and a handoff on her projects, a review ended and a move to the Backlog yesterday, and a completed AV of WHU.",
+    simulated: "The notifications are sample data; VCP-1111 is in Review, handed off by Lena this morning.",
+    expected: "6 unread; the Pending AV and the handoff in the bell; the completion and the Backlog move in the inbox without a dot; nothing about VCP-1122.",
+    task: "See what's waiting for you in your projects.",
+  },
+  {
+    ...base,
+    id: "admin-08-project-managers.notifications-rights",
+    role: "project-manager",
+    start: MANAGE,
+    avs: [HANDED_OFF],
+    notifications: ADMIN_NOTICES,
+    settings: { rights: { "accept-pending": false, "accept-handoff": false } },
+    steps: [
+      bell(
+        "A Super Admin switched off “Accept or reject pending AVs” and “Accept or reject a handoff”. The bell says 4 unread: only her own. Marvin's Pending AV and Lena's handoff don't come to her.",
+      ),
+      press(MANAGE, "Press the bell, or Next.", "Notifications, 4 unread"),
+      inBell(
+        "Jack's handoff of VCP-1207 is still here: she raised it, so it's hers as its initiator, whatever the rights. Lena's of VCP-1111, which she isn't on, isn't.",
+      ),
+      { text: "At the foot: View notification inbox. Press it, or Next.", target: "link:/notifications", path: MANAGE, action: true, first: [BELL] },
+      on(
+        "/notifications",
+        "Yesterday: only Alice's move of VCP-1125 to the Backlog (“Move to Backlog or Pending” is still on). Lena's completed VCP-1121 went with the handoff right, and Lena's submitted VCP-1202 and Marvin's discarded draft with the Pending one.",
+        "step:inbox",
+      ),
+    ],
+    name: "Fewer rights, fewer notifications",
+    demonstrates: "A switched-off right takes its Admin's notifications away; what reaches them as an initiator or an assignee stays (Figma Note · 14).",
+    conditions: "Eve as a Project Manager of VCP and OfferPump, with Accept or reject pending AVs and Accept or reject a handoff off. The same notifications as the case before.",
+    simulated: "The two rights start off, as if a Super Admin had saved them so on the Permissions page.",
+    expected: "4 unread, all her own; Jack's handoff of VCP-1207 stays; no Pending AV, no handoff of VCP-1111, no completion; Alice's Backlog move stays.",
+    task: "See what's waiting for you in your projects.",
   },
 ];
 

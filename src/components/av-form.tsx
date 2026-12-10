@@ -270,7 +270,7 @@ function Form({ editing }: { editing?: AddedValue }) {
     if (editing) {
       remove(editing.id);
       /* Decided 10 Nov 2026: whoever was told of it keeps the row, which now says it was discarded and opens nothing. */
-      markDiscarded(editing.id, editing.title, "You");
+      markDiscarded(editing.id, editing.title, "You", editing.project);
     }
     dismissAll();
     /* DS 2.0.0's recipe: "Draft discarded", naming the reference when there is one (a new AV has none yet). */
