@@ -13,12 +13,14 @@ import { Screen } from "@/components/screen";
 import { useAddedValues } from "@/components/av-store";
 import { useNotifications } from "@/components/notification-store";
 import { useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { missedFor, stateKey } from "@/data/missed";
 import { DOMAINS } from "@/data/added-values";
 import { useBudgets } from "@/components/budget-store";
 import { CURRENT, YEARS, consumedFor, periodOf, quarterKey } from "@/data/budgets";
 import { useHolidays } from "@/components/holiday-store";
 import { useSettings } from "@/components/settings-store";
+import { partIsOn } from "@/components/page-access";
 import { CYCLES } from "@/data/gantt";
 import { CURRENT_CYCLE } from "@/data/planning";
 import {
@@ -60,7 +62,7 @@ export default function DashboardScreen() {
   };
   /* Decided 9 Nov 2026: a dismissed card stays away until its AV's status or due date changes. */
   /* An admin's strip is their domain's (decided 10 Nov 2026: the switcher picks the lists). */
-  const missed = missedFor(role === "admin" ? avs.filter((av) => av.domain === domainValue) : avs, role !== "user").filter(
+  const missed = missedFor(role === "admin" ? avs.filter((av) => av.domain === domainValue) : avs, !actsAsUser(role)).filter(
     (item) => !dismissed.some((d) => d.id === item.id && d.key === keyOf(item.id)),
   );
   /* Undo brings the card back; the toast's button goes with the toast, so focus goes to the card. */
@@ -76,7 +78,10 @@ export default function DashboardScreen() {
   const [cycleId, setCycleId] = React.useState(CURRENT_CYCLE.id);
   const [team, setTeam] = React.useState("all");
   /* Teams are the admin's, from Settings (Admin · 04); All Teams is the whole planning team. */
-  const { teams, accounts } = useSettings();
+  const { teams, accounts, domains, stateOf } = useSettings();
+  /* Admin · 06, Figma 13d (rule 5): Export cycle report off for this role on Page access, so the button isn't there. */
+  const here = domains.find((d) => d.label === domain);
+  const canExport = partIsOn("export-cycle-report", role, here ? stateOf(here).settings : undefined);
   /* Each person's cap, from Settings (Admin · 04). */
   const caps = Object.fromEntries(accounts.map((a) => [a.name, a.capacityPoints]));
   const teamOptions = [{ value: "all", label: "All Teams" }, ...teams.map((t) => ({ value: t.id, label: t.name }))];
@@ -212,7 +217,7 @@ export default function DashboardScreen() {
       setTeam("all");
     },
     ...(admin && {
-      exportLabel: "Export Cycle Report",
+      exportLabel: canExport ? "Export Cycle Report" : undefined,
       exportOptions: [
         { key: "pdf", label: "PDF (.pdf)" },
         { key: "csv", label: "CSV (.csv)" },

@@ -18,7 +18,7 @@ export type TestingStatus = "Not tested" | "Tested";
  * One step of a guided case: what the reviewer does or looks at now, and
  * which part of the screen it's about. `target` finds that part:
  * - `step:<name>`: an element marked `data-case-step="<name>"` on the screen;
- * - `group:<Label>`: a field group named by its label (DetailCard's "Tags", "Assignee", "Dashboard filters");
+ * - `group:<Label>`: a field group or a toolbar named by its label (DetailCard's "Tags", "Assignee", "Dashboard filters"; the bulk bar's "Bulk actions");
  * - `region:<Heading>`: a section named by its heading, the start of it is enough (a DS page pattern's cards:
  *   "Cycle Summary", "In Case You Missed it");
  * - `button:<Text>`: a button by its words ("Submit"), or an icon-only one by its name; a trailing `*`
@@ -90,7 +90,8 @@ export interface CaseStep {
   open?: string;
   /**
    * The step asks the user to drag a row (the Planning List) onto a section:
-   * `row` is the AV's reference, `on` the section's title ("Cycle 45").
+   * `row` is the AV's reference, `on` the section's title ("Cycle 45"). On the Kanban Board, a card onto a column:
+   * `row` is its reference, `on` the column's name ("In QA"); Next moves it with the board's keys.
    * Next does the drop for them when the row isn't there yet.
    */
   drop?: { row: string; on: string };

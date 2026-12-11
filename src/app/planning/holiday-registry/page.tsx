@@ -16,6 +16,7 @@ import { Screen } from "@/components/screen";
 import { useHolidays } from "@/components/holiday-store";
 import { useSettings } from "@/components/settings-store";
 import { useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { CYCLES, PEOPLE, TODAY } from "@/data/gantt";
 import { VIEWER } from "@/data/added-values";
 import { EVERYONE, type Holiday } from "@/data/holidays";
@@ -53,7 +54,7 @@ export default function HolidayRegistryScreen() {
   const { teams } = useSettings();
   const { role } = useShellState();
   const { toast } = useToast();
-  const admin = role !== "user";
+  const admin = !actsAsUser(role);
   const [filters, setFilters] = React.useState(NO_FILTERS);
   const [sort, setSort] = React.useState<DataTableSort>({ key: "date", direction: "asc" });
   /* The dialog: adding (no id) or editing one entry. */
