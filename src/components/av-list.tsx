@@ -6,18 +6,22 @@ import {
   AV_LIST_PAGES,
   AVListPage,
   PENDING_REJECTION_REASONS,
+  PROJECT_MANAGER_AV_RIGHTS,
   TableEmpty,
   type AVListPageKind,
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
+  type MyValuesStatsSegment,
+  type ProjectManagerRights,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "./screen";
 import { useBulkActions } from "./bulk-actions";
+import { useAVRowMenu } from "./av-row-menu";
 import { useAddedValues } from "./av-store";
 import { useSettings, type UnavailableDomains } from "./settings-store";
 import { PEOPLE, TODAY } from "@/data/gantt";
-import { isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
+import { VIEWER, daysOverdue, isInitiator, stageLabel, updatedLabel, type AddedValue } from "@/data/added-values";
 import { flowCard } from "@/data/flows";
 
 const DAY = 86_400_000;
@@ -137,6 +141,27 @@ const UNASSIGNED = "__unassigned";
 /* "All priorities": its own value, since `""` is the field's placeholder. */
 const ALL = "__all";
 
+/**
+ * My Values' stats (DS MyValuesStats, Figma's My_AVs_Stats), each one a filter on the list (DS AVListPage's
+ * MyValuesFilteredByStat). Active is every status between Accepted and Completed (In Progress and the domain's own
+ * steps, then Review); Overdue is by due date, of what isn't finished. Rejected and Backlog are in the total only.
+ */
+const STAT_MATCHES: Record<string, (av: AddedValue) => boolean> = {
+  completed: (av) => av.status === "Completed",
+  draft: (av) => av.status === "Draft",
+  pending: (av) => av.status === "Pending",
+  accepted: (av) => av.status === "Accepted" && !av.step,
+  active: (av) => av.status === "In Progress" || av.status === "Review" || (!!av.step && av.status !== "Completed"),
+  overdue: (av) => daysOverdue(av) > 0 && !["Completed", "Rejected", "Backlog"].includes(av.status),
+};
+const SEGMENTS: readonly Omit<MyValuesStatsSegment, "count">[] = [
+  { id: "draft", label: "Draft", tone: "neutral" },
+  { id: "pending", label: "Pending", tone: "yellow" },
+  { id: "accepted", label: "Accepted", tone: "blue" },
+  { id: "active", label: "Active", tone: "brand" },
+  { id: "overdue", label: "Overdue", tone: "critical" },
+];
+
 const compare: Record<string, (a: AddedValue, b: AddedValue) => number> = {
   title: (a, b) => a.title.localeCompare(b.title),
   due: (a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
@@ -144,8 +169,9 @@ const compare: Record<string, (a: AddedValue, b: AddedValue) => number> = {
 };
 
 /**
- * A list screen of Added Values — Assigned, Drafts, Manage, the Archive pages — on DS `AVListPage`'s preset for the page
- * (`page`): the preset sets the title, which filter fields it has and whether it has the checkboxes and the bulk bar, so
+ * A list screen of Added Values — My Values, Assigned, Drafts, Manage, the Archive pages — on DS `AVListPage`'s preset for
+ * the page (`page`): the preset sets the title, which filter fields it has, whether it has the checkboxes and the bulk bar,
+ * and My Values' totals strip and row ⋯ menu, so
  * the list follows the design system with each release. This screen passes the data and every handler; the preset keeps
  * only what its page has. Each row's reference opens the AV's page.
  */
@@ -155,6 +181,9 @@ export function AVListScreen({
   include,
   noun,
   emptyAction,
+  lookOnly = false,
+  projectManager,
+  cycle = true,
 }: {
   active: string;
   /** Which list page this is: DS `AV_LIST_PAGES`. */
@@ -165,6 +194,18 @@ export function AVListScreen({
   noun: string;
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
+  /**
+   * The list to look at only: no checkbox column and no bulk bar, for a User given an Admins' page (Figma 13f-1,
+   * decided 9 Dec 2026). Changing other people's Added Values stays with Admins and Project Managers.
+   */
+  lookOnly?: boolean;
+  /**
+   * Manage, for a Project Manager (Admin · 08, Figma 10 and 11; DS 6.7.0): the subtitle names the projects (as they read), and
+   * the DS keeps only the bulk choices the saved rights allow. `include` gives the rows: only those projects' AVs.
+   */
+  projectManager?: { projects: readonly string[]; rights: ProjectManagerRights };
+  /** Whether the bulk bar offers Cycle: Manage's doesn't where its domain doesn't use cycles. */
+  cycle?: boolean;
 }) {
   const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
@@ -179,6 +220,8 @@ export function AVListScreen({
   const [assignee, setAssignee] = React.useState("");
   const [initiator, setInitiator] = React.useState("");
   const [page, setPage] = React.useState(1);
+  /* My Values: the stat picked in the totals strip, a filter like the others. */
+  const [stat, setStat] = React.useState<string | null>(null);
   /* Real data starts at 50 a page (Figma, decided 10 Nov 2026); the prototype starts at 10 so its few AVs still show the pages. */
   const [pageSize, setPageSize] = React.useState(10);
 
@@ -205,11 +248,12 @@ export function AVListScreen({
     .filter((av) => !period.start || liveDuring(av, period.start, period.end ?? period.start))
     .filter((av) => !assignee || (assignee === UNASSIGNED ? !av.assignees.length : av.assignees.some((a) => a.name === assignee)))
     .filter((av) => !initiator || isInitiator(av, initiator))
+    .filter((av) => !stat || STAT_MATCHES[stat](av))
     .sort((a, b) => compare[sort.key](a, b) * (sort.direction === "asc" ? 1 : -1));
   const pageCount = Math.max(Math.ceil(all.length / pageSize), 1);
   const shownPage = Math.min(page, pageCount);
   const rows = all.slice((shownPage - 1) * pageSize, shownPage * pageSize).map((av) => toRow(av, avs, unavailableDomains));
-  const filtered = !!q || statuses.length > 0 || (!!priority && priority !== ALL) || tags.length > 0 || !!period.start || !!assignee || !!initiator;
+  const filtered = !!stat || !!q || statuses.length > 0 || (!!priority && priority !== ALL) || tags.length > 0 || !!period.start || !!assignee || !!initiator;
   /* Every filter change starts again from page 1. */
   const filter = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
@@ -249,16 +293,22 @@ export function AVListScreen({
         setPeriod({});
         setAssignee("");
         setInitiator("");
+        setStat(null);
         setPage(1);
     },
     resetLabel: "Reset Filters",
   };
+  const menu = useAVRowMenu(listRef);
   const { bar, dialogs } = useBulkActions({
     selected: avs.filter((av) => selected.includes(av.id)),
     onClear: () => setSelected([]),
     returnFocusRef: afterBulk,
     /* A draft leaves Draft only by Submit, on its own page (decided 9 Nov 2026), so Drafts' bar has no Status (Ali, 9 Dec 2026). */
     statusMoves: kind !== "drafts",
+    cycle,
+    /* Admin · 08 (DS 6.10.0, decided 10 Dec 2026, Figma Note · 11): a Project Manager without Choose or change an AV's Handoff Flow
+       isn't told how to change one, as accepting an AV alone asks them nothing about its flow either. */
+    canChangeFlow: !projectManager || projectManager.rights[PROJECT_MANAGER_AV_RIGHTS.page.flow],
   });
   return (
     <Screen
@@ -270,6 +320,20 @@ export function AVListScreen({
         <div ref={listRef} data-case-step="av-list">
           <AVListPage
             page={kind}
+            /* Only My Values keeps these: the preset leaves out what its page doesn't have. */
+            stats={{
+              user: { name: VIEWER.name },
+              total: mine.length,
+              completed: mine.filter(STAT_MATCHES.completed).length,
+              segments: SEGMENTS.map((seg) => ({ ...seg, count: mine.filter(STAT_MATCHES[String(seg.id)]).length })),
+              selected: stat,
+              onSelectedChange: (next: string | number | null) => {
+                setStat(next === null ? null : String(next));
+                setPage(1);
+              },
+            }}
+            rowMenu={menu.rowMenu}
+            projectManager={projectManager}
             filters={filters}
             table={{
               rows,
@@ -281,8 +345,7 @@ export function AVListScreen({
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
               caption: preset.title,
-              selected,
-              onSelectedChange: setSelected,
+              ...(lookOnly ? { selectable: false } : { selected, onSelectedChange: setSelected }),
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -310,13 +373,14 @@ export function AVListScreen({
                 />
               ),
             }}
-            bulk={bar}
+            bulk={lookOnly ? undefined : bar}
           />
         </div>
       }
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
-      {preset.bulk && dialogs}
+      {preset.bulk && !lookOnly && dialogs}
+      {preset.rowMenu && menu.dialogs}
     </Screen>
   );
 }

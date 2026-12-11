@@ -4,6 +4,7 @@ import * as React from "react";
 import { NotificationInbox, formatDate } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
 import { useNotifications } from "@/components/notification-store";
+import { useMyNotifications } from "@/components/my-notifications";
 import { NotificationRow } from "@/components/notification-rows";
 import { TODAY } from "@/data/gantt";
 import type { AppNotification } from "@/data/notifications";
@@ -22,7 +23,8 @@ const dayLabel = (iso: string) => {
    DS 2.0.0's page: the title is the card's own heading and the page's h1 (a recorded difference from Figma,
    whose card has none), with no PageTitle band above it, and 40 above and below. */
 export default function NotificationInboxScreen() {
-  const { notifications, markAllRead } = useNotifications();
+  const { markAllRead } = useNotifications();
+  const { notifications } = useMyNotifications();
   const [unreadOnly, setUnreadOnly] = React.useState(false);
   const rows = notifications.filter((n) => !unreadOnly || n.unread);
   /* Newest day first; each day's rows as they come. */

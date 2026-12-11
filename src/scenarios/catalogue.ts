@@ -13,6 +13,7 @@ import { PROJECT_TAGS_SCENARIO } from "./av-13-project-and-tags";
 import { GANTT_SCENARIO } from "./planning-01-gantt";
 import { CYCLES_SCENARIO } from "./planning-02-cycles";
 import { HOLIDAYS_SCENARIO } from "./planning-03-holidays";
+import { KANBAN_SCENARIO } from "./planning-04-kanban";
 import { REACTIONS_SCENARIO } from "./activity-01-reactions";
 import { NOTIFICATIONS_SCENARIO } from "./activity-02-notifications";
 import { ICYMI_SCENARIO } from "./activity-03-icymi";
@@ -23,6 +24,7 @@ import { SETTINGS_SCENARIO } from "./admin-04-settings";
 import { FLOWS_SCENARIO } from "./admin-05-flows";
 import { DOMAIN_SETTINGS_SCENARIO } from "./admin-06-domain-settings";
 import { FLOWS_OFF_SCENARIO } from "./admin-07-flows-off";
+import { PROJECT_MANAGERS_SCENARIO } from "./admin-08-project-managers";
 import { DISCARD_SCENARIO } from "./av-02-discard";
 import type { ScenarioDef } from "./types";
 
@@ -46,6 +48,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   GANTT_SCENARIO,
   CYCLES_SCENARIO,
   HOLIDAYS_SCENARIO,
+  KANBAN_SCENARIO,
   REACTIONS_SCENARIO,
   NOTIFICATIONS_SCENARIO,
   ICYMI_SCENARIO,
@@ -56,6 +59,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   FLOWS_SCENARIO,
   DOMAIN_SETTINGS_SCENARIO,
   FLOWS_OFF_SCENARIO,
+  PROJECT_MANAGERS_SCENARIO,
 ];
 
 export const AREAS = ["AV", "Planning", "Activity", "Admin"] as const;

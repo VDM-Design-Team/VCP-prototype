@@ -31,8 +31,10 @@ const RAIL_NAMES = new Map(
 
 /** The page a case opens on, by the name its rail gives it, or what it is (an Added Value, its edit page). */
 export function startPageOf(caseDef: CaseDef): string {
-  const path = caseDef.start;
+  /* A query picks what the page shows (`?domain=product`, `?cycle=c99`), not which page it is. */
+  const path = caseDef.start.split("?")[0];
   if (path === "/added-values/new") return "Create Added Value";
+  if (path === "/domains/settings") return "Domain settings";
   if (/^\/added-values\/[^/]+\/edit$/.test(path)) return "Edit an Added Value";
   if (/^\/added-values\/[^/]+$/.test(path)) return "Added Value";
   if (path === "/notifications") return "Notification inbox";

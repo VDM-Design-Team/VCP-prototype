@@ -12,7 +12,7 @@ interface NotificationStore {
   setRead: (id: string, read: boolean) => void;
   markAllRead: () => void;
   /** AV · 02: an Added Value was discarded. Its rows stay, saying so, and open nothing (decided 10 Nov 2026). */
-  markDiscarded: (avId: string, title: string, actor: string) => void;
+  markDiscarded: (avId: string, title: string, actor: string, project?: string) => void;
   /**
    * Activity · 03: cards dismissed from "In Case You Missed it", each with the AV's state when it was
    * dismissed (`stateKey`). Decided 9 Nov 2026: it comes back only when that state changes.
@@ -38,11 +38,11 @@ export function NotificationStoreProvider({ children }: { children: React.ReactN
       unread: notifications.filter((n) => n.unread).length,
       setRead: (id, read) => setNotifications((list) => list.map((n) => (n.id === id ? { ...n, unread: !read } : n))),
       markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, unread: false }))),
-      markDiscarded: (avId, title, actor) =>
+      markDiscarded: (avId, title, actor, project) =>
         setNotifications((list) =>
           /* Now, so it goes to the top of the bell and under Today in the inbox. */
           [
-            ...list.filter((n) => n.avId === avId).map((n) => ({ ...n, kind: "discarded" as const, actor, title, status: undefined, commentId: undefined, time: "Just now", on: TODAY, unread: true })),
+            ...list.filter((n) => n.avId === avId).map((n) => ({ ...n, kind: "discarded" as const, actor, title, project, status: undefined, commentId: undefined, time: "Just now", on: TODAY, unread: true })),
             ...list.filter((n) => n.avId !== avId),
           ],
         ),
