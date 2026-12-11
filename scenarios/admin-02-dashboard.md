@@ -12,9 +12,11 @@ See how the domain's cycle and quarter are going: points, capacity, budget and w
 ## Actor, entry points and starting conditions
 - **An admin**, on the **Dashboard** (first in the rail). The prototype's admin looks after Development, Product and Content (Admin · 01), and the rail's switcher picks which.
 - **Development** plans in fortnightly cycles (Planning · 02), so its dashboard has two views, **Cycle** and **Quarter** (Figma). Today is 05/11/2026, in C44 (27 Oct – 9 Nov).
-- A user's dashboard is unchanged (Activity · 03); the super admin's is not part of this scenario.
+- **A user** sees only their own figures: their **Value Cards**, then **In Case You Missed it**. No team figures, no switch and no filters (Figma's `ICYMI_Dashboard`, `1552:13939`; *decided by CDL, 1 Dec 2026 on #52*). The super admin's dashboard is not part of this scenario.
 
 ## Main steps and decision points
+The whole page is DS `DashboardPage`: the header and the cards in Figma's order, 16 apart. The prototype passes each card its figures.
+
 1. **The header** (DS `DashboardHeader`): "Dashboard", the **Cycle | Quarter** switch, and on Cycle the filters (DS `DashboardFilters`): the **cycle** (a searchable list, "C44 (Oct 27, 2026 - Nov 09, 2026)"), the **year**, the **team**, **Reset Filters** and **Export Cycle Report** (PDF or CSV).
 2. **Cycle view** (Figma `951:370905`), top to bottom:
    - **Cycle Summary** (DS `CycleSummary`): Points Committed, Points Completed, Carried Over (what was unfinished when the cycle ended; 0 while it runs), and the gauge, green from 90%, amber 70–89%, red below 70% (Figma's Cycle Summary States). A finished cycle's gauge is **Completion**, completed ÷ committed. A running cycle's reads **"Of plan to date"**: completed against what the even burn says should be done by today, so a team on track is green from the first days.
@@ -26,7 +28,7 @@ See how the domain's cycle and quarter are going: points, capacity, budget and w
    - **Cycle Burndown** (DS `CycleBurndown`): what's left each working day, against an even burn; Completed, Remaining, Off-track under it.
 3. **Quarter view** (Figma `961:372017`): **Domain Budget** (Admin · 01), **Value Cards**, and **Cycle Performance** (DS `CyclePerformance`), each cycle of the quarter as Available, Overdue and Completed, with its own filters (All or a team, quarter, year). No header filters.
 4. **The view is kept** while the admin moves around the app, and a guided case can start on either.
-5. **Another domain** (Product, Content) plans no cycles: no switch, and its dashboard is its Domain Budget, its Value Cards and In Case You Missed it.
+5. **Another domain** (Product, Content) plans no cycles: no switch, and its dashboard is the Quarter view alone, its **Domain Budget** and its **Value Cards** (DS `DashboardPage`, `audience="admin-without-cycles"`). No Cycle Performance. **In Case You Missed it stays**, after the Value Cards: it's about your own late work, not cycles *(decided by CDL, 1 Dec 2026 on #52; DS VCP-design-system#470)*.
 
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
@@ -38,7 +40,7 @@ See how the domain's cycle and quarter are going: points, capacity, budget and w
 
 ## Completion or exit
 - **Done:** the admin knows how the cycle and the quarter stand, and what to chase.
-- **Not in this scenario:** the user's dashboard (Activity · 03), the super admin's (`SuperAdminMetrics`), editing the budget (Admin · 01), moving work between cycles (Planning · 02).
+- **Not in this scenario:** the super admin's (`SuperAdminMetrics`), editing the budget (Admin · 01), moving work between cycles (Planning · 02).
 
 ## The prototype's own rules (Figma doesn't say)
 - **Work in a cycle** is Development's AVs accepted onwards with that cycle (Planning · 02's rule), each counted at its points (a person's own points, or an even share).

@@ -11,7 +11,7 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 const EDIT = "/domain-budget";
 const HOME = "/";
 const on = (text: string, target = "step:budgets", path = EDIT): CaseStep => ({ text, target, path });
-const card = (text: string): CaseStep => ({ text, target: "step:budget-card", path: HOME });
+const card = (text: string): CaseStep => ({ text, target: "region:Domain Budget", path: HOME });
 
 const superAdmin = { status: "Implemented", testing: "Not tested", role: "super-admin", start: EDIT, setup: undefined } as const;
 /* The admin's card is on the Dashboard's Quarter view (Admin · 02, Figma 961:372017). */

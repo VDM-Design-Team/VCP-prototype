@@ -465,7 +465,7 @@ export const DOMAIN_SETTINGS_CASES: readonly CaseDef[] = [
     steps: [
       {
         text: "Admin view, Development's Dashboard. Page access has Export cycle report off for Development's Admins: Reset Filters is there, Export Cycle Report isn't, and nothing says why (Figma 13d).",
-        target: "step:dashboard-header",
+        target: "group:Dashboard filters",
         path: "/",
       },
     ],

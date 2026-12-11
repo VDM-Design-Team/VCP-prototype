@@ -9,7 +9,7 @@ import type { ScenarioDef, CaseDef, CaseStep } from "./types";
  */
 
 const HOME = "/";
-const on = (text: string, target = "step:icymi", path = HOME): CaseStep => ({ text, target, path });
+const on = (text: string, target = "region:In Case You Missed it", path = HOME): CaseStep => ({ text, target, path });
 const press = (text: string, button: string): CaseStep => ({ text, target: `button:${button}`, path: HOME, action: true });
 
 const base = { status: "Implemented", testing: "Not tested", role: "admin", start: HOME, setup: undefined } as const;
