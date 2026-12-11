@@ -22,6 +22,13 @@ export interface Account {
   roles: Record<string, string[]>;
   /** Per domain value: can they get in, and are they its admin. */
   access: Record<string, { access: boolean; admin: boolean }>;
+  /**
+   * Admin · 08 (VCP v2, Figma 2394:2471, final 9 Dec 2026): a Super Admin made them a Project Manager in Accounts. They stay
+   * one when their last project is deleted from the Projects list (decided 9 Dec 2026).
+   */
+  projectManager?: boolean;
+  /** The projects they manage, by the Projects list's ids. One deleted from the list since counts no more (`managedProjects`). */
+  projects?: string[];
 }
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, ".").replace(/^\.|\.$/g, "");
@@ -29,13 +36,15 @@ const dev = { development: { access: true, admin: false } };
 
 export const ACCOUNTS: Account[] = [
   { id: "u-eve", name: "Eve Kestrel", status: "approved", added: "2025-03-02", proficiency: "Senior", capacityPoints: 10, roles: { development: ["senior-developer"] }, access: { development: { access: true, admin: true }, design: { access: true, admin: true }, content: { access: true, admin: true } } },
-  { id: "u1", name: "John Mason Smith", status: "approved", added: "2025-06-11", proficiency: "Senior", capacityPoints: 10, roles: { development: ["senior-developer"] }, access: dev },
+  /* Figma 07: John manages VCP and OfferPump. */
+  { id: "u1", name: "John Mason Smith", status: "approved", added: "2025-06-11", proficiency: "Senior", capacityPoints: 10, roles: { development: ["senior-developer"] }, access: dev, projectManager: true, projects: ["vcp", "offerpump"] },
   { id: "u2", name: "Alice Carter", status: "approved", added: "2025-09-20", proficiency: "Mid", capacityPoints: 10, roles: { development: ["developer"] }, access: { ...dev, design: { access: true, admin: false } } },
   { id: "u3", name: "Jack Morgan", status: "approved", added: "2026-01-08", proficiency: "Mid", capacityPoints: 10, roles: { development: ["developer"] }, access: dev },
   { id: "u4", name: "Lena Novak", status: "approved", added: "2026-04-15", proficiency: "Junior", capacityPoints: 8, roles: { development: ["junior-developer"] }, access: { ...dev, design: { access: true, admin: false } } },
   { id: "u5", name: "Maya Bennett", status: "approved", added: "2026-07-01", proficiency: "Junior", capacityPoints: 8, roles: { development: ["junior-developer"] }, access: dev },
   { id: "u6", name: "Noah Foster", status: "approved", added: "2026-08-19", proficiency: "Mid", capacityPoints: 10, roles: { development: ["developer"] }, access: dev },
-  { id: "u7", name: "Marvin Ode", status: "approved", added: "2025-11-30", proficiency: "Senior", capacityPoints: null, roles: { design: ["senior-product-designer"] }, access: { design: { access: true, admin: false }, development: { access: true, admin: false } } },
+  /* Figma 07's Sarah, in the prototype's people: WHU, as a User wherever he is (Admin · 08, case C ticks Admin in Product). */
+  { id: "u7", name: "Marvin Ode", status: "approved", added: "2025-11-30", proficiency: "Senior", capacityPoints: null, roles: { design: ["senior-product-designer"] }, access: { design: { access: true, admin: false }, development: { access: true, admin: false } }, projectManager: true, projects: ["whu"] },
   { id: "u8", name: "Priya Shah", status: "pending", added: "2026-11-03", proficiency: "Junior", capacityPoints: null, roles: {}, access: {} },
 ].map((a) => ({ ...a, email: `${slug(a.name)}@example.com` })) as Account[];
 
@@ -105,9 +114,17 @@ export const MANUALS: ManualRow[] = [
   { id: "m3", name: "Handing off for review", uploadedBy: { name: "Alice Carter", email: "alice.carter@example.com" }, attachmentCount: 3, dateAdded: "6 months ago" },
 ];
 
-/** The super admin's Domains page (Figma 808:104308): the domains, and the projects an AV belongs to. */
+/** The super admin's Domains page (Figma 808:104308): the domains, and the projects an AV belongs to. Since AV VCP-14316
+    (Figma 2357:26455, DS 6.0.0) Projects are today's Global Tags moved over, and a third list, Categories, holds the first
+    group of every AV's Tags. Both are the same in every domain, and only the Super Admin changes them. */
 export const DOMAIN_LIST: PanelItem[] = DOMAINS.map((d) => ({ id: d.value, label: d.name }));
 export const PROJECT_LIST: PanelItem[] = PROJECTS.map((p) => ({ id: p.id, label: p.name }));
+export const CATEGORIES = ["Bug", "Improvement", "New Feature"] as const;
+export const CATEGORY_LIST: PanelItem[] = CATEGORIES.map((c) => ({ id: c.toLowerCase().replace(/ /g, "-"), label: c }));
+
+/** The projects someone manages that are still on the Projects list, in its order (a deleted one counts no more). */
+export const managedProjects = (ids: readonly string[] | undefined, projects: readonly PanelItem[]): PanelItem[] =>
+  projects.filter((p) => ids?.includes(p.id));
 
 /** An account's Domain Access & Admin Rights rows, every domain listed (Figma's Edit User). */
 export const accessRows = (a: Pick<Account, "access"> | undefined, domains: readonly PanelItem[]): DomainAccessRow[] =>

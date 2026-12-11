@@ -2,11 +2,13 @@ import { ADDED_VALUES, type AddedValue } from "@/data/added-values";
 import type { ScenarioDef, CaseDef, CaseStep } from "./types";
 
 /**
- * Admin · 05 Manage flows — the scenario doc is `scenarios/admin-05-flows.md`. V2 Flows (AV VCP-14289): an admin
- * manages the flows assigned to their domain; the super admin every domain's, and chooses the domain each new flow is
- * assigned to. A route can start at any domain, and each step's stages can be customized (DS 4.0.0, 2 Dec 2026). A flow
- * AVs use keeps its steps and can't be deleted; its name can always change (DS 4.4.0, 7 Dec 2026). Built from the design
- * system's FlowsPage (FlowLibrary, FlowEditorModal, FlowStepsEditor, FlowAVList, ConfirmDeleteModal).
+ * Admin · 05 Manage flows — the scenario doc is `scenarios/admin-05-flows.md`. V2 Handoff Flows (AV VCP-14289): an
+ * admin manages the flows assigned to their domain; the super admin every domain's, and chooses the domains each new flow
+ * is assigned to. Each step's stages can be customized (DS 4.0.0, 2 Dec 2026). A flow AVs use keeps its steps and can't be
+ * deleted; its name can always change (DS 4.4.0, 7 Dec 2026). An admin's flow starts in their own domain; a super admin's
+ * for one domain can start anywhere, and one for several domains is a copy each, starting there (DS 5.0.0, 8 Dec 2026).
+ * Built from the design system's HandoffFlowsPage (HandoffFlowLibrary, HandoffFlowEditorModal, HandoffFlowStepsEditor,
+ * HandoffFlowAVList, ConfirmDeleteModal).
  */
 
 const FLOWS = "/flows";
@@ -31,7 +33,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
     ...admin,
     id: "admin-05-flows.add",
     steps: [
-      on("Admin view, Development: Flows sits in the rail after Task Log Trail (decided 2 Dec 2026). The card is the flows assigned to Development, each a name and its route."),
+      on("Admin view, Development: Handoff Flows sits in the rail after Task Log Trail (decided 2 Dec 2026). The card is the flows assigned to Development, each a name and its route."),
       press("Press Add Flow, or Next.", "Add Flow"),
       {
         text: "Add Flow: first the name. Type “Release check”, or press Next.",
@@ -40,30 +42,29 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         enter: { Name: "Release check" },
       },
       {
-        text: "Then the Steps card: a First step and a Last step, one domain each, with + between them to add more. Choose Development first and Quality Assurance last, or press Next.",
+        text: "Then the Steps card: a First step and a Last step, with + between them to add more. You're Development's Admin, so the flow starts in Development: the First step is locked, “Your domain” (decided 8 Dec 2026). Choose Quality Assurance as the Last step, or press Next.",
         path: FLOWS,
         target: "field:Last step",
-        enter: { "First step": "Development", "Last step": "Quality Assurance" },
+        enter: { "Last step": "Quality Assurance" },
       },
       {
-        text: "You're Development's Admin, so you can customize Development's step; Quality Assurance's Customize is greyed, and the line under Steps says why. Press Customize beside Development, or Next.",
+        text: "You can customize Development's step; Quality Assurance's Customize is greyed, and the line under Steps says why. Press Customize beside Development, or Next.",
         path: FLOWS,
         target: "button:Customize the stages of first step*",
         action: true,
       },
       {
-        text: "Development's stages at this step: Draft (the first step only), Pending, In Progress, its own, Handoff, Completed. Untick For QA and In QA: quality is checked at the next step. Or press Next.",
+        text: "“Stages in Development at this step”, each a box, ticked: Draft (the first step only), Pending, In Progress, its own, Handoff, Completed. Completed can't be unticked: the step ends there. Untick For QA and In QA: quality is checked at the next step. Or press Next.",
         path: FLOWS,
         target: "field:In QA",
         enter: { "For QA": false, "In QA": false },
       },
-      on("Under the boxes, what the step keeps: Draft → Pending → In Progress → For review → Ready for deploy → Confirmed prod → Handoff → Completed. Completed can't be left out. Below the card: “This flow will be created only in Development.”", "field:In QA"),
       press("Press Add Flow, or Next.", "Add Flow"),
-      on("“Flow added”: Release check is last in Development's flows, Development → Quality Assurance."),
+      on("“Flow added”: “Release check” was added. It's last in Development's flows, Development → Quality Assurance."),
     ],
     name: "Add a flow",
-    demonstrates: "Adding a flow as an Admin: the name, the First and Last step, customizing the own domain's step, and the flow kept to that domain.",
-    conditions: "Eve as Admin of Development, on Flows.",
+    demonstrates: "Adding a flow as an Admin: the name, a route that starts in their own domain, and customizing that step.",
+    conditions: "Eve as Admin of Development, on Handoff Flows.",
     simulated: "Saved in the prototype only.",
     expected: "Release check in Development's flows: Development → Quality Assurance, with For QA and In QA left out at Development.",
     task: "Set up a route that sends Development's work to Quality Assurance.",
@@ -100,7 +101,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
     ],
     name: "Change a flow's steps",
     demonstrates: "Editing a flow no AV uses: adding a step before the last, and a domain that can't come twice in a row.",
-    conditions: "Eve as Admin of Product, on Flows. No AV uses Build in Development.",
+    conditions: "Eve as Admin of Product, on Handoff Flows. No AV uses Build in Development.",
     simulated: "Saved in the prototype only.",
     expected: "Build in Development goes on to Quality Assurance.",
     task: "Make work built in Development go on to Quality Assurance.",
@@ -132,7 +133,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
     ],
     name: "Change a flow AVs use",
     demonstrates: "Editing a flow in use: the steps locked, the AVs that use it listed, and the name changed.",
-    conditions: "Eve as Admin of Product, on Flows. Build in Development is in use on 3 AVs: VCP-1206 on it, VCP-1202 (Pending) and VCP-1210 (Backlog) proposing it.",
+    conditions: "Eve as Admin of Product, on Handoff Flows. Build in Development is in use on 3 AVs: VCP-1206 on it, VCP-1202 (Pending) and VCP-1210 (Backlog) proposing it.",
     simulated: "Saved in the prototype only.",
     expected: "The flow is renamed; its steps stay as they were.",
     task: "Give the route your domain uses to have work built in Development a clearer name.",
@@ -166,7 +167,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
     ],
     name: "Delete a flow",
     demonstrates: "Deleting: refused for a flow in use, with the AVs that use it; asked, then done, for one no AV uses.",
-    conditions: "Eve as Admin of Product, on Flows. Build in Development is in use on 3 AVs; Build and test on none.",
+    conditions: "Eve as Admin of Product, on Handoff Flows. Build in Development is in use on 3 AVs; Build and test on none.",
     simulated: "Deleted in the prototype only.",
     expected: "Build in Development stays, with the AVs that use it listed; Build and test is gone from the list and no longer offered.",
     task: "Remove the routes your domain no longer uses.",
@@ -176,7 +177,7 @@ export const FLOWS_CASES: readonly CaseDef[] = [
     role: "super-admin",
     id: "admin-05-flows.assign",
     steps: [
-      on("Super Admin view: All flows, every domain's, each tagged with the domain it is assigned to. Flows sits in the rail before Contact List, where V2 had it."),
+      on("Super Admin view: All flows, every domain's, each tagged with the domain it is assigned to. Handoff Flows sits in the rail before Contact List, where V2 had it."),
       {
         text: "Filter by assigned domain: choose Partners, or press Next. No flows are assigned to Partners, and the card says how to see every flow.",
         path: FLOWS,
@@ -191,7 +192,13 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         enter: { Name: "Design, then build" },
       },
       {
-        text: "A route can start at any domain (decided 2 Dec 2026). Choose Product first and Development last, or press Next.",
+        text: "Then the domain it is for, under the name (decided 8 Dec 2026): only that domain's initiators and Admins can choose it for an AV. Choose Development in Assign to, or press Next. One domain fills the empty First step with it.",
+        path: FLOWS,
+        target: "field:Assign to",
+        enter: { "Assign to": "Development" },
+      },
+      {
+        text: "With one domain, its route can start at any domain (decided 2 Dec 2026). Make Product the First step and Development the Last, or press Next.",
         path: FLOWS,
         target: "field:Last step",
         enter: { "First step": "Product", "Last step": "Development" },
@@ -208,21 +215,50 @@ export const FLOWS_CASES: readonly CaseDef[] = [
         target: "field:Design review",
         enter: { "Design review": false },
       },
-      {
-        text: "Last, the domain it is for: only that domain's initiators and Admins can choose it for an AV. Choose Development, or press Next.",
-        path: FLOWS,
-        target: "field:Assign to",
-        enter: { "Assign to": "Development" },
-      },
       press("Press Add Flow, or Next.", "Add Flow"),
       on("“Flow added”: “Design, then build” was added to Development. Its tag says Development while its route starts at Product: Development's AVs on it go to Product first."),
     ],
     name: "Add a flow for another domain",
-    demonstrates: "The Super Admin's view: every domain's flows, the assigned-domain filter, a route that starts elsewhere, customizing any step, and assigning the flow.",
-    conditions: "Eve as Super Admin, on Flows.",
+    demonstrates: "The Super Admin's view: every domain's flows, the assigned-domain filter, assigning the flow to one domain, a route that starts elsewhere, and customizing any step.",
+    conditions: "Eve as Super Admin, on Handoff Flows.",
     simulated: "Saved in the prototype only.",
     expected: "Design, then build, assigned to Development: Product → Development, Design review left out at Product.",
     task: "Give Development a flow that has its work designed first.",
+  },
+  {
+    ...admin,
+    role: "super-admin",
+    id: "admin-05-flows.assign-several",
+    steps: [
+      on("Super Admin view: All flows. A new flow can be for several domains at once (decided 8 Dec 2026): each gets its own copy, which starts in that domain, and its Admins can change their copy."),
+      press("Press Add Flow, or Next.", "Add Flow"),
+      {
+        text: "Name it “Hand off to Development”, or press Next.",
+        path: FLOWS,
+        target: "field:Name",
+        enter: { Name: "Hand off to Development" },
+      },
+      {
+        text: "In Assign to, choose Product, Content and Governance, or press Next. Select all, pinned on top of the list, would choose every domain that can take it.",
+        path: FLOWS,
+        target: "field:Assign to",
+        enter: { "Assign to": ["Product", "Content", "Governance"] },
+      },
+      {
+        text: "With more than one, the First step says “Each assigned domain”, locked: each copy starts in its own domain and sets step 1's stages there once it's added. Choose Development as the Last step, or press Next.",
+        path: FLOWS,
+        target: "field:Last step",
+        enter: { "Last step": "Development" },
+      },
+      press("Under the Steps card, what Add saves: “Adds 3 flows, one in each domain”, Product → Development, Content → Development and Governance → Development. The button says it too. Press Add 3 Flows, or Next.", "Add 3 Flows"),
+      on("“Flows added”: “Hand off to Development” was added to 3 domains. All flows lists the three, each tagged with its domain."),
+    ],
+    name: "Add a flow for several domains",
+    demonstrates: "The Super Admin assigning a new flow to several domains: a copy each, starting in that domain, and what Add saves shown before it does.",
+    conditions: "Eve as Super Admin, on Handoff Flows.",
+    simulated: "Saved in the prototype only.",
+    expected: "Three flows called Hand off to Development, Product → Development, Content → Development and Governance → Development, each assigned to the domain it starts in.",
+    task: "Give Product, Content and Governance each a route that sends their work to Development.",
   },
 ];
 

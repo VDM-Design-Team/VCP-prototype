@@ -88,7 +88,8 @@ export interface CaseStep {
   open?: string;
   /**
    * The step asks the user to drag a row (the Planning List) onto a section:
-   * `row` is the AV's reference, `on` the section's title ("Cycle 45").
+   * `row` is the AV's reference, `on` the section's title ("Cycle 45"). On the Kanban Board, a card onto a column:
+   * `row` is its reference, `on` the column's name ("In QA"); Next moves it with the board's keys.
    * Next does the drop for them when the row isn't there yet.
    */
   drop?: { row: string; on: string };
@@ -127,6 +128,11 @@ export interface CaseDef<Setup = unknown> {
   role: Role;
   /** An admin's domain, from the rail's switcher (Admin · 01). Development when omitted. */
   domain?: string;
+  /**
+   * The domains Eve is in as a User or an Admin, when not her three (Development, Product, Content): Admin · 06's
+   * Product as her only domain (Figma 12b). The same for the whole case.
+   */
+  myDomains?: readonly string[];
   /** The Development admin's dashboard view to start on (Admin · 02). Cycle when omitted. */
   dashboardView?: "cycle" | "quarter";
   /** The reviewer's guided walk through it. The participant view shows none of it. */

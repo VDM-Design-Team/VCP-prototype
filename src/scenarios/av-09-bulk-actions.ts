@@ -261,7 +261,7 @@ export const BULK_CASES: readonly CaseDef[] = [
     steps: [
       tick(
         "/manage",
-        "Admin view, Development. Flows is off in Quality Assurance (set by this case). VCP-1200 proposes Build and check, through Quality Assurance; VCP-1201 proposes Design review. Tick both, or press Next.",
+        "Admin view, Development. Handoff Flows is off in Quality Assurance (set by this case). VCP-1200 proposes Build and check, through Quality Assurance; VCP-1201 proposes Design review. Tick both, or press Next.",
         "VCP-1200",
         "VCP-1201",
       ),
@@ -275,12 +275,12 @@ export const BULK_CASES: readonly CaseDef[] = [
       ),
       list(
         "/manage",
-        "VCP-1201 is Accepted onto Design review. VCP-1200 stays Pending: \"Added Values Failed to Update\" says its proposed flow can't take new AVs, as Flows is off in Quality Assurance, and to accept it on its own to choose another.",
+        "VCP-1201 is Accepted onto Design review. VCP-1200 stays Pending: \"Added Values Failed to Update\" says its proposed flow can't take new AVs, as Handoff Flows is off in Quality Assurance, and to accept it on its own to choose another.",
       ),
     ],
     name: "A proposed flow that can't take new AVs",
     demonstrates: "A bulk Accept can't ask for another flow, so it leaves that AV out and says why.",
-    conditions: "Eve as Admin on Manage, for Development; two Pending AVs with proposed flows, one through Quality Assurance, where Flows is off.",
+    conditions: "Eve as Admin on Manage, for Development; two Pending AVs with proposed flows, one through Quality Assurance, where Handoff Flows is off.",
     simulated: "Which domains are off is set by the case. Figma 08 draws no such case: leaving it out, with why, is the prototype's.",
     expected: "One AV Accepted onto its flow; the other named in the failure summary, still Pending.",
     task: "As an admin, accept both Added Values waiting for review.",

@@ -11,7 +11,7 @@ Throw away an Added Value that isn't wanted, before anyone has accepted it.
 
 ## Actor, entry points and starting conditions
 - **Whoever raised it**, or **an admin of its domain** (decided 10 Nov 2026), on an Added Value's edit page while it is a **Draft** or **Pending**; and anyone on **Create Added Value** (a new one, not saved yet).
-- Once an admin has accepted it, there is no Discard. Nor is there for anyone else who can open its edit page.
+- Once an admin has accepted it, there is no Discard. Nor is there for anyone else: a User who didn't raise it has no ⋮ on its page (DS 6.5.0), so no Edit and no way to the edit page.
 
 ## Main steps and decision points
 1. **Discard** (DS `Button` `critical-tertiary`, red text) sits before Save as draft and Submit (Figma `1026:166776`).
@@ -27,7 +27,7 @@ Throw away an Added Value that isn't wanted, before anyone has accepted it.
 |---|---|---|
 | Cancel | The confirm closes and nothing happens (Figma); focus back on Discard | — |
 | The AV is past Pending (Accepted and on) | No Discard: Save as draft and Submit only | Move it to the Backlog (AV · 05), or ask an admin to reject it |
-| Someone who didn't raise it, and isn't an admin | No Discard | Ask whoever raised it, or an admin |
+| Someone who didn't raise it, and isn't an admin | No ⋮ on its page (DS 6.5.0), so no Edit and no Discard | Ask whoever raised it, or an admin |
 | A notification about an AV that's gone | "… discarded *Title*.", plain text: nothing opens | — |
 
 ## Completion or exit
@@ -38,6 +38,7 @@ Throw away an Added Value that isn't wanted, before anyone has accepted it.
 - **After a discard** the prototype goes to **My Values**, as Figma does (since 2 Dec 2026).
 - **The admin role** stands for "an admin of the AV's domain": Eve is admin of all three. A row an admin's own discard turns into reads "You discarded …".
 - **A discarded notification keeps the title**: the Added Value is gone, so the row carries it.
+- **Eve raised VCP-1203** in *Discard a draft* (Marvin does in the samples), so the case has an Accepted Added Value she can open for editing: since DS 6.5.0 a User edits only what she raised.
 - **Nothing to undo**: the confirm says it can't be undone, so the toast has no Undo.
 
 ## What Figma shows, and what the prototype uses

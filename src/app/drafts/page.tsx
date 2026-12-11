@@ -12,7 +12,7 @@ export default function DraftsScreen() {
       page="drafts"
       active="drafts"
       include={(av) => av.status === "Draft" && isInitiator(av, VIEWER.name)}
-      empty={{ title: "No drafts", description: "An Added Value you start and don't submit waits here." }}
+      noun="drafts"
       emptyAction={<CreateAVButton />}
     />
   );

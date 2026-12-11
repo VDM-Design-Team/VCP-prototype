@@ -1,6 +1,6 @@
 "use client";
 
-import type { FlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
+import type { HandoffFlowLibraryFlow } from "@vdm-design-team/vcp-design-system";
 import { useAddedValues } from "./av-store";
 import type { AddedValue, Journey } from "@/data/added-values";
 import { TODAY } from "@/data/gantt";
@@ -29,7 +29,7 @@ export function useFlowMoves() {
    * outside it. No copy where the prototype doesn't run that domain, or no reference is free: the first visit then keeps
    * its record, Pending, nobody yet.
    */
-  function sendToStart(source: AddedValue, flow: FlowLibraryFlow) {
+  function sendToStart(source: AddedValue, flow: HandoffFlowLibraryFlow) {
     const domain = runsAVs(flow.steps[0]);
     const copy = domain
       ? createMany([
@@ -70,7 +70,7 @@ export function useFlowMoves() {
    * Accepts a Pending AV onto `flow`, or onto none: the flow starts here, or, when its route starts at another domain,
    * there (`copy`). Multipart is the AV page's own.
    */
-  function acceptOnto(av: AddedValue, flow: FlowLibraryFlow | undefined) {
+  function acceptOnto(av: AddedValue, flow: HandoffFlowLibraryFlow | undefined) {
     if (flow && startsElsewhere(flow, domainName(av.domain))) {
       const { journey, copy } = sendToStart(av, flow);
       moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined, flowChoice: undefined, journey });

@@ -9,7 +9,7 @@ export default function ArchiveCompletedScreen() {
       page="archive-completed"
       active="archive/completed"
       include={(av) => av.status === "Completed"}
-      empty={{ title: "Nothing here yet", description: "Added Values that were handed off and accepted show here." }}
+      noun="completed values"
     />
   );
 }

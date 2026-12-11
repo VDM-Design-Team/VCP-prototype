@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import {
   AV_LIST_PAGES,
   AVListPage,
-  EmptyState,
-  Icon,
   PENDING_REJECTION_REASONS,
+  PROJECT_MANAGER_AV_RIGHTS,
+  TableEmpty,
   type AVListPageKind,
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
   type MyValuesStatsSegment,
+  type ProjectManagerRights,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "./screen";
 import { useBulkActions } from "./bulk-actions";
@@ -133,6 +134,9 @@ const PERIODS = [
 ];
 
 /** Figma's Assignee list starts with "Unassigned". */
+/** An AV's Tags as its page shows them (AV VCP-14316): the category, then the domain tag. The Tags filter reads both. */
+const tagsOf = (av: AddedValue) => [av.category, ...av.tags].filter(Boolean);
+
 const UNASSIGNED = "__unassigned";
 /* "All priorities": its own value, since `""` is the field's placeholder. */
 const ALL = "__all";
@@ -175,17 +179,33 @@ export function AVListScreen({
   active,
   page: kind,
   include,
-  empty,
+  noun,
   emptyAction,
+  lookOnly = false,
+  projectManager,
+  cycle = true,
 }: {
   active: string;
   /** Which list page this is: DS `AV_LIST_PAGES`. */
   page: AVListPageKind;
   /** Which AVs this list shows. */
   include: (av: AddedValue) => boolean;
-  empty: { title: string; description: string };
+  /** What the list holds, plural and lower case, for DS `TableEmpty`'s words: "No drafts yet.", "No drafts match “zzz”.". */
+  noun: string;
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
+  /**
+   * The list to look at only: no checkbox column and no bulk bar, for a User given an Admins' page (Figma 13f-1,
+   * decided 9 Dec 2026). Changing other people's Added Values stays with Admins and Project Managers.
+   */
+  lookOnly?: boolean;
+  /**
+   * Manage, for a Project Manager (Admin · 08, Figma 10 and 11; DS 6.7.0): the subtitle names the projects (as they read), and
+   * the DS keeps only the bulk choices the saved rights allow. `include` gives the rows: only those projects' AVs.
+   */
+  projectManager?: { projects: readonly string[]; rights: ProjectManagerRights };
+  /** Whether the bulk bar offers Cycle: Manage's doesn't where its domain doesn't use cycles. */
+  cycle?: boolean;
 }) {
   const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
@@ -223,7 +243,7 @@ export function AVListScreen({
     .filter((av) => !q || av.title.toLowerCase().includes(q) || av.ref.toLowerCase().includes(q))
     .filter((av) => !statuses.length || statuses.includes(stageLabel(av)))
     .filter((av) => !priority || priority === ALL || av.urgency === priority)
-    .filter((av) => !tags.length || tags.some((t) => av.tags.includes(t)))
+    .filter((av) => !tags.length || tags.some((t) => tagsOf(av).includes(t)))
     /* Date (decided 10 Nov 2026): the Added Values that were live during the period picked. */
     .filter((av) => !period.start || liveDuring(av, period.start, period.end ?? period.start))
     .filter((av) => !assignee || (assignee === UNASSIGNED ? !av.assignees.length : av.assignees.some((a) => a.name === assignee)))
@@ -245,14 +265,15 @@ export function AVListScreen({
   const filters: FilterBarProps = {
     search,
     onSearchChange: filter(setSearch),
-    status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) },
+    /* Every row on Drafts is a draft, so it has no Status filter, as the Archive tabs have none (Ali, 9 Dec 2026). */
+    ...(kind !== "drafts" && { status: { options: statusOptions, value: statuses, onChange: filter(setStatuses) } }),
         priority: {
           options: [{ value: ALL, label: "All priorities" }, ...["Urgent", "High", "Normal", "Low"].map((u) => ({ value: u, label: u }))],
           value: priority,
           onChange: filter(setPriority),
           placeholder: "Search priority",
         },
-        tags: { options: [...new Set(mine.flatMap((av) => av.tags))].sort(), value: tags, onChange: filter(setTags), placeholder: "Select tags" },
+        tags: { options: [...new Set(mine.flatMap(tagsOf))].sort(), value: tags, onChange: filter(setTags), placeholder: "Select tags" },
         period: { value: period, onChange: filter(setPeriod), placeholder: "Select period", presets: PERIODS },
         users: [
           {
@@ -282,6 +303,12 @@ export function AVListScreen({
     selected: avs.filter((av) => selected.includes(av.id)),
     onClear: () => setSelected([]),
     returnFocusRef: afterBulk,
+    /* A draft leaves Draft only by Submit, on its own page (decided 9 Nov 2026), so Drafts' bar has no Status (Ali, 9 Dec 2026). */
+    statusMoves: kind !== "drafts",
+    cycle,
+    /* Admin · 08 (DS 6.10.0, decided 10 Dec 2026, Figma Note · 11): a Project Manager without Choose or change an AV's Handoff Flow
+       isn't told how to change one, as accepting an AV alone asks them nothing about its flow either. */
+    canChangeFlow: !projectManager || projectManager.rights[PROJECT_MANAGER_AV_RIGHTS.page.flow],
   });
   return (
     <Screen
@@ -306,6 +333,7 @@ export function AVListScreen({
               },
             }}
             rowMenu={menu.rowMenu}
+            projectManager={projectManager}
             filters={filters}
             table={{
               rows,
@@ -317,8 +345,7 @@ export function AVListScreen({
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
               caption: preset.title,
-              selected,
-              onSelectedChange: setSelected,
+              ...(lookOnly ? { selectable: false } : { selected, onSelectedChange: setSelected }),
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -329,23 +356,30 @@ export function AVListScreen({
                 setPageSize(size);
                 setPage(1);
               },
+              /* DS TableEmpty in the page's own noun (Ali, 9 Dec 2026). Not the pattern's default, which knows only the
+                 search: a field filter alone would read "No added values yet." Its Reset goes away with the filters, so
+                 focus is handed to the search box, which stays. */
               empty: (
-                <EmptyState
+                <TableEmpty
                   headingLevel={2}
-                  icon={<Icon name={filtered ? "magnifying-glass" : "file"} size="lg" />}
-                  title={filtered ? "No Added Values match these filters" : empty.title}
-                  description={filtered ? "Try another search, or reset the filters." : empty.description}
-                  action={filtered ? undefined : emptyAction}
+                  noun={noun}
+                  filtered={filtered}
+                  search={search}
+                  onReset={() => {
+                    filters.onReset?.();
+                    window.requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>('input[type="search"]')?.focus());
+                  }}
+                  action={emptyAction}
                 />
               ),
             }}
-            bulk={bar}
+            bulk={lookOnly ? undefined : bar}
           />
         </div>
       }
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
-      {preset.bulk && dialogs}
+      {preset.bulk && !lookOnly && dialogs}
       {preset.rowMenu && menu.dialogs}
     </Screen>
   );

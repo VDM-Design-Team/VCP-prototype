@@ -13,7 +13,7 @@ export default function MyValuesScreen() {
       page="my-values"
       active="my-values"
       include={(av) => isInitiator(av, VIEWER.name)}
-      empty={{ title: "Nothing initiated yet", description: "Added Values you initiate show here, from their draft on." }}
+      noun="values"
       emptyAction={<CreateAVButton />}
     />
   );
