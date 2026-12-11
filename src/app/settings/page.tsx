@@ -15,13 +15,13 @@ import {
   Button,
   SystemChangelog,
   Modal,
-  PageTitle,
   PersonalInfoForm,
+  SETTINGS_TABS,
+  SettingsPage,
+  type SettingsTabKey,
   SearchSelect,
-  TagManagementModal,
-  Tabs,
-  tabId,
-  tabPanelId,
+  TagManagement,
+  type TagManagementList,
   UserAccountModal,
   UsersTable,
   changesSaved,
@@ -31,7 +31,7 @@ import {
   type UserAccountDraft,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
-import { neighbours, useFocusAfterRemove } from "@/components/focus-after-remove";
+import { actionsFor, neighbourMenus, useFocusAfterRemove } from "@/components/focus-after-remove";
 import { useShellState } from "@/components/shell-state";
 import { useSettings } from "@/components/settings-store";
 import { useAddedValues } from "@/components/av-store";
@@ -40,20 +40,12 @@ import { TODAY } from "@/data/gantt";
 import { IN_PROGRESS, ago, type Account, type PanelItem, type Team } from "@/data/settings";
 import { quoted } from "@/components/toast-copy";
 
-/* Admin · 04: Settings (Figma's Settings Pages (Admin), 806:102049). An admin's tabs: Personal Info, Users, Admin
-   Panel, Announcements, Manuals, Password; anyone else's: Personal Info and Password. Users and Admin Panel are the
+/* Admin · 04: Settings (Figma's Settings Pages (Admin), 806:102049), on DS SettingsPage. Its tabs are the DS's, by audience
+   (SETTINGS_TABS): an admin's Personal Info, Users, Admin Panel, Announcements, Manuals, Password; a user's Personal Info,
+   Manuals, Changelog, Password (DS 5.0.0). Everyone reads the manuals and only admins manage them (decided 10 Nov 2026,
+   kept 7 Dec 2026), so a user's Manuals is the same table with no Add Manual. Users and Admin Panel are the
    domain picked in the rail's switcher. The Admin Panel's Teams card is decided, not drawn (Admin · 02, 10 Nov 2026). */
 
-const ADMIN_TABS = [
-  { key: "personal-info", label: "Personal Info" },
-  { key: "users", label: "Users" },
-  { key: "admin-panel", label: "Admin Panel" },
-  { key: "announcements", label: "Announcements" },
-  { key: "manuals", label: "Manuals" },
-  { key: "password", label: "Password" },
-];
-/* Decided 10 Nov 2026: everyone reads the manuals and the System Changelog; only admins manage them. */
-const OWN_TABS = [ADMIN_TABS[0], ADMIN_TABS[4], { key: "changelog", label: "Changelog" }, ADMIN_TABS[5]];
 const RELEASES = [
   { id: "r3", title: "Domain budgets", version: "v1.20.0", kind: "feature" as const, date: "2026-11-02", description: "A super admin sets each domain's points for a quarter; an admin sees what's left.", features: ["Domain Budget page", "The budget card on the dashboard"] },
   { id: "r2", title: "Bulk actions on lists", version: "v1.19.2", kind: "update" as const, date: "2026-10-19", description: "Change the status, urgency or cycle of several Added Values at once.", features: ["The bulk bar on Assigned and Manage", "A summary of what couldn't change"] },
@@ -65,54 +57,65 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 export default function SettingsScreen() {
   const { role, domain } = useShellState();
   const domainValue: string = DOMAINS.find((d) => d.name === domain)?.value ?? "development";
-  const tabs = role === "admin" ? ADMIN_TABS : OWN_TABS;
-  const [tab, setTab] = React.useState("personal-info");
-  const shown = tabs.some((t) => t.key === tab) ? tab : "personal-info";
+  const admin = role === "admin";
+  const [tab, setTab] = React.useState<SettingsTabKey>("personal-info");
+  const shown = SETTINGS_TABS[admin ? "admin" : "user"].includes(tab) ? tab : "personal-info";
   const { toast } = useToast();
   const { manuals, addManual: saveManual } = useSettings();
   const [addManual, setAddManual] = React.useState(false);
 
+  /* Where a guided case's step points (Admin · 04): see src/scenarios/types.ts. */
+  const panel = (body: React.ReactNode) => <div data-case-step="settings">{body}</div>;
   return (
     <Screen
       active="settings"
-      header={<PageTitle title="Settings" />}
+      /* DS SettingsPage is the whole page, title and tabs first, and brings its own 32 at the sides: it goes where the
+         shell takes the title band, as the Accounts page does. A tab shows only when it's given a panel. */
+      header={
+        <SettingsPage
+          audience={admin ? "admin" : "user"}
+          tab={shown}
+          onTabChange={setTab}
+          panels={{
+            "personal-info": panel(
+              <PersonalInfoForm
+                initial={{ name: VIEWER.name, email: "eve.kestrel@example.com" }}
+                emailReadOnly
+                onSave={() => toast(changesSaved({ description: "Changes to your personal info were saved." }))}
+              />,
+            ),
+            ...(admin && {
+              users: panel(<UsersTab domainValue={domainValue} />),
+              "admin-panel": panel(<AdminPanel domainValue={domainValue} />),
+              announcements: panel(
+                <EmptyState
+                  headingLevel={2}
+                  icon={<Icon name="megaphone" size="lg" />}
+                  title="Announcements"
+                  description="Not in the prototype yet: the announcements table and its dialog are still being built."
+                />,
+              ),
+            }),
+            /* Everyone's: a user reads the same table; only an admin gets Add Manual (below). */
+            manuals: panel(<ManualsTab rows={manuals} />),
+            ...(!admin && { changelog: panel(<SystemChangelog releases={RELEASES} />) }),
+            password: panel(
+              <ChangePasswordForm onSubmit={() => toast({ tone: "success", title: "Password changed", description: "Your new password has been set." })} />,
+            ),
+          }}
+        />
+      }
       /* Figma's admin Manuals tab has Add Manual in the top bar (1046:242262). Its dialog, decided 10 Nov 2026:
          a name and one or more files (DS AddManualModal). */
       primaryAction={
-        role === "admin" && shown === "manuals" ? (
+        admin && shown === "manuals" ? (
           <Button onClick={() => setAddManual(true)} data-case-step="add-manual">
             Add Manual
           </Button>
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-6 py-6">
-        <Tabs aria-label="Settings" tabs={tabs} value={shown} onChange={setTab} idPrefix="settings" />
-        <div role="tabpanel" id={tabPanelId("settings", shown)} aria-labelledby={tabId("settings", shown)} data-case-step="settings">
-          {shown === "personal-info" && (
-            <PersonalInfoForm
-              initial={{ name: VIEWER.name, email: "eve.kestrel@example.com" }}
-              emailReadOnly
-              onSave={() => toast(changesSaved({ description: "Changes to your personal info were saved." }))}
-            />
-          )}
-          {shown === "users" && <UsersTab domainValue={domainValue} />}
-          {shown === "admin-panel" && <AdminPanel domainValue={domainValue} />}
-          {shown === "announcements" && (
-            <EmptyState
-              headingLevel={2}
-              icon={<Icon name="megaphone" size="lg" />}
-              title="Announcements"
-              description="Not in the prototype yet: the announcements table and its dialog are still being built."
-            />
-          )}
-          {shown === "manuals" && <ManualsTab rows={manuals} />}
-          {shown === "changelog" && <SystemChangelog releases={RELEASES} />}
-          {shown === "password" && (
-            <ChangePasswordForm onSubmit={() => toast({ tone: "success", title: "Password changed", description: "Your new password has been set." })} />
-          )}
-        </div>
-      </div>
+      {null}
       <AddManualModal
         open={addManual}
         onClose={() => setAddManual(false)}
@@ -234,10 +237,8 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
   const { panel, setPanelList, teams, setTeams, accounts } = useSettings();
   const { toast } = useToast();
   const lists = panel[domainValue] ?? { roles: [], statuses: [], assigneeTypes: [] };
-  /* The tag dialog: which list, and the item being renamed (or none: a new one). */
-  const [tagFor, setTagFor] = React.useState<{ list: PanelList; item?: PanelItem } | null>(null);
   const [teamFor, setTeamFor] = React.useState<Team | "new" | null>(null);
-  /* Never drop focus: after a delete, the next row's Delete, the previous one's, or the card's Add New. */
+  /* Never drop focus: after a team's delete, the next row's ⋯, the previous one's, or the card's Add New; after its Undo, the row that came back. */
   const area = React.useRef<HTMLDivElement>(null);
   const focusAfter = useFocusAfterRemove(area);
 
@@ -258,98 +259,90 @@ function AdminPanel({ domainValue }: { domainValue: string }) {
   };
   /* The lists as they are now, for an Undo pressed after other changes: it puts the row back where it was
      and keeps those changes, rather than going back to the copy from before the delete. */
-  const latest = React.useRef({ lists, teams });
+  const latest = React.useRef({ teams });
   React.useEffect(() => {
-    latest.current = { lists, teams };
+    latest.current = { teams };
   });
   const putBack = <T,>(now: readonly T[], before: readonly T[], at: (x: T) => boolean): T[] => {
     const i = before.findIndex(at);
     const row = before[i];
     return row === undefined || now.some(at) ? [...now] : [...now.slice(0, i), row, ...now.slice(i)];
   };
-  const remove = (list: PanelList, item: PanelItem) => {
-    const why = inUse(list, item);
-    if (why) {
-      toast({ tone: "critical", title: `${KIND[list]} in use`, description: why });
-      return;
-    }
-    const before = lists[list];
-    /* Only rows with a bin: the locked ones have none. */
-    focusAfter(neighbours(before.filter((i) => i.variant !== "locked").map((i) => i.label), item.label, "Add New"));
-    setPanelList(domainValue, list, before.filter((i) => i.id !== item.id));
-    toast(
-      undoDeletion(item.label, () => {
-        setPanelList(domainValue, list, putBack(latest.current.lists[list], before, (i) => i.id === item.id));
-        /* The toast's Undo goes with the toast: focus moves to the row that came back. */
-        focusAfter([`Delete ${item.label}`, "Add New"]);
-      }),
-    );
-  };
-  const card = (list: PanelList, title: string) => (
-    <DomainCard
-      title={title}
-      items={lists[list]}
-      onAdd={() => setTagFor({ list })}
-      onEdit={(item) => setTagFor({ list, item: lists[list].find((i) => i.id === item.id) })}
-      onDelete={(item) => remove(list, lists[list].find((i) => i.id === item.id)!)}
-      {...(list === "statuses" && {
-        /* Only the domain's own steps move; the shared ones keep their places around them. */
-        onReorder: (ids: string[]) => setPanelList(domainValue, list, ids.map((id) => lists[list].find((i) => i.id === id)!)),
-      })}
-    />
-  );
+  const listOf = (list: TagManagementList) => list.id as PanelList;
+  const itemOf = (list: PanelList, id: string | number) => lists[list].find((i) => i.id === id)!;
 
-  /* The cards on a row share its height (the grid's default stretch), so Roles and Assignee Types run as deep as
-     Status beside them rather than stopping at their last row. */
+  /* DS TagManagement draws the cards, the add and rename dialog and the delete question; the prototype keeps the lists. */
   return (
-    <div ref={area} className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      {card("roles", "Roles")}
-      {card("statuses", "Status")}
-      {card("assigneeTypes", "Assignee Types")}
-      {domainValue === "development" && (
-        <DomainCard
-          title="Teams"
-          items={teams.map((t) => ({ id: t.id, label: t.name }))}
-          onAdd={() => setTeamFor("new")}
-          onEdit={(item) => setTeamFor(teams.find((t) => t.id === item.id) ?? null)}
-          onDelete={(item) => {
-            const before = teams;
-            focusAfter(neighbours(teams.map((t) => t.name), item.label, "Add New"));
-            setTeams(teams.filter((t) => t.id !== item.id));
-            toast(
-              undoDeletion(item.label, () => {
-                setTeams(putBack(latest.current.teams, before, (t) => t.id === item.id));
-                focusAfter([`Delete ${item.label}`, "Add New"]);
-              }),
-            );
-          }}
-        />
-      )}
-      <TagManagementModal
-        open={!!tagFor}
-        type="tag"
-        mode={tagFor?.item ? "edit" : "add"}
-        initialName={tagFor?.item?.label ?? ""}
-        onClose={() => setTagFor(null)}
-        onSubmit={(name) => {
-          if (!tagFor) return;
-          const items = lists[tagFor.list];
-          if (tagFor.item) setPanelList(domainValue, tagFor.list, items.map((i) => (i.id === tagFor.item!.id ? { ...i, label: name } : i)));
-          else if (tagFor.list === "statuses") {
+    <div ref={area} className="flex flex-col gap-3">
+      <TagManagement
+        lists={[
+          { id: "roles", title: "Roles", noun: "Role", items: lists.roles },
+          { id: "statuses", title: "Status", noun: "Status", items: lists.statuses },
+          { id: "assigneeTypes", title: "Assignee Types", noun: "Assignee Type", items: lists.assigneeTypes },
+        ]}
+        onAdd={(l, name) => {
+          const list = listOf(l);
+          const items = lists[list];
+          if (list === "statuses") {
             /* A new status is one of the domain's own steps: after the last one, before Review. */
             const at = items.findIndex((i) => i.label === "Review");
             const next = [...items];
             next.splice(at < 0 ? next.length : at, 0, { id: `${slug(name)}-${Date.now()}`, label: name, variant: "draggable" });
-            setPanelList(domainValue, tagFor.list, next);
-          } else setPanelList(domainValue, tagFor.list, [...items, { id: `${slug(name)}-${Date.now()}`, label: name }]);
-          setTagFor(null);
-          toast({
-            tone: "success",
-            title: `${KIND[tagFor.list]} ${tagFor.item ? "renamed" : "added"}`,
-            description: tagFor.item ? `${quoted(tagFor.item.label)} was renamed to ${quoted(name)}.` : `${quoted(name)} was added.`,
-          });
+            setPanelList(domainValue, list, next);
+          } else setPanelList(domainValue, list, [...items, { id: `${slug(name)}-${Date.now()}`, label: name }]);
+          toast({ tone: "success", title: `${KIND[list]} added`, description: `${quoted(name)} was added.` });
+        }}
+        onRename={(l, item, name) => {
+          const list = listOf(l);
+          setPanelList(domainValue, list, lists[list].map((i) => (i.id === item.id ? { ...i, label: name } : i)));
+          toast({ tone: "success", title: `${KIND[list]} renamed`, description: `${quoted(item.label)} was renamed to ${quoted(name)}.` });
+        }}
+        onDelete={(l, it) => {
+          const list = listOf(l);
+          const item = itemOf(list, it.id);
+          const why = inUse(list, item);
+          /* Refused: the question stays open (the pattern's rule for a failed request), and the toast says why. */
+          if (why) {
+            toast({ tone: "critical", title: `${KIND[list]} in use`, description: why });
+            return Promise.reject(new Error(why));
+          }
+          /* The question said it can't be undone, so no Undo, as on the Domains page. */
+          setPanelList(domainValue, list, lists[list].filter((i) => i.id !== item.id));
+          toast({ tone: "success", title: `${KIND[list]} deleted`, description: `${quoted(item.label)} was deleted.` });
+        }}
+        /* Only the domain's own steps move (the Status card's draggable rows); the shared ones keep their places. */
+        onReorder={(l, ids) => {
+          const list = listOf(l);
+          setPanelList(domainValue, list, ids.map((id) => itemOf(list, id)));
         }}
       />
+      {/* Development's Teams (decided 10 Nov 2026, not drawn): not one of TagManagement's lists, since a team is a name
+          and its people (TeamModal), so it's DS DomainCard on its own, under them. */}
+      {domainValue === "development" && (
+        /* Sized as TagManagement sizes its cards (its own width: two columns from 48rem, three from 64rem since DS 6.0.1),
+           so Teams lines up with the cards above. */
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2 @5xl:grid-cols-3">
+          <DomainCard
+            title="Teams"
+            items={teams.map((t) => ({ id: t.id, label: t.name }))}
+            onAdd={() => setTeamFor("new")}
+            onEdit={(item) => setTeamFor(teams.find((t) => t.id === item.id) ?? null)}
+            onDelete={(item) => {
+              const before = teams;
+              focusAfter(neighbourMenus(teams.map((t) => t.name), item.label, "Add New"));
+              setTeams(teams.filter((t) => t.id !== item.id));
+              toast(
+                undoDeletion(item.label, () => {
+                  setTeams(putBack(latest.current.teams, before, (t) => t.id === item.id));
+                  focusAfter([actionsFor(item.label), "Add New"]);
+                }),
+              );
+            }}
+          />
+          </div>
+        </div>
+      )}
       {teamFor && (
         <TeamModal
           team={teamFor === "new" ? undefined : teamFor}

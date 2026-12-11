@@ -79,6 +79,12 @@ function toggleReaction(comments: readonly CommentData[], commentId: string, emo
 
 export function AVStoreProvider({ children }: { children: React.ReactNode }) {
   const [avs, setAvs] = React.useState<AddedValue[]>(ADDED_VALUES);
+  /* References handed out since the last render: `avs` is that render's, so two creates in one press (a multipart AV's
+     parts, then each part's copy for a flow that starts elsewhere) would otherwise hand out the same one twice. */
+  const takenSinceRender = React.useRef(new Set<string>());
+  React.useEffect(() => {
+    takenSinceRender.current = new Set();
+  }, [avs]);
 
   const store = React.useMemo<AVStore>(() => {
     const touch = (id: string, change: (av: AddedValue) => AddedValue) =>
@@ -150,16 +156,18 @@ export function AVStoreProvider({ children }: { children: React.ReactNode }) {
       /* Only references kept free in NEW_AV_IDS have a page in the static export: one made up past
          them would open a 404, so the store creates nothing instead. */
       createMany: (list) => {
-        const taken = new Set(avs.map((av) => av.id));
+        const taken = new Set([...avs.map((av) => av.id), ...takenSinceRender.current]);
         const free = NEW_AV_IDS.filter((id) => !taken.has(id));
         if (free.length < list.length) return undefined;
         const created = list.map((fields, i) => ({ ...fields, id: free[i], ref: free[i].toUpperCase() }) as AddedValue);
+        created.forEach((av) => takenSinceRender.current.add(av.id));
         setAvs((current) => [...created, ...current]);
         return created;
       },
       create: (fields) => {
-        const id = NEW_AV_IDS.find((free) => !avs.some((av) => av.id === free));
+        const id = NEW_AV_IDS.find((free) => !avs.some((av) => av.id === free) && !takenSinceRender.current.has(free));
         if (!id) return undefined;
+        takenSinceRender.current.add(id);
         const created: AddedValue = { ...fields, id, ref: id.toUpperCase() };
         setAvs((list) => [created, ...list]);
         return created;

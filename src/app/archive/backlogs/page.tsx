@@ -6,11 +6,10 @@ import { AVListScreen } from "@/components/av-list";
 export default function ArchiveBacklogsScreen() {
   return (
     <AVListScreen
+      page="archive-backlogged"
       active="archive/backlogs"
-      title="Backlogs"
-      omit={["status"]}
       include={(av) => av.status === "Backlog"}
-      empty={{ title: "Nothing here yet", description: "Added Values moved to the backlog wait here." }}
+      noun="backlogged values"
     />
   );
 }

@@ -11,14 +11,14 @@ Hand finished work over for review, and have it signed off (Completed) or sent b
 
 ## Actor, entry points and starting conditions
 - **The assignee** hands off; **the initiator or an admin** reviews. `StatusProgression` decides who sees which button.
-- The AV is at its domain's **last step** (Development: Confirmed prod; Design: Design review), after Accept (AV · 06) and the domain's steps.
+- The AV is at its domain's **last step** (Development: Confirmed prod; Product: Design review), after Accept (AV · 06) and the domain's steps.
 
 ## Main steps and decision points
 1. On the AV, **Move to Handoff** (an admin's too, since DS 2.0.0) opens **"Handoff Added Value"** (`HandoffAVModal`):
    - **Handoff Date** (required, chosen from the calendar; prefilled with today, and **Handoff** stays disabled while it is empty), **Demo Links** (Add Another Link), **Attachments** (the AV's files as cards that can be removed, plus a drop zone);
    - **something to review is required** *(decided 13 Nov 2026)*: **at least one demo link or one attachment**. The rule is written under Demo Links ("A handoff needs at least one demo link or one attachment."). A file already on the AV counts while it isn't removed in the dialog; a link that is typed must be a valid `https://` address. A file counts as well as a link, so work without a URL can be handed off;
    - **overdue:** a warning banner ("This value is Overdue by 3 days"), a **required Overdue Reason** (six reasons) and optional Additional Notes;
-   - **footer by domain:** Design: Cancel · **Handoff**. Development: Cancel · Handoff · **Handoff & Publish**.
+   - **footer by domain:** Product: Cancel · **Handoff**. Development: Cancel · Handoff · **Handoff & Publish**.
 2. **Handoff** → the AV moves to **Review**, logged; a toast says it's ready for review ("“VCP-1234” is ready for review."; no reviewer's name, since there can be several). The assignee has no more moves.
 3. The initiator (or an admin) presses **Accept** or the outline **Reject** in Review. Both open **"Review Task: …"** (`ReviewAVModal`): the original estimate, the completion date, the links and attachments that were handed off, and a domain option (Development: "Require Cypress Test Script").
    - **Accept** → **Completed**, with a toast and no archive link: when a completed AV reaches the Archive is unconfirmed *(CDL, 30 Nov 2026 on #50)*.
@@ -38,7 +38,7 @@ Hand finished work over for review, and have it signed off (Completed) or sent b
 
 ## Unresolved questions
 - **The decided handoff form: done.** On 6 Nov the Handoff Date became a required calendar field, in one form shared by single and bulk handoff, with shared attachments. The prototype moved to it with design system 1.0.0 (12 Nov): the date is passed as ISO and a file removed in the dialog is left out of the handoff.
-- **Decided 13 Nov 2026:** a handoff needs at least one demo link or one attachment. The cases that handed off with only a date now add a link, or use an AV that already has a file; *Hand off on time (Design)* walks the refusal before handing off with a link.
+- **Decided 13 Nov 2026:** a handoff needs at least one demo link or one attachment. The cases that handed off with only a date now add a link, or use an AV that already has a file; *Hand off on time (Product)* walks the refusal before handing off with a link.
 - **Focus on a blocked handoff: done.** A refused handoff puts focus on the first field that is wrong: the date, the overdue reason, or the first link box.
 - **Date format:** the handoff dialog's date reads dd/mm/yyyy since 1.0.0; the review dialog still reads "05-11-2026" (its dates are text the prototype passes); the 6 Nov decision is dd/mm/yyyy.
 - **Handoff & Publish:** what "publish" does isn't drawn; the prototype only words the toast differently.

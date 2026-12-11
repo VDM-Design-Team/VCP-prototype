@@ -80,8 +80,8 @@ export const DASHBOARD_CASES: readonly CaseDef[] = [
       on("Cycle Performance: each cycle of the quarter, its capacity against what was completed and what ran late. It has its own filters: All or a team, the quarter and the year.", "cycle-performance"),
       press("Press Cycle to go back, or Next. The dashboard keeps the view you left it on while you move around the app.", "Cycle"),
       {
-        text: "A domain that plans no cycles: open the domain switcher at the top of the rail and pick Design (BESA), or press Next.",
-        target: "button:Design (BESA)",
+        text: "A domain that plans no cycles: open the domain switcher at the top of the rail and pick Product, or press Next.",
+        target: "button:Product",
         path: HOME,
         action: true,
         first: ["button:Domain: Development. Change domain"],
@@ -89,11 +89,11 @@ export const DASHBOARD_CASES: readonly CaseDef[] = [
       on("No Cycle or Quarter: its Domain Budget, its Value Cards and In Case You Missed it.", "budget-card"),
     ],
     name: "Switch to Quarter",
-    demonstrates: "The Quarter view (Figma 961:372017), the switch between the two, and a domain without cycles (the prototype's rule: Figma's Design Admin dashboard page is empty).",
-    conditions: "Eve as Admin of Development, Design (BESA) and Content, on the Dashboard; today 05/11/2026, in C44 (27 Oct – 9 Nov).",
-    simulated: "Development's Consumed and the cycles' figures come from the sample AVs; Design (BESA)'s Consumed is a sample figure.",
-    expected: "Domain Budget 120 / 94 / 26; Cycle Performance for C43–C48. Design (BESA): Domain Budget 80 / 64 / 16, Value Cards, one card in the strip.",
-    task: "See how the quarter's budget and cycles are going, here and in Design.",
+    demonstrates: "The Quarter view (Figma 961:372017), the switch between the two, and a domain without cycles (the prototype's rule: Figma's Product Admin dashboard page is empty).",
+    conditions: "Eve as Admin of Development, Product and Content, on the Dashboard; today 05/11/2026, in C44 (27 Oct – 9 Nov).",
+    simulated: "Development's Consumed and the cycles' figures come from the sample AVs; Product's Consumed is a sample figure.",
+    expected: "Domain Budget 120 / 94 / 26; Cycle Performance for C43–C48. Product: Domain Budget 80 / 64 / 16, Value Cards, one card in the strip.",
+    task: "See how the quarter's budget and cycles are going, here and in Product.",
   },
 ];
 

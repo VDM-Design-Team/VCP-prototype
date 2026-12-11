@@ -21,7 +21,7 @@ Split an Added Value whose problem sets are separate pieces of work into parts t
 5. **A part's title opens it**; its page has a **Parent: VCP-1201** chip back to the parent.
 6. **In the AV tables** (DS #275): the parent has a progress ring and a brand edge on its left; a part reads "2/3" and has a Parent chip, which opens the parent.
 7. **Editors** see **Add Part** (ChildPartModal "Add a New Child Part to Multipart AV"; blank title: "(4/4) Parent title") and, on a row's hover or focus, an edit button ("Edit Child Part Title"; a blank title restores the default, decided 6 Nov 2026). **Adding a part renumbers the default titles** to the new count; typed titles stay (decided 9 Nov 2026).
-8. **A part's edit page locks** Projects, AV Category, Type and Urgency, which it takes from its parent (Figma `1404:132644`; DS #333, decided 9 Nov 2026).
+8. **A part's edit page locks** Project, Tags, Type and Urgency, which it takes from its parent (Figma `1404:132644`; DS #333, decided 9 Nov 2026). Since DS 6.0.0 the category is inside Tags, so the whole Tags field is locked, the domain tag too (AV · 13).
 9. **The parent completes itself** when its last part is Completed, logged in Status History (decided 9 Nov 2026).
 
 ## Alternatives, failures and recovery
@@ -29,7 +29,7 @@ Split an Added Value whose problem sets are separate pieces of work into parts t
 |---|---|---|
 | Adding a part to a **Completed** AV | "Status will change: … the AV will be returned to In Progress." Confirm moves it back to In Progress | — |
 | Not an editor | The section without Add Part or edit buttons | — |
-| A Design (or other) AV | No Multipart choice in the Accept dialog | — |
+| A Product (or other) AV | No Multipart choice in the Accept dialog | — |
 
 ## Completion or exit
 - **Done:** the parent tracks its parts; each part runs its own life (AV · 07 for its handoff).
@@ -38,7 +38,7 @@ Split an Added Value whose problem sets are separate pieces of work into parts t
 ## Decided (9 Nov 2026)
 - The parent completes automatically when every part is Completed.
 - A part inherits the deliverables, desired outcome and details; not assignees, dates or points.
-- A part's edit page locks Projects, AV Category, Type and Urgency (DS #333, a new DS piece).
+- A part's edit page locks Project, Tags, Type and Urgency (DS #333, a new DS piece; Tags as a whole since DS 6.0.0).
 - Only Development offers Multipart, and it needs two or more problem sets (DS #332).
 - Adding a part renumbers the default titles; typed titles stay.
 

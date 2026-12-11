@@ -23,8 +23,8 @@ Find the Added Values that need an admin's attention in their domain, by who, wh
 ## Alternatives, failures and recovery
 | Condition | What the user sees | How they recover |
 |---|---|---|
-| Nothing matches the filters | "No Added Values match these filters" | Change a filter, or Reset Filters |
-| A domain with no open Added Values | "No open Added Values" | Pick another domain in the rail |
+| Nothing matches the filters | "No added values match these filters." (or "…match “zzz”." while a search is typed) | Change a filter, or Reset Filters under it |
+| A domain with no open Added Values | "No added values yet." | Pick another domain in the rail |
 | A filter changed on page 2 | Back to page 1 | — |
 
 ## Completion or exit
@@ -34,9 +34,9 @@ Find the Added Values that need an admin's attention in their domain, by who, wh
 - **Date** (decided 10 Nov 2026: the Added Values live during the period, not by due or start date). The rule as built: an Added Value's life runs **from the day it was initiated to the day it was completed or rejected** (its history's date for that change, else its due date, else its last update); **an open one is still live**. It is in when its life **overlaps** the period: initiated on or before the period's last day, and not closed before its first day.
 - **Priority** is the Added Value's urgency (Urgent, High, Normal, Low; "All priorities" clears it).
 - **Tags**: an Added Value is in if it has any of the tags picked.
-- **Members' domains**: the planning team (the Gantt's people) is Development's; anyone else is Design's (Figma writes "Design"). Order: the initiator, then the assignees.
+- **Members' domains**: the planning team (the Gantt's people) is Development's; anyone else is Product's. Order: the initiator, then the assignees.
 - **Page size**: real data starts at **50** (Figma; decided 10 Nov 2026). The prototype starts at **10** so its few Added Values still show pages; Items offers 10, 25, 50 and 100.
-- **Every list** (decided 10 Nov 2026) has Manage's filter row in the table's card and pages, less what makes no sense: Assigned has no Assignee, Drafts no Status or Initiator, the archive pages (Completed, Rejected, Backlogs) no Status. The members' tooltip is the same everywhere. (My Values isn't built in the prototype.)
+- **Every list** has Manage's filter row in the table's card and pages, less what its page doesn't have. Each list is DS `AVListPage` with its page's preset (`AV_LIST_PAGES`, DS 4.5.0), which sets the title, the fields and the bulk bar: Assigned Values has Priority, Tags, Status and Date; Drafts and the archive pages (Archived Values: Completed, Rejected, Backlogged) have no Status, since each holds one (Ali, 9 Dec 2026); only Manage has Assignee and Initiator. Assigned, Drafts and Manage have the checkboxes and the bulk bar. The members' tooltip is the same everywhere. **An empty list** is DS `TableEmpty` in the page's own noun: "No drafts yet." (with Create Added Value on Drafts), or "No drafts match “zzz”." with **Reset Filters**, which hands focus to the search box (Ali, 9 Dec 2026).
 - **Filters** starts open (Figma draws the fields shown).
 
 ## What Figma shows, and what the prototype uses

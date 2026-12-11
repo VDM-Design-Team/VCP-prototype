@@ -46,10 +46,10 @@ export const CHAINS: Record<AVDomain, readonly AVChainStep[]> = {
 
 /**
  * Every domain an AV can be initiated to (AV · 08), by `DuplicateToOtherDomain`'s
- * names. Only Design and Development run their own work in the prototype.
+ * names. Only Product and Development run their own work in the prototype.
  */
 export const DOMAINS = [
-  { value: "design", name: "Design (BESA)" },
+  { value: "design", name: "Product" },
   { value: "development", name: "Development" },
   { value: "content", name: "Content" },
   { value: "governance", name: "Governance" },
@@ -59,7 +59,7 @@ export const DOMAINS = [
 
 /** A copy of an AV initiated to another domain (AV · 08), as its original shows it. */
 export interface Duplicate {
-  /** The domain's name: "Design (BESA)". */
+  /** The domain's name: "Product". */
   domain: string;
   /** Its status there; it moves on its own, the original's doesn't. */
   status: string;
@@ -85,18 +85,15 @@ export interface Handoff {
 
 /**
  * V2 Flows (AV VCP-14289, AV · 11): one visit of a flow's route, a domain's own piece of work. A visit whose AV the
- * prototype has names it, and its status, people and dates come from that AV. A visit in a domain the prototype
- * doesn't run (Quality Assurance, Content…) carries them here; one the flow hasn't reached carries nothing.
+ * prototype has names it, and its status comes from that AV. A visit in a domain the prototype doesn't run (Quality
+ * Assurance, Content…) carries its status here; one the flow hasn't reached carries nothing. The Flow card shows no
+ * people or dates (DS 4.2.0), so a visit keeps none.
  */
 export interface JourneyVisit {
-  /** The domain's name, as the flow names it: "Design (BESA)". */
+  /** The domain's name, as the flow names it: "Product". */
   domain: string;
   av?: string;
   status?: AVStatus;
-  assignee?: string;
-  start?: string;
-  due?: string;
-  points?: number;
 }
 
 /** The flow an AV goes through, set when an Admin accepts it with one (AV · 11). */
@@ -105,8 +102,11 @@ export interface Journey {
   flowName: string;
   /** Every visit of the route, in order. */
   visits: JourneyVisit[];
-  /** Which visit this AV is (its own data comes from the AV itself). */
-  viewed: number;
+  /**
+   * Which visit this AV is (its own data comes from the AV itself). Absent on the AV that started the flow from its own
+   * domain when the route starts at another (`initiator`): it tracks the flow without being a step of it.
+   */
+  viewed?: number;
   /** The visit the flow is at now. Absent once the whole flow is completed. */
   at?: number;
   /** From the flow's own record: never worked out from the visits' statuses. */
@@ -116,7 +116,17 @@ export interface Journey {
    * flow's own record; reopening that AV clears it.
    */
   stopped?: boolean;
+  /**
+   * The AV accepted onto the flow in the domain the flow is assigned to, when its route starts at another domain (DS
+   * 4.0.0, decided 2 Dec 2026): it was copied to the Start domain, Pending, and tracks the flow from outside it. It is
+   * completed with the flow (the VCP-UX board: "Complete the initiated AV").
+   */
+  initiator?: string;
 }
+
+/** The parts of an Added Value's description that take attached files (not Desired outcome). */
+export type DescribedPart = "problems" | "solutions" | "deliverables";
+export type DescriptionFiles = Partial<Record<DescribedPart, DeliverableFile[]>>;
 
 export interface AddedValue {
   /** The route segment: /added-values/vcp-1203. */
@@ -131,8 +141,11 @@ export interface AddedValue {
   step?: string;
   urgency: AVUrgency;
   type: AVType;
+  /** One per AV, from the Super Admin's Projects, the same list in every domain (AV VCP-14316, DS 6.0.0). */
   project: string;
+  /** The first group of Tags: one of the Super Admin's Categories (Bug, Improvement, New Feature). Required on Submit. */
   category: string;
+  /** The second group of Tags: at most one of the domain's own tags, never required. */
   tags: string[];
   /** Whoever raised it. Decided 12 Nov 2026: an AV can have several, all equal — each has every initiator's rights. */
   initiators: string[];
@@ -152,6 +165,12 @@ export interface AddedValue {
   deliverables: string[];
   desiredOutcome: string;
   files: DeliverableFile[];
+  /**
+   * Files attached to the description, by part: Figma's "Attached" under Problems, Solution and Acceptance Criteria /
+   * Deliverables, added with each part's paperclip in edit mode (DS AttachmentsModal). Not the Deliverables card's
+   * `files`, which are the work handed over.
+   */
+  descriptionFiles?: DescriptionFiles;
   links: DeliverableLinkItem[];
   /** Development's Video Links, a section of their own in the deliverables. */
   videoLinks?: DeliverableLinkItem[];
@@ -234,7 +253,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 2",
     project: "VCP",
     category: "Improvement",
-    tags: ["UX debt", "Frontend"],
+    tags: ["Frontend"],
     initiators: [VIEWER.name],
     assignees: [],
     dateInitiated: "2026-11-04",
@@ -258,7 +277,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 3",
     project: "VCP",
     category: "Improvement",
-    tags: ["UX debt", "Frontend"],
+    tags: ["Frontend"],
     initiators: [VIEWER.name],
     assignees: [],
     dateInitiated: "2026-11-03",
@@ -282,7 +301,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 1",
     project: "VCP",
     category: "Improvement",
-    tags: ["Performance", "Development"],
+    tags: ["Development"],
     initiators: ["Marvin Ode"],
     assignees: [],
     dateInitiated: "2026-11-02",
@@ -314,7 +333,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 3",
     project: "VCP",
     category: "Improvement",
-    tags: ["Accessibility", "Design"],
+    tags: ["Design"],
     initiators: ["Lena Novak"],
     assignees: [],
     dateInitiated: "2026-11-04",
@@ -338,7 +357,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 2",
     project: "VCP",
     category: "Improvement",
-    tags: ["UX debt", "Development"],
+    tags: ["Development"],
     initiators: ["Marvin Ode"],
     assignees: [{ name: VIEWER.name, points: 5 }],
     startDate: "2026-11-09",
@@ -370,8 +389,8 @@ const SAMPLE_AVS: AddedValue[] = [
     urgency: "Low",
     type: "Type 3",
     project: "VCP",
-    category: "Feature",
-    tags: ["Performance", "Development"],
+    category: "New Feature",
+    tags: ["Development"],
     initiators: ["Alice Carter"],
     assignees: [
       { name: VIEWER.name, points: 3 },
@@ -407,8 +426,8 @@ const SAMPLE_AVS: AddedValue[] = [
     urgency: "Urgent",
     type: "Type 1",
     project: "VCP",
-    category: "Feature",
-    tags: ["UX debt", "Development"],
+    category: "New Feature",
+    tags: ["Development"],
     initiators: ["Marvin Ode"],
     assignees: [{ name: VIEWER.name, points: 8 }],
     startDate: "2026-10-19",
@@ -492,7 +511,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 3",
     project: "VCP",
     category: "Improvement",
-    tags: ["Accessibility", "Design"],
+    tags: ["Design"],
     initiators: ["Alice Carter"],
     assignees: [{ name: VIEWER.name, points: 2 }],
     startDate: "2026-11-02",
@@ -513,7 +532,7 @@ const SAMPLE_AVS: AddedValue[] = [
     journey: {
       flowId: "flow-design-dev",
       flowName: "Build in Development",
-      visits: [{ domain: "Design (BESA)" }, { domain: "Development" }],
+      visits: [{ domain: "Product" }, { domain: "Development" }],
       viewed: 0,
       at: 0,
     },
@@ -527,8 +546,8 @@ const SAMPLE_AVS: AddedValue[] = [
     urgency: "Normal",
     type: "Type 2",
     project: "VCP",
-    category: "Feature",
-    tags: ["Performance", "Development"],
+    category: "New Feature",
+    tags: ["Development"],
     initiators: [VIEWER.name],
     assignees: [{ name: "Jack Morgan", points: 5 }],
     startDate: "2026-10-19",
@@ -557,8 +576,8 @@ const SAMPLE_AVS: AddedValue[] = [
     urgency: "Normal",
     type: "Type 2",
     project: "VCP",
-    category: "Feature",
-    tags: ["UX debt", "Development"],
+    category: "New Feature",
+    tags: ["Development"],
     initiators: ["Alice Carter"],
     assignees: [{ name: VIEWER.name, points: 3 }],
     startDate: "2026-10-14",
@@ -586,8 +605,8 @@ const SAMPLE_AVS: AddedValue[] = [
     urgency: "Low",
     type: "Type 3",
     project: "VCP",
-    category: "Feature",
-    tags: ["Performance", "Development"],
+    category: "New Feature",
+    tags: ["Development"],
     initiators: ["Lena Novak"],
     assignees: [],
     dateInitiated: "2026-10-15",
@@ -612,7 +631,7 @@ const SAMPLE_AVS: AddedValue[] = [
     type: "Type 3",
     project: "VCP",
     category: "Improvement",
-    tags: ["Accessibility", "Design"],
+    tags: ["Design"],
     initiators: ["Noah Foster"],
     assignees: [],
     dateInitiated: "2026-09-30",
