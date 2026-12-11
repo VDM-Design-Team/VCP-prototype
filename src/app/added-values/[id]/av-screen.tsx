@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AcceptPendingAVModal,
+  PROJECT_MANAGER_AV_RIGHTS,
   type AVProgressionRole,
   type AVTransition,
   backloggedBanner,
@@ -43,6 +44,7 @@ import { Screen } from "@/components/screen";
 import { AttachedFiles } from "@/components/attached-files";
 import { openingEditFrom } from "@/components/edit-return";
 import { useShellState } from "@/components/shell-state";
+import { actsAsUser } from "@/components/roles";
 import { useSettings } from "@/components/settings-store";
 import {
   domainName,
@@ -65,6 +67,7 @@ import { useFlowMoves } from "@/components/flow-moves";
 import { quoted } from "@/components/toast-copy";
 import { TODAY } from "@/data/gantt";
 import { CHAINS, CYCLE_OPTIONS, VIEWER, daysOverdue, isInitiator, stageLabel, type AddedValue } from "@/data/added-values";
+import { useProjectManagerRights } from "@/components/project-manager";
 
 type Dialog = "accept" | "reject" | "handoff" | "review" | "delete" | "backlog" | "remove-from-flow" | "add-part" | "rename-part" | null;
 
@@ -157,6 +160,7 @@ export function AVScreen({ id }: { id: string }) {
     return () => window.clearTimeout(t);
   }, [moved]);
   const av = get(id);
+  const pmRights = useProjectManagerRights(av);
 
   if (!av) {
     if (leaving) return null;
@@ -174,7 +178,14 @@ export function AVScreen({ id }: { id: string }) {
     );
   }
 
-  const admin = role !== "user";
+  /* Admin · 08 (DS 6.8.0, decided 9 Dec 2026, Figma Note · 12): on an AV of a project they manage, a Project Manager gets
+     the Admin page with only what their rights allow (`PROJECT_MANAGER_AV_RIGHTS`); every other AV opens as for a User. What
+     they have as its initiator or assignee (`as`) stays theirs whatever the rights. */
+  const admin = !actsAsUser(role) || !!pmRights;
+  const own = headerRole(av, false);
+  const pm = pmRights ? { rights: pmRights, as: own === "admin" ? undefined : own } : undefined;
+  /* The page's own controls follow the same list: an Admin may always, a Project Manager where the right is on. */
+  const may = (control: keyof typeof PROJECT_MANAGER_AV_RIGHTS.page) => !pm || pm.rights[PROJECT_MANAGER_AV_RIGHTS.page[control]];
   const viewer = headerRole(av, admin);
   /* AV · 12 (FigJam, approved 3 Dec 2026): a step of a flow goes through only the stages the flow kept for it (the flow
      editor's Customize, Admin · 05), so the status buttons skip the ones it left out. */
@@ -232,6 +243,8 @@ export function AVScreen({ id }: { id: string }) {
   /* The flow the initiator chose, while the AV waits to be accepted. One deleted since isn't shown: the accept dialog
      says it has gone. */
   const proposedFlow = !av.journey && av.flowChoice ? domainFlows.find((f) => f.id === av.flowChoice!.flowId) : undefined;
+  /* Admin · 08: what a Project Manager who may not choose the flow accepts it onto: the proposal, while every domain on it can take AVs. */
+  const asProposed = proposedFlow && !proposedFlow.steps.some((d) => unavailableDomains[d]) ? proposedFlow.id : undefined;
   /* AV · 11 (DS 4.0.0, decided 2 Dec 2026): accepted onto a flow whose route starts at another domain, it is copied to
      the Start domain and tracks the flow from outside it (`useFlowMoves`). */
   const { sendToStart } = flowMoves;
@@ -257,14 +270,21 @@ export function AVScreen({ id }: { id: string }) {
                   role={viewer}
                   {...(av.step ? { step: av.step } : { status: av.status })}
                   chain={chain}
+                  projectManager={pm}
                   onTransition={onTransition}
                 />
               )}
-              {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts. */}
+              {/* The ⋮ menu comes after the buttons (DS 3.0.0). Where a guided case's step points: see src/scenarios/types.ts.
+                  `empty:hidden`: with no menu (a User who didn't raise the AV) the empty box would add the row's gap. */}
               {!lookOnly && (
-                <div data-case-step="av-menu" className="flex">
+                <div data-case-step="av-menu" className="flex empty:hidden">
                   <DetailCardMenu
                     role={admin ? "admin" : "user"}
+                    /* DS 6.5.0 (Figma 2425:9170, approved 9 Dec 2026): a User who didn't raise the AV gets no Edit,
+                       no Delete and no Move to Backlog, so no ⋮ at all, as the Kanban card's menu (K12). */
+                    initiator={isInitiator(av, VIEWER.name)}
+                    /* Admin · 08: each item follows a Project Manager's right; an initiator's own stay theirs. */
+                    projectManager={pm && { rights: pm.rights }}
                     status={av.status}
                     /* Decided 9 Nov 2026: the same edit page at every status (AV · 04). */
                     onEdit={() => {
@@ -338,7 +358,8 @@ export function AVScreen({ id }: { id: string }) {
           )}
           <DescriptionCardTitle reference={av.ref} title={av.title} />
           {/* AV · 10: a multipart AV's parts (DS #272), each its own AV, at the top, under the title (the AV 10 review). Add Part
-              and renaming are for editors (decided 6 Nov 2026): an admin or the initiator. */}
+              and renaming are for editors (decided 6 Nov 2026): an admin or the initiator. Admin · 08: a Project Manager who
+              didn't raise it, with Edit any of the project's AVs on. */}
           {av.parts && av.parts.length > 0 && (
             <div data-case-step="multipart">
               <MultipartSection
@@ -355,7 +376,7 @@ export function AVScreen({ id }: { id: string }) {
                     ...(p.step ? { customStatus: stageLabel(p) } : { status: p.status }),
                   }))}
                 onOpenPart={(part) => router.push(`/added-values/${part.id}`)}
-                {...(admin || isInitiator(av, VIEWER.name)
+                {...((admin && may("parts")) || isInitiator(av, VIEWER.name)
                   ? {
                       onEditPartTitle: (part: { id: string | number }) => {
                         setRenaming(String(part.id));
@@ -545,8 +566,11 @@ export function AVScreen({ id }: { id: string }) {
         /* AV · 11 (decided 2 Dec 2026): the Admin decides whether it goes through a flow. The dialog opens on the
            initiator's choice from the form, if they made one, and never picks one for the Admin. */
         /* A step a flow brought here is on its flow already: no flow question. */
-        flow={av.journey ? undefined : { domain: ownDomain, flows: domainFlows, suggested: av.flowChoice, unavailableDomains }}
-        onConfirm={({ multipart: split, titles, flowId }) => {
+        /* Admin · 08: without Choose or change an AV's Handoff Flow, a Project Manager isn't asked; it is accepted as its initiator
+           proposed (onto their flow while it can take AVs, otherwise kept in the domain). Decided in the review of #108 (Figma Note · 12). */
+        flow={av.journey || !may("flow") ? undefined : { domain: ownDomain, flows: domainFlows, suggested: av.flowChoice, unavailableDomains }}
+        onConfirm={({ multipart: split, titles, flowId: chosen }) => {
+          const flowId = may("flow") ? chosen : asProposed;
           if (av.journey) {
             /* AV · 11 (the VCP-UX board's AV lifecycle): this domain's Admin takes on its step. The journey stays as it
                is; the visit's status comes from this AV. */

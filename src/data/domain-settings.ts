@@ -4,7 +4,8 @@ import type { AddedValue } from "./added-values";
 /**
  * Admin · 06 Domain settings (V2 Domains AV VCP-14294; Figma VCP Pages - Flows → Domain Page, section 2188:2118, final 3 Dec
  * 2026; DS 4.2.0's DomainSettingsPage). What each domain's page shows and what it starts with. Product's is Figma's, word for
- * word; the set is the app's: Kanban only on Development, Test Script Queue only on Quality Assurance.
+ * word; the set is the app's: Test Script Queue only on Quality Assurance. There is no Kanban module: Development's Kanban
+ * Board is a Cycles page (Figma 04b, approved 9 Dec 2026).
  */
 
 export type DomainStatus = "active" | "inactive";
@@ -31,17 +32,25 @@ export const settingsPathOf = (name: string) => `${DOMAIN_SETTINGS_PATH}?domain=
 /** "Product’s", "Besa Digital Funnels’": as Figma writes it. */
 const own = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
 
-/** The modules a domain's page lists, each in that domain's own words (Figma B1 draws Product's seven). */
+/**
+ * The modules a domain's page lists, each in that domain's own words (Figma B1 draws Product's seven, 04b Development's).
+ * Development's Kanban Board comes and goes with Cycles (K15–K17), so its Cycles line names the board; there is no Kanban
+ * module.
+ */
 export function modulesFor(name: string): DomainModule[] {
   return [
-    { id: "cycles", title: "Cycles", description: "Cycles, the Planning List, the Gantt Chart and Cycle Settings." },
+    {
+      id: "cycles",
+      title: "Cycles",
+      description:
+        name === "Development"
+          ? "Cycles, the Planning List, the Kanban Board, the Gantt Chart and Cycle Settings."
+          : "Cycles, the Planning List, the Gantt Chart and Cycle Settings.",
+    },
     { id: "dashboard", title: "Dashboard", description: "Capacity, cycle metrics and burndown charts." },
     { id: "holiday-registry", title: "Holiday Registry", description: "A holiday calendar that capacity planning counts." },
     { id: "multipart", title: "Multipart", description: "Split an accepted AV into parts, one per value set." },
     { id: "flows", title: "Handoff Flows", description: "Send AVs through other domains in turn, on routes this domain’s Admins set." },
-    ...(name === "Development"
-      ? [{ id: "kanban", title: "Kanban", description: "A board of the cycle’s AVs by stage, to move them along." }]
-      : []),
     /* Quality Assurance doesn't send its own completed AVs to itself: it keeps the queue the others send to. */
     ...(name === "Quality Assurance"
       ? [{ id: "test-script-queue", title: "Test Script Queue", description: "The completed AVs other domains send to QA, waiting for a test script." }]
@@ -69,13 +78,14 @@ export function pageAccessGroupsFor(name: string): DomainPageAccessGroup[] {
       module: "cycles",
       pages: [
         { id: "planning-list", title: "Planning List" },
+        /* Kanban K15 (decided 3 Dec 2026; DS 6.2.0's DomainSettingsPage stories): Development's board sits in Cycles, right
+           after Planning List, as in V2, and locks with it while Cycles is off (K16). No other domain has the row. */
+        ...(name === "Development" ? [{ id: "kanban-board", title: "Kanban Board" }] : []),
         { id: "gantt-chart", title: "Gantt Chart" },
         { id: "cycle-settings", title: "Cycle Settings" },
       ],
     },
     { id: "dashboard", title: "Dashboard", module: "dashboard", pages: [{ id: "export-cycle-report", title: "Export cycle report" }] },
-    /* Kanban (VCP-14299, decided 2 Dec 2026): Development's only, and its Admins and Users both open it by default. */
-    ...(name === "Development" ? [{ id: "kanban", title: "Kanban", module: "kanban", pages: [{ id: "kanban-board", title: "Kanban Board" }] }] : []),
     ...(name === "Quality Assurance"
       ? [{ id: "test-script-queue", title: "Test Script Queue", module: "test-script-queue", pages: [{ id: "test-script-queue-page", title: "Test Script Queue" }] }]
       : []),
@@ -94,7 +104,6 @@ export function defaultSettingsFor(name: string): DomainSettings {
       "holiday-registry": !product,
       multipart: !product,
       flows: true,
-      ...(name === "Development" ? { kanban: true } : {}),
       ...(name === "Quality Assurance" ? { "test-script-queue": true } : { "send-to-qa": name === "Development" }),
       announcements: true,
     },
@@ -107,6 +116,7 @@ export function defaultSettingsFor(name: string): DomainSettings {
       "gantt-chart": { admin: true, user: false },
       "cycle-settings": { admin: true, user: false },
       "export-cycle-report": { admin: true, user: true },
+      /* K15: the board's Admin and User switches are both On until a choice is saved (the table shows a page with no value as Off). */
       ...(name === "Development" ? { "kanban-board": { admin: true, user: true } } : {}),
       ...(name === "Quality Assurance" ? { "test-script-queue-page": { admin: true, user: false } } : {}),
       "flows-page": { admin: true, user: false },

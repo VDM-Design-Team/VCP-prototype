@@ -42,7 +42,8 @@ export const HANDOFF_CASES: readonly CaseDef[] = [
         ),
         enter: { "Demo link 1": "https://www.figma.com/file/tooltips" },
       },
-      on("vcp-1206", "In Review, with the link for Alice, the initiator, to open. She decides it next."),
+      /* The details card, not ⋮: Eve didn't raise VCP-1206, so she has no ⋮ (DS 6.5.0, Figma 2425:9170). */
+      on("vcp-1206", "In Review, with the link for Alice, the initiator, to open. She decides it next.", "step:details"),
     ],
     name: "Hand off on time (Product)",
     demonstrates: "An on-time handoff asks for a date and something to review, nothing more: with neither a demo link nor an attachment it's refused (decided 13 Nov 2026). Product's dialog has one Handoff button.",
@@ -67,7 +68,7 @@ export const HANDOFF_CASES: readonly CaseDef[] = [
         ),
         enter: { "Overdue Reason": "Dependencies" },
       },
-      on("vcp-1205", "In Review now: Marvin, the initiator, decides it next (the toast says so). Eve has no more moves."),
+      on("vcp-1205", "In Review now: the toast says it's ready for review, and Marvin, the initiator, decides it next. Eve has no more moves.", "step:details"),
     ],
     name: "Hand off late work",
     demonstrates: "A late handoff has to say why: the overdue reason is required.",

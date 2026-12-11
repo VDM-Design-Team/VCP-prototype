@@ -7,9 +7,6 @@ import { Screen } from "@/components/screen";
    (src/app/<key>/) and take it off this list. */
 const NOT_DESIGNED_YET: Record<string, string> = {
   "my-values": "My Values",
-  /* The admin Development rail's row since design system 4.3.0. The page is designed (Kanban, VCP-14299) and the DS
-     has it (`KanbanPage`); the prototype builds it in its own step. */
-  kanban: "Kanban Board",
 };
 
 /* The static export builds exactly these; any other path is a 404. */

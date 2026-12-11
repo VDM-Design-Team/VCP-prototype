@@ -8,6 +8,7 @@ import {
   type BulkActionBarProps,
   BulkActionConfirmModal,
   BulkActionFailedModal,
+  BulkActionHandoffModal,
   type BulkActionFailure,
   type BulkDomain,
   type BulkRejectionReason,
@@ -15,6 +16,7 @@ import {
   type HandoffFlowLibraryFlow,
   ConfirmDeleteAVModal,
   formatDate,
+  HandoffAVModal,
   HANDOFF_REJECTION_REASONS,
   type MenuItem,
   PENDING_REJECTION_REASONS,
@@ -25,7 +27,7 @@ import { useFlowMoves } from "./flow-moves";
 import { useSettings, type UnavailableDomains } from "./settings-store";
 import { quoted } from "./toast-copy";
 import { TODAY } from "@/data/gantt";
-import { CHAINS, CYCLE_OPTIONS, stageLabel, type AddedValue } from "@/data/added-values";
+import { CHAINS, CYCLE_OPTIONS, daysOverdue, stageLabel, type AddedValue } from "@/data/added-values";
 import { domainName, flowsOf, followsFlow } from "@/data/flows";
 
 /**
@@ -33,8 +35,8 @@ import { domainName, flowsOf, followsFlow } from "@/data/flows";
  * `BulkActionBar`, drawn by `AVListPage`), the confirmation each choice opens
  * (`BulkActionConfirmModal`, `ConfirmDeleteAVModal`), and, when some of the
  * selection can't take the change, `BulkActionFailedModal` naming them and why.
- * Every choice only asks; Confirm makes the change. Handoff isn't offered: it
- * waits for the shared handoff form (decided 9 Nov 2026).
+ * Every choice only asks; Confirm makes the change. Handoff opens DS
+ * `BulkActionHandoffModal` (one page per Added Value; `HandoffAVModal` when only one can go).
  *
  * Flows (decided 7 Dec 2026, the Flows check, card 3; Figma VCP Pages - Flows, 08): each AV does what its own action
  * does. Accept puts it onto the flow its initiator chose; Reject of a step a flow brought stops the flow; Review →
@@ -52,16 +54,19 @@ const stepLabel = (id: string) => STEPS.find((s) => s.id === id)?.label ?? id;
 /**
  * Figma's "Move to Status" list (Bulk_Actions_Dropdowns, 1707:169333), with
  * only the domain steps every selected AV's domain has (decided 9 Nov 2026).
- * Save as Draft and Submit are left out (decided), and Handoff waits for the
- * shared handoff form (decided).
+ * Save as Draft and Submit are left out (decided). Handoff, like every other move here, can skip steps: an AV
+ * doesn't have to be on its domain's last step (Eve, 3 Dec 2026).
  */
 const statusItems = (domains: ReadonlySet<AddedValue["domain"]>, leftOut: ReadonlySet<string>): MenuItem[] => {
   /* A step of a flow goes through only the stages the flow kept for it (AV · 12): one any selected AV's flow left out isn't offered. */
   const common = (domains.size === 1 ? CHAINS[[...domains][0]] : []).filter((s) => !leftOut.has(s.label));
   return [
-    { key: "pending", label: "Pending Review", items: [{ key: "pending/accept", label: "Accept" }, { key: "pending/reject", label: "Reject" }] },
+    /* The keys DS PROJECT_MANAGER_BULK_RIGHTS reads (`pending-review`, `review`, `backlog`): keep them, or a Project
+       Manager's bar can't find the choice (av-list-page.md). */
+    { key: "pending-review", label: "Pending Review", items: [{ key: "pending-review/accept", label: "Accept" }, { key: "pending-review/reject", label: "Reject" }] },
     { key: "in-progress", label: "In Progress" },
     ...common.map((s) => ({ key: s.id, label: s.label })),
+    { key: "handoff", label: "Handoff" },
     { key: "review", label: "Review", items: [{ key: "review/accept", label: "Accept" }, { key: "review/reject", label: "Reject" }] },
     { key: "backlog", label: "Backlog" },
   ] as MenuItem[];
@@ -89,25 +94,34 @@ function refusal(av: AddedValue, op: Op, flows: Flows): string | undefined {
   if (op.kind !== "status") return undefined;
   /* Figma 09 (decided 7 Dec 2026): while its flow is under way, the flow's steps move it, not its own status. */
   if (followsFlow(av)) return `It follows ${quoted(av.journey!.flowName)} from outside its route: the flow's steps move it.`;
-  if (op.key.startsWith("pending/")) {
+  if (op.key.startsWith("pending-review/")) {
     if (av.status !== "Pending") return `It's ${stageLabel(av)}, not Pending.`;
-    if (op.key === "pending/accept") return flowRefusal(av, flows);
+    /* Without Choose or change an AV's Handoff Flow, nothing is left out for its flow: it is accepted as on its own (see `flows.canChange`). */
+    if (op.key === "pending-review/accept") return flows.canChange ? flowRefusal(av, flows) : undefined;
     return undefined;
   }
   if (op.key.startsWith("review/")) return av.status === "Review" ? undefined : `It's ${stageLabel(av)}, not in Review.`;
   return undefined;
 }
 
-/** The flows and the domains that are off or inactive, as Settings and a case have them. */
-type Flows = { all: readonly HandoffFlowLibraryFlow[]; unavailable: UnavailableDomains };
+/**
+ * The flows and the domains that are off or inactive, as Settings and a case have them, and whether the viewer may change an AV's
+ * flow: a Project Manager without Choose or change an AV's Handoff Flow can't (Admin · 08).
+ */
+type Flows = { all: readonly HandoffFlowLibraryFlow[]; unavailable: UnavailableDomains; canChange: boolean };
 
 /** The flow its initiator proposed for a Pending AV, while it is still the AV's domain's. */
 const proposedFlow = (av: AddedValue, flows: Flows) =>
   !av.journey && av.flowChoice ? flowsOf(flows.all, domainName(av.domain)).find((f) => f.id === av.flowChoice!.flowId) : undefined;
 
+/** The flow a bulk Accept puts it onto: its proposed one while that can take new AVs; otherwise none, and it stays in its domain. */
+const ontoFlow = (av: AddedValue, flows: Flows) => (flowRefusal(av, flows) ? undefined : proposedFlow(av, flows));
+
 /**
  * Why a bulk Accept leaves a Pending AV out: its proposed flow is gone, or can't take new AVs (Admin · 07). Accepted
- * alone, the dialog says so and asks for another; a bulk Accept can't ask (Figma 08 draws no such case).
+ * alone, the dialog says so and asks for another; a bulk Accept can't ask (Figma 08 draws no such case). Not for a viewer who
+ * can't change a flow: accepted alone, theirs is asked nothing and kept in its domain, and so it is in bulk (decided 10 Dec
+ * 2026 in the review of VCP-prototype#110, option B, Figma Note · 11).
  */
 function flowRefusal(av: AddedValue, flows: Flows): string | undefined {
   if (av.journey || !av.flowChoice) return undefined;
@@ -126,7 +140,7 @@ const describe = (op: Op): { property: string; value: string } => {
   if (op.kind === "cycle") return { property: "Cycle", value: CYCLE_OPTIONS.find((c) => c.value === op.value)?.code ?? op.value };
   /* The failure summary has one sentence, "failed to update {property} to {value}". */
   if (op.kind === "delete") return { property: "Status", value: "Deleted" };
-  const map: Record<string, string> = { "pending/accept": "Accepted", "pending/reject": "Rejected", "review/accept": "Completed", "review/reject": "sent back", backlog: "Backlog", "in-progress": "In Progress" };
+  const map: Record<string, string> = { handoff: "Review", "pending-review/accept": "Accepted", "pending-review/reject": "Rejected", "review/accept": "Completed", "review/reject": "sent back", backlog: "Backlog", "in-progress": "In Progress" };
   return { property: "Status", value: map[op.key] ?? stepLabel(op.key) };
 };
 
@@ -139,6 +153,8 @@ export function useBulkActions({
   onClear,
   returnFocusRef,
   statusMoves = true,
+  cycle = true,
+  canChangeFlow = true,
 }: {
   selected: readonly AddedValue[];
   onClear: () => void;
@@ -146,11 +162,23 @@ export function useBulkActions({
   returnFocusRef?: React.RefObject<HTMLElement | null>;
   /** Whether the bar offers Status. Drafts' doesn't: a draft leaves Draft only by Submit, on its own page. */
   statusMoves?: boolean;
+  /**
+   * Whether the bar offers Cycle. Manage's doesn't where its domain doesn't use cycles (Admin · 08, pin 14; DS
+   * av-list-page.md: "only where the domain uses cycles"). Lists across domains keep it, and Product's AVs fail (AV · 09).
+   */
+  cycle?: boolean;
+  /**
+   * Whether the viewer may change an AV's flow by accepting it on its own. A Project Manager without *Choose or change an AV's
+   * Handoff Flow* can't (DS `PROJECT_MANAGER_AV_RIGHTS.page.flow`), so bulk Accept's line says only where the AVs go (DS 6.10.0,
+   * `proposedFlows.canChange`, decided 10 Dec 2026, Figma Note · 11), and an AV whose proposed flow can't take it is accepted and
+   * kept in its domain, as when they accept it on its own (decided in the review of VCP-prototype#110, option B).
+   */
+  canChangeFlow?: boolean;
 }): { bar: BulkActionBarProps; dialogs: React.ReactNode } {
   const { update, remove } = useAddedValues();
   const { moveTo, acceptOnto, stopAt, completeAt } = useFlowMoves();
   const { flows: allFlows, unavailableDomains } = useSettings();
-  const flows: Flows = { all: allFlows, unavailable: unavailableDomains };
+  const flows: Flows = { all: allFlows, unavailable: unavailableDomains, canChange: canChangeFlow };
   const { toast } = useToast();
   const [op, setOp] = React.useState<Op | null>(null);
   const [failed, setFailed] = React.useState<{ failures: BulkActionFailure[]; total: number; property: string; value: string } | null>(null);
@@ -218,11 +246,13 @@ export function useBulkActions({
 
   const actions: BulkAction[] = [
     ...(statusMoves
-      ? [{ key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key?: string) => key && !["pending", "review"].includes(key) && setOp({ kind: "status", key }) } satisfies BulkAction]
+      ? [{ key: "status", label: "Status", heading: "Move to Status", items: statusItems(domains, leftOut), onSelect: (key?: string) => key && !["pending-review", "review"].includes(key) && setOp({ kind: "status", key }) } satisfies BulkAction]
       : []),
     { key: "urgency", label: "Urgency", heading: "Urgency", items: URGENCIES.map((u) => ({ key: u, label: u })), onSelect: (key) => key && setOp({ kind: "urgency", value: key as AVUrgency }) },
     { key: "type", label: "Type", heading: "Type", items: TYPES.map((t) => ({ key: t, label: t })), onSelect: (key) => key && setOp({ kind: "type", value: key as AVType }) },
-    { key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key) => key && setOp({ kind: "cycle", value: key }) },
+    ...(cycle
+      ? [{ key: "cycle", label: "Cycle", searchable: true, items: CYCLE_OPTIONS.map((c) => ({ key: c.value, label: cycleLabel(c) })), onSelect: (key?: string) => key && setOp({ kind: "cycle", value: key }) } satisfies BulkAction]
+      : []),
   ];
 
   const close = () => setOp(null);
@@ -236,16 +266,63 @@ export function useBulkActions({
       return <BulkActionConfirmModal {...base} action="cycle" value={{ code: c.code, start: c.start, end: c.end }} onConfirm={() => run((av) => update(av.id, { cycle: c.value }))} />;
     }
     const key = op.key;
-    if (key === "pending/accept") {
+    if (key === "handoff") {
+      /* Figma draws no rule on which can go (its failure reasons are placeholders), so every selected AV gets a page. */
+      const going = selected;
+      const handoffOf = (av: AddedValue, draft: { date: string; links: string[]; attachments: File[]; removedAttachments: string[]; overdueReason?: string }) => {
+        const kept = av.files.filter((f) => !draft.removedAttachments.includes(f.id));
+        return {
+          date: draft.date.split("-").reverse().join("-"),
+          links: draft.links.filter(Boolean),
+          attachments: [...kept.map((f) => f.name), ...draft.attachments.map((f) => f.name)],
+          overdueReason: draft.overdueReason,
+        };
+      };
+      /* Figma draws two: Development's, with Publish, and the other domains'. A mix isn't drawn (a question in #72). */
+      const handoffDomain = going.every((av) => av.domain === "development") ? "development" : "design-governance";
+      if (going.length === 1) {
+        const av = going[0];
+        return (
+          <HandoffAVModal
+            open
+            onClose={close}
+            domain={handoffDomain}
+            overdueDays={daysOverdue(av) || undefined}
+            attachments={av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind }))}
+            defaultDate={TODAY}
+            onHandoff={(draft) => run((x) => moveTo(x.id, "Review", { handoff: handoffOf(x, draft) }))}
+          />
+        );
+      }
+      return (
+        <BulkActionHandoffModal
+          open
+          onClose={close}
+          domain={handoffDomain}
+          items={going.map((av) => ({
+            ref: av.ref,
+            title: av.title,
+            href: `/added-values/${av.id}`,
+            overdueDays: daysOverdue(av) || undefined,
+            attachments: av.files.map((f) => ({ id: f.id, name: f.name, kind: f.kind })),
+            defaultDate: TODAY,
+          }))}
+          onHandoff={(drafts) =>
+            run((x) => moveTo(x.id, "Review", { handoff: handoffOf(x, drafts[x.ref]) }))
+          }
+        />
+      );
+    }
+    if (key === "pending-review/accept") {
       /* Figma 08: each goes onto the flow its initiator chose, and one line says how many. A step a flow brought here is
          accepted onto nothing new: its journey stays. */
-      const onFlow = selected.filter((av) => !refusal(av, op, flows) && proposedFlow(av, flows)).length;
+      const onFlow = selected.filter((av) => !refusal(av, op, flows) && ontoFlow(av, flows)).length;
       return (
         <BulkActionConfirmModal
           {...base}
           action="accept-pending"
           domain={domain}
-          proposedFlows={{ count: onFlow, domain: domains.size === 1 ? domainName([...domains][0]) : "its domain" }}
+          proposedFlows={{ count: onFlow, domain: domains.size === 1 ? domainName([...domains][0]) : "its domain", canChange: canChangeFlow }}
           onConfirm={() =>
             run(
               (av) => {
@@ -253,7 +330,7 @@ export function useBulkActions({
                   moveTo(av.id, "Accepted", { dateAccepted: TODAY, remarks: undefined });
                   return undefined;
                 }
-                const flow = proposedFlow(av, flows);
+                const flow = ontoFlow(av, flows);
                 acceptOnto(av, flow);
                 return flow ? true : undefined;
               },
@@ -268,7 +345,7 @@ export function useBulkActions({
         />
       );
     }
-    if (key === "pending/reject")
+    if (key === "pending-review/reject")
       return (
         <BulkActionConfirmModal
           {...base}

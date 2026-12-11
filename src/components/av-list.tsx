@@ -6,11 +6,13 @@ import {
   AV_LIST_PAGES,
   AVListPage,
   PENDING_REJECTION_REASONS,
+  PROJECT_MANAGER_AV_RIGHTS,
   TableEmpty,
   type AVListPageKind,
   type AVTableRow,
   type DataTableSort,
   type FilterBarProps,
+  type ProjectManagerRights,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "./screen";
 import { useBulkActions } from "./bulk-actions";
@@ -155,6 +157,9 @@ export function AVListScreen({
   include,
   noun,
   emptyAction,
+  lookOnly = false,
+  projectManager,
+  cycle = true,
 }: {
   active: string;
   /** Which list page this is: DS `AV_LIST_PAGES`. */
@@ -165,6 +170,18 @@ export function AVListScreen({
   noun: string;
   /** Under the empty state when there's nothing yet (not when filters hide everything). */
   emptyAction?: React.ReactNode;
+  /**
+   * The list to look at only: no checkbox column and no bulk bar, for a User given an Admins' page (Figma 13f-1,
+   * decided 9 Dec 2026). Changing other people's Added Values stays with Admins and Project Managers.
+   */
+  lookOnly?: boolean;
+  /**
+   * Manage, for a Project Manager (Admin · 08, Figma 10 and 11; DS 6.7.0): the subtitle names the projects (as they read), and
+   * the DS keeps only the bulk choices the saved rights allow. `include` gives the rows: only those projects' AVs.
+   */
+  projectManager?: { projects: readonly string[]; rights: ProjectManagerRights };
+  /** Whether the bulk bar offers Cycle: Manage's doesn't where its domain doesn't use cycles. */
+  cycle?: boolean;
 }) {
   const preset = AV_LIST_PAGES[kind];
   const router = useRouter();
@@ -259,6 +276,10 @@ export function AVListScreen({
     returnFocusRef: afterBulk,
     /* A draft leaves Draft only by Submit, on its own page (decided 9 Nov 2026), so Drafts' bar has no Status (Ali, 9 Dec 2026). */
     statusMoves: kind !== "drafts",
+    cycle,
+    /* Admin · 08 (DS 6.10.0, decided 10 Dec 2026, Figma Note · 11): a Project Manager without Choose or change an AV's Handoff Flow
+       isn't told how to change one, as accepting an AV alone asks them nothing about its flow either. */
+    canChangeFlow: !projectManager || projectManager.rights[PROJECT_MANAGER_AV_RIGHTS.page.flow],
   });
   return (
     <Screen
@@ -270,6 +291,7 @@ export function AVListScreen({
         <div ref={listRef} data-case-step="av-list">
           <AVListPage
             page={kind}
+            projectManager={projectManager}
             filters={filters}
             table={{
               rows,
@@ -281,8 +303,7 @@ export function AVListScreen({
                 if (parent) router.push(`/added-values/${parent.id}`);
               },
               caption: preset.title,
-              selected,
-              onSelectedChange: setSelected,
+              ...(lookOnly ? { selectable: false } : { selected, onSelectedChange: setSelected }),
               page: shownPage,
               pageCount,
               onPageChange: setPage,
@@ -310,13 +331,13 @@ export function AVListScreen({
                 />
               ),
             }}
-            bulk={bar}
+            bulk={lookOnly ? undefined : bar}
           />
         </div>
       }
     >
       {/* The dialogs each bulk choice opens; mounted while the list is, so the failure summary outlives the cleared selection. */}
-      {preset.bulk && dialogs}
+      {preset.bulk && !lookOnly && dialogs}
     </Screen>
   );
 }
