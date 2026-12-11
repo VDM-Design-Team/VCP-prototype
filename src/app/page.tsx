@@ -3,10 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  DashboardHeader,
   DashboardPage,
   formatDateRange,
   MIN_ACTION_TOAST_DURATION,
   type Quarter,
+  SuperAdminFilters,
+  SuperAdminMetrics,
   useToast,
 } from "@vdm-design-team/vcp-design-system";
 import { Screen } from "@/components/screen";
@@ -37,6 +40,7 @@ import {
   type Whose,
 } from "@/data/dashboard";
 import { quoted } from "@/components/toast-copy";
+import { THIS_MONTH, superAdminMetrics } from "@/data/superadmin";
 
 /** A cycle option: "C37 (21/07/2026 - 03/08/2026)", dates as everywhere (Figma writes "Jul 20, 2026"). */
 const cycleOption = (c: (typeof CYCLES)[number]) => ({ value: c.id, label: `${c.short} (${formatDateRange(c.start, c.end)})` });
@@ -48,7 +52,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const { avs } = useAddedValues();
   const { dismissed, dismiss, undoDismiss } = useNotifications();
-  const { role, domain, dashboardView, setDashboardView } = useShellState();
+  const { role, domain, setDomain, dashboardView, setDashboardView } = useShellState();
   const { holidays } = useHolidays();
   const domainValue: string = DOMAINS.find((d) => d.name === domain)?.value ?? "development";
   const { toast } = useToast();
@@ -91,6 +95,8 @@ export default function DashboardScreen() {
   const [whose, setWhose] = React.useState<Whose>("Assigned");
   const [perf, setPerf] = React.useState<{ team: string; year: number; quarter: Quarter }>({ team: "all", ...CURRENT });
   const cycleYear = cycleById(cycleId).start.slice(0, 4);
+  /* The super admin's month (Figma's month picker); it opens on this one. */
+  const [month, setMonth] = React.useState(THIS_MONTH);
 
   /* Activity · 03's strip, on every role's Cycle view. */
   const missedSection = {
@@ -237,6 +243,25 @@ export default function DashboardScreen() {
       },
     }),
   };
+
+  /* The super admin's dashboard is Figma's SuperAdmin Dashboard: DS DashboardHeader with its domain and month filters
+     in the title band (the header's SuperAdmin story), then SuperAdminMetrics without its own. The domain is the rail's
+     switcher's, so the two never disagree; the options read "Development Domain", as the DS names them. */
+  if (role === "super-admin") {
+    const label = (name: string) => `${name} Domain`;
+    const filters = {
+      domains: DOMAINS.map((d) => label(d.name)),
+      domain: label(domain),
+      onDomainChange: (picked: string) => setDomain(DOMAINS.find((d) => label(d.name) === picked)?.name ?? domain),
+      month,
+      onMonthChange: setMonth,
+    };
+    return (
+      <Screen active="dashboard" header={<DashboardHeader filters={<SuperAdminFilters size="compact" {...filters} />} />}>
+        <SuperAdminMetrics data-case-step="dashboard" metrics={superAdminMetrics(month)} filters={false} {...filters} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen

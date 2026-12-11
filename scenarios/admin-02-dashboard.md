@@ -40,7 +40,7 @@ The whole page is DS `DashboardPage`: the header and the cards in Figma's order,
 
 ## Completion or exit
 - **Done:** the admin knows how the cycle and the quarter stand, and what to chase.
-- **Not in this scenario:** the super admin's (`SuperAdminMetrics`), editing the budget (Admin · 01), moving work between cycles (Planning · 02).
+- **Not in this scenario:** the super admin's dashboard (on the Dashboard as a Super Admin: DS `DashboardHeader` and `SuperAdminMetrics`, Figma's SuperAdmin Dashboard, with sample figures; no FigJam page or case yet), editing the budget (Admin · 01), moving work between cycles (Planning · 02).
 
 ## The prototype's own rules (Figma doesn't say)
 - **Work in a cycle** is Development's AVs accepted onwards with that cycle (Planning · 02's rule), each counted at its points (a person's own points, or an even share).
